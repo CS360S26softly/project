@@ -46,6 +46,18 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".organiser.ViewEventActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".organiser.ViewAttendeesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".organiser.ViewReviewsActivity"
+            android:exported="false" />
+
         <!-- ═══════════════════════════════════════════════════════
              STUDENT PORTAL — declare your activities here
              Pattern: android:name=".student.MainActivity"

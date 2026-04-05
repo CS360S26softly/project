@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -90,6 +91,23 @@ public class DashboardFragment extends Fragment {
         adapter = new RequestItemAdapter();
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
+        adapter.setOnItemClickListener(item -> {
+            // Only navigate for EVENT type items
+            if (item.getType() != RequestItem.Type.EVENT) return;
+            Intent intent = new Intent(requireContext(), ViewEventActivity.class);
+            intent.putExtra(ViewEventActivity.EXTRA_TITLE,    item.getTitle());
+            intent.putExtra(ViewEventActivity.EXTRA_DATE,     item.getDate());
+            intent.putExtra(ViewEventActivity.EXTRA_VENUE,    item.getVenue());
+            intent.putExtra(ViewEventActivity.EXTRA_SIGNUPS,  item.getSignups());
+            intent.putExtra(ViewEventActivity.EXTRA_CAPACITY, item.getCapacity());
+            intent.putExtra(ViewEventActivity.EXTRA_STATUS,   item.getStatus().name());
+            intent.putExtra(ViewEventActivity.EXTRA_TYPE,     item.getType().name());
+            intent.putExtra(ViewEventActivity.EXTRA_CATEGORY, "Academic");
+            // Pass rating for completed events (mock: 4.0 for PsiFi)
+            float rating = item.getStatus() == RequestItem.Status.COMPLETED ? 4.0f : 0f;
+            intent.putExtra(ViewEventActivity.EXTRA_RATING, rating);
+            startActivity(intent);
+        });
     }
 
     private void setupTabs() {

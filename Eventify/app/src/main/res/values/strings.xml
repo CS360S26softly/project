@@ -6,11 +6,33 @@
          ===================================================================== -->
     <string name="role_select_subtitle">How would you like to sign in?</string>
     <string name="role_student">Student</string>
-    <string name="role_organiser">Organiser</string>
+    <string name="role_organiser">Organizer</string>
     <string name="role_admin">Admin</string>
     <string name="role_student_desc">Browse and register for campus events</string>
     <string name="role_organiser_desc">Create and manage your events</string>
     <string name="role_admin_desc">Review and approve event requests</string>
+
+    <!-- Short descriptions for landing page cards -->
+    <string name="role_student_desc_short">Discover, RSVP &amp; attend events</string>
+    <string name="role_organiser_desc_short">Create &amp; manage your events</string>
+    <string name="role_admin_desc_short">Review, approve &amp; oversee</string>
+
+    <!-- Hero section -->
+    <string name="lums_label">LUMS</string>
+    <string name="hero_tagline">Your one-stop hub for everything\nhappening on campus</string>
+    <string name="hero_image_desc">LUMS Campus Building</string>
+    <string name="continue_as_label">Continue as</string>
+
+    <!-- Stats bar -->
+    <string name="stat_events_value">50+</string>
+    <string name="stat_events_label">Events</string>
+    <string name="stat_societies_value">30+</string>
+    <string name="stat_societies_label">Societies</string>
+    <string name="stat_students_value">5K+</string>
+    <string name="stat_students_label">Students</string>
+
+    <!-- Footer -->
+    <string name="footer_label">LUMS Campus Events Platform</string>
 
     <!-- =====================================================================
          LOGIN (activity_login.xml / LoginActivity)
@@ -105,6 +127,9 @@
         <item>CES</item>
         <item>CSO</item>
     </string-array>
+
+    <!-- View Event / View Attendees -->
+    <string name="placeholder_description">Join SPADES for an evening of stargazing at the LUMS observatory.</string>
 
     <!-- Reminder options -->
     <string-array name="reminder_options">
