@@ -63,7 +63,7 @@ public class LoginActivity extends AppCompatActivity {
 
         // Show "Don't have an account? Sign up" only for the student role
         if (ROLE_STUDENT.equals(currentRole)) {
-            setupCreateAccountLink();
+            setupCreateAccountLink(); 
         }
     }
 
