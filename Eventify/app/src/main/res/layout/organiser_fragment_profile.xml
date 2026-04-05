@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:paddingBottom="24dp">
 
-        <include layout="@layout/layout_header" />
+        <include layout="@layout/organiser_layout_header" />
 
         <!-- ── Avatar card ── -->
         <com.google.android.material.card.MaterialCardView

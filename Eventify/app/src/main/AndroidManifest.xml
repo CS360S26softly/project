@@ -12,27 +12,49 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Eventify">
 
-        <!-- Login is the entry point -->
+        <!-- ═══════════════════════════════════════════════════════
+             ENTRY POINT — role selection screen (Student / Organiser / Admin)
+             Launches LoginActivity with the chosen role.
+             ═══════════════════════════════════════════════════════ -->
         <activity
-            android:name=".LoginActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:name=".RoleSelectActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Dashboard (hosts all tabs via fragments) -->
+        <!-- Shared login screen — receives LoginActivity.EXTRA_ROLE from RoleSelectActivity -->
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- ═══════════════════════════════════════════════════════
+             ORGANISER PORTAL
+             ═══════════════════════════════════════════════════════ -->
+
+        <!-- Main container: Dashboard, Request, Analytics, Profile tabs -->
+        <activity
+            android:name=".organiser.MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".CreateEventActivity"
+            android:name=".organiser.CreateEventActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- ═══════════════════════════════════════════════════════
+             STUDENT PORTAL — declare your activities here
+             Pattern: android:name=".student.MainActivity"
+             ═══════════════════════════════════════════════════════ -->
+
+        <!-- ═══════════════════════════════════════════════════════
+             ADMIN PORTAL — declare your activities here
+             Pattern: android:name=".admin.MainActivity"
+             ═══════════════════════════════════════════════════════ -->
 
     </application>
 

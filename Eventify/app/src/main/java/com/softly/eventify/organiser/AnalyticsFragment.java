@@ -1,4 +1,4 @@
-package com.softly.eventify;
+package com.softly.eventify.organiser;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.softly.eventify.R;
 import com.softly.eventify.view.BarChartView;
 
 import java.util.Arrays;
@@ -32,7 +33,7 @@ public class AnalyticsFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_analytics, container, false);
+        return inflater.inflate(R.layout.organiser_fragment_analytics, container, false);
     }
 
     @Override
@@ -63,7 +64,7 @@ public class AnalyticsFragment extends Fragment {
             int signups     = (int)    row[1];
             int capacity    = (int)    row[2];
 
-            View item = inflater.inflate(R.layout.item_performance, container, false);
+            View item = inflater.inflate(R.layout.organiser_item_performance, container, false);
 
             ((TextView) item.findViewById(R.id.tvPerfEventName)).setText(name);
             ((TextView) item.findViewById(R.id.tvPerfCapacity))
