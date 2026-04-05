@@ -7,7 +7,7 @@
     android:background="@color/base_color">
 
     <!-- Header -->
-    <include layout="@layout/layout_header" />
+    <include layout="@layout/organiser_layout_header" />
 
     <!-- Tab Layout -->
     <com.google.android.material.tabs.TabLayout

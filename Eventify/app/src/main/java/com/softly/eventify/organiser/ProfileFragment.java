@@ -1,6 +1,5 @@
-package com.softly.eventify;
+package com.softly.eventify.organiser;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,29 +10,28 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-public class RequestFragment extends Fragment {
+import com.softly.eventify.R;
+
+public class ProfileFragment extends Fragment {
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_request, container, false);
+        return inflater.inflate(R.layout.organiser_fragment_profile, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.cardEventRequest).setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), CreateEventActivity.class)));
-
-        view.findViewById(R.id.cardStallRequest).setOnClickListener(v ->
+        view.findViewById(R.id.tvChangePassword).setOnClickListener(v ->
                 Toast.makeText(requireContext(),
-                        getString(R.string.coming_soon), Toast.LENGTH_SHORT).show());
+                        "Change Password – coming soon", Toast.LENGTH_SHORT).show());
 
-        view.findViewById(R.id.cardPrRequest).setOnClickListener(v ->
+        view.findViewById(R.id.cardLogout).setOnClickListener(v ->
                 Toast.makeText(requireContext(),
-                        getString(R.string.coming_soon), Toast.LENGTH_SHORT).show());
+                        "Logged out", Toast.LENGTH_SHORT).show());
     }
 }

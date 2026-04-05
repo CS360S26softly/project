@@ -38,7 +38,7 @@
         android:paddingStart="24dp"
         android:paddingEnd="24dp">
 
-        <!-- Campaign icon circle -->
+        <!-- Role icon — src is set dynamically in LoginActivity based on the role -->
         <FrameLayout
             android:layout_width="84dp"
             android:layout_height="84dp"
@@ -46,6 +46,7 @@
             android:layout_marginBottom="24dp">
 
             <ImageView
+                android:id="@+id/ivLoginRoleIcon"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_gravity="center"
@@ -53,21 +54,23 @@
                 app:tint="@color/white" />
         </FrameLayout>
 
-        <!-- Title -->
+        <!-- Title — set dynamically in LoginActivity -->
         <TextView
+            android:id="@+id/tvLoginTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Organizer Login"
+            android:text="@string/login_title_organiser"
             android:textColor="@color/primary_text_color"
             android:textSize="28sp"
             android:textStyle="bold"
             android:layout_marginBottom="8dp" />
 
-        <!-- Subtitle -->
+        <!-- Subtitle — set dynamically in LoginActivity -->
         <TextView
+            android:id="@+id/tvLoginSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Sign in to create and manage your events"
+            android:text="@string/login_subtitle_organiser"
             android:textColor="@color/tertiary_text_color"
             android:textSize="14sp"
             android:gravity="center"

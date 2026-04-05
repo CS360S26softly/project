@@ -1,4 +1,4 @@
-package com.softly.eventify;
+package com.softly.eventify.organiser;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -15,7 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.tabs.TabLayout;
-import com.softly.eventify.adapter.RequestItemAdapter;
+import com.softly.eventify.R;
+import com.softly.eventify.organiser.adapter.RequestItemAdapter;
 import com.softly.eventify.model.RequestItem;
 import com.softly.eventify.model.RequestItem.Status;
 import com.softly.eventify.model.RequestItem.Type;
@@ -62,7 +63,7 @@ public class DashboardFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_dashboard, container, false);
+        return inflater.inflate(R.layout.organiser_fragment_dashboard, container, false);
     }
 
     @Override

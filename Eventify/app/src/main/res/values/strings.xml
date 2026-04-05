@@ -1,11 +1,48 @@
 <resources>
     <string name="app_name">Eventify</string>
 
-    <!-- Bottom Navigation -->
+    <!-- =====================================================================
+         ROLE SELECTION (activity_role_select.xml / RoleSelectActivity)
+         ===================================================================== -->
+    <string name="role_select_subtitle">How would you like to sign in?</string>
+    <string name="role_student">Student</string>
+    <string name="role_organiser">Organiser</string>
+    <string name="role_admin">Admin</string>
+    <string name="role_student_desc">Browse and register for campus events</string>
+    <string name="role_organiser_desc">Create and manage your events</string>
+    <string name="role_admin_desc">Review and approve event requests</string>
+
+    <!-- =====================================================================
+         LOGIN (activity_login.xml / LoginActivity)
+         Title and subtitle are set dynamically in Java based on the role.
+         ===================================================================== -->
+    <string name="login_title_student">Student Login</string>
+    <string name="login_title_organiser">Organiser Login</string>
+    <string name="login_title_admin">Admin Login</string>
+    <string name="login_subtitle_student">Sign in to discover and join events</string>
+    <string name="login_subtitle_organiser">Sign in to create and manage your events</string>
+    <string name="login_subtitle_admin">Sign in to review and approve event requests</string>
+
+    <!-- =====================================================================
+         ORGANISER — Bottom Navigation
+         ===================================================================== -->
     <string name="nav_home">Home</string>
     <string name="nav_request">Request</string>
     <string name="nav_analytics">Analytics</string>
     <string name="nav_profile">Profile</string>
+
+    <!-- =====================================================================
+         STUDENT — Bottom Navigation
+         ===================================================================== -->
+    <string name="nav_browse">Browse</string>
+    <string name="nav_my_events">My Events</string>
+
+    <!-- =====================================================================
+         ADMIN — Bottom Navigation
+         ===================================================================== -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_approvals">Approvals</string>
+    <string name="nav_manage">Manage</string>
 
     <!-- Dashboard -->
     <string name="tab_current_requests">Current Requests</string>

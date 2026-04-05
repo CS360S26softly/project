@@ -1,4 +1,4 @@
-package com.softly.eventify.adapter;
+package com.softly.eventify.organiser.adapter;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -31,7 +31,7 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_request_card, parent, false);
+                .inflate(R.layout.organiser_item_request_card, parent, false);
         return new ViewHolder(view);
     }
 

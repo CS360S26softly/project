@@ -1,4 +1,4 @@
-package com.softly.eventify;
+package com.softly.eventify.organiser;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.softly.eventify.R;
 import com.softly.eventify.model.Event;
 import com.softly.eventify.model.Organiser;
 import com.softly.eventify.model.enums.Category;
@@ -54,7 +55,7 @@ public class CreateEventActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_create_event);
+        setContentView(R.layout.organiser_activity_create_event);
 
         bindViews();
         setupDropdowns();
