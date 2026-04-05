@@ -63,6 +63,28 @@
              Pattern: android:name=".student.MainActivity"
              ═══════════════════════════════════════════════════════ -->
 
+        <activity
+            android:name=".student.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".student.InterestsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".student.MainActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".student.EventDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".student.NotificationsActivity"
+            android:exported="false" />
+
         <!-- ═══════════════════════════════════════════════════════
              ADMIN PORTAL — declare your activities here
              Pattern: android:name=".admin.MainActivity"

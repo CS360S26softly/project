@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/primary_color"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="20dp">
+
+    <!-- Title row -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="4dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_favorite"
+            android:layout_marginEnd="8dp"
+            app:tint="@color/secondary_color" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Edit Interests"
+            android:textColor="@color/primary_text_color"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Tap categories to toggle selection"
+        android:textColor="@color/tertiary_text_color"
+        android:textSize="13sp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Chips -->
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chipGroupInterests"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="14dp"
+        app:chipSpacingHorizontal="8dp"
+        app:chipSpacingVertical="8dp">
+
+        <com.google.android.material.chip.Chip android:id="@+id/chipTechnology" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Technology" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipArts" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Arts &amp; Culture" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipCareer" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Career Development" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipSocialImpact" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Social Impact" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipBusiness" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Business" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipSports" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sports" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipAcademic" style="@style/Widget.MaterialComponents.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Academic" android:textColor="@color/chip_text_color" android:textSize="13sp" app:chipBackgroundColor="@color/chip_bg_color" app:chipStrokeColor="@color/chip_stroke_color" app:chipStrokeWidth="1.5dp" app:checkedIconVisible="false" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <TextView
+        android:id="@+id/tvCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/tertiary_text_color"
+        android:textSize="13sp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancel"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:text="Cancel"
+            android:textColor="@color/secondary_color"
+            app:strokeColor="@color/secondary_color"
+            app:cornerRadius="23dp" />
+
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSave"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:text="Save"
+            android:textColor="@color/dark_text"
+            app:backgroundTint="@color/secondary_color"
+            app:cornerRadius="23dp"
+            app:icon="@drawable/ic_check_circle"
+            app:iconTint="@color/dark_text"
+            app:iconSize="18dp" />
+    </LinearLayout>
+
+</LinearLayout>

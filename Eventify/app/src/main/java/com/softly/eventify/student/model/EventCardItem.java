@@ -1,0 +1,39 @@
+package com.softly.eventify.student.model;
+
+import com.softly.eventify.model.enums.Category;
+
+/**
+ * Lightweight display-only model used by the student event feed.
+ * All fields are pre-formatted strings so the adapter stays simple.
+ */
+public class EventCardItem {
+
+    public final String   title;
+    public final String   organizer;    // e.g. "by SPACES"
+    public final String   dateTime;     // e.g. "Dec 26, 2025 - 10:00 AM"
+    public final String   venue;
+    public final int      signupCount;
+    public final String   categoryLabel; // display label e.g. "Technology"
+    public final Category category;      // enum for filtering
+    public final String   statusLabel;   // null, "Completed", or "Almost Full"
+
+    public EventCardItem(
+            String title,
+            String organizer,
+            String dateTime,
+            String venue,
+            int signupCount,
+            String categoryLabel,
+            Category category,
+            String statusLabel
+    ) {
+        this.title         = title;
+        this.organizer     = organizer;
+        this.dateTime      = dateTime;
+        this.venue         = venue;
+        this.signupCount   = signupCount;
+        this.categoryLabel = categoryLabel;
+        this.category      = category;
+        this.statusLabel   = statusLabel;
+    }
+}

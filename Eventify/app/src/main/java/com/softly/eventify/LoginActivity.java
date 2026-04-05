@@ -2,11 +2,19 @@ package com.softly.eventify;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
+import android.text.style.ForegroundColorSpan;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -41,7 +49,7 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(R.layout.activity_login);
 
         currentRole = getIntent().getStringExtra(EXTRA_ROLE);
-        if (currentRole == null) currentRole = ROLE_ORGANISER; // safe default
+        if (currentRole == null) currentRole = ROLE_STUDENT; // safe default
 
         tilEmail    = findViewById(R.id.tilEmail);
         tilPassword = findViewById(R.id.tilPassword);
@@ -52,6 +60,41 @@ public class LoginActivity extends AppCompatActivity {
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnSignIn).setOnClickListener(v -> attemptLogin());
+
+        // Show "Don't have an account? Sign up" only for the student role
+        if (ROLE_STUDENT.equals(currentRole)) {
+            setupCreateAccountLink(); 
+        }
+    }
+
+    /** Makes "Sign up" inside the footer prompt clickable and tinted. */
+    private void setupCreateAccountLink() {
+        TextView tv   = findViewById(R.id.tvCreateAccount);
+        String   full = getString(R.string.login_no_account);
+        // Strip HTML tags to get plain text for SpannableString
+        String plain  = android.text.Html.fromHtml(full, android.text.Html.FROM_HTML_MODE_LEGACY).toString();
+        String link   = "Sign up";
+
+        SpannableString span = new SpannableString(plain);
+        int start = plain.indexOf(link);
+        int end   = start + link.length();
+
+        span.setSpan(new ForegroundColorSpan(
+                ContextCompat.getColor(this, R.color.secondary_color)),
+                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        span.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(@NonNull View widget) {
+                startActivity(new Intent(LoginActivity.this,
+                        com.softly.eventify.student.RegisterActivity.class));
+            }
+        }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        tv.setText(span);
+        tv.setMovementMethod(LinkMovementMethod.getInstance());
+        tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
+        tv.setVisibility(View.VISIBLE);
     }
 
     /** Updates the icon, title, and subtitle to match the selected role. */
@@ -112,19 +155,19 @@ public class LoginActivity extends AppCompatActivity {
     /** Sends the user to the correct MainActivity for their role. */
     private void launchPortal() {
         Class<?> destination;
-        destination = com.softly.eventify.organiser.MainActivity.class;
-//        switch (currentRole) {
-//            case ROLE_STUDENT:
-//                destination = com.softly.eventify.student.MainActivity.class;
-//                break;
-//            case ROLE_ADMIN:
-//                destination = com.softly.eventify.admin.MainActivity.class;
-//                break;
-//            case ROLE_ORGANISER:
-//            default:
-//                destination = com.softly.eventify.organiser.MainActivity.class;
-//                break;
-//        }
+        switch (currentRole) {
+            case ROLE_STUDENT:
+                destination = com.softly.eventify.student.MainActivity.class;
+                break;
+            // TODO: uncomment when admin portal is built
+            // case ROLE_ADMIN:
+            //     destination = com.softly.eventify.admin.MainActivity.class;
+            //     break;
+            case ROLE_ORGANISER:
+            default:
+                destination = com.softly.eventify.organiser.MainActivity.class;
+                break;
+        }
         startActivity(new Intent(this, destination));
         finish();
     }

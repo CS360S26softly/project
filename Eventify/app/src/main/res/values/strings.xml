@@ -38,6 +38,7 @@
          LOGIN (activity_login.xml / LoginActivity)
          Title and subtitle are set dynamically in Java based on the role.
          ===================================================================== -->
+    <string name="login_no_account">Don\'t have an account? <b>Sign up</b></string>
     <string name="login_title_student">Student Login</string>
     <string name="login_title_organiser">Organiser Login</string>
     <string name="login_title_admin">Admin Login</string>
@@ -54,10 +55,39 @@
     <string name="nav_profile">Profile</string>
 
     <!-- =====================================================================
+         STUDENT REGISTER (student_activity_register.xml / RegisterActivity)
+         ===================================================================== -->
+    <string name="register_title">Create Account</string>
+    <string name="register_subtitle">Register with your LUMS email</string>
+    <string name="hint_full_name">Full Name</string>
+    <string name="btn_sign_up">Sign Up</string>
+    <string name="register_sign_in_prompt">Already have an account? Sign in</string>
+    <string name="register_sign_in_link">Sign in</string>
+
+    <!-- =====================================================================
+         STUDENT INTERESTS (student_activity_interests.xml / InterestsActivity)
+         ===================================================================== -->
+    <string name="interests_title">What interests you?</string>
+    <string name="interests_subtitle">Select at least 1 category to personalize\nyour event feed</string>
+    <string name="interests_count_zero">0 of 7 selected</string>
+    <string name="interests_count">%1$d of %2$d selected</string>
+    <string name="btn_continue">Continue</string>
+
+    <!-- =====================================================================
          STUDENT — Bottom Navigation
          ===================================================================== -->
+    <string name="nav_explore">Explore</string>
+    <string name="nav_calendar">Calendar</string>
     <string name="nav_browse">Browse</string>
     <string name="nav_my_events">My Events</string>
+
+    <!-- =====================================================================
+         STUDENT EXPLORE (student_fragment_explore.xml / ExploreFragment)
+         ===================================================================== -->
+    <string name="today_card_title">What\'s Happening Today?</string>
+    <string name="today_card_subtitle">Tap to see some stalls on campus</string>
+    <string name="hint_search_events">Search events...</string>
+    <string name="filter_your_interests">Your Interests</string>
 
     <!-- =====================================================================
          ADMIN — Bottom Navigation
