@@ -1,3 +1,81 @@
 <resources>
     <string name="app_name">Eventify</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_request">Request</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Dashboard -->
+    <string name="tab_current_requests">Current Requests</string>
+    <string name="tab_past_requests">Past Requests</string>
+    <string name="filter_all">All</string>
+    <string name="filter_approved">Approved</string>
+    <string name="filter_pending">Pending</string>
+    <string name="filter_rejected">Rejected</string>
+    <string name="filter_completed">Completed</string>
+    <string name="filter_cancelled">Cancelled</string>
+    <string name="label_rsvps">%1$d / %2$d RSVPs</string>
+    <string name="empty_current">No requests found.</string>
+    <string name="empty_past">No past requests found.</string>
+
+    <!-- Request page -->
+    <string name="submit_request_title">Submit a request for approval</string>
+    <string name="request_event">Event Request</string>
+    <string name="request_stall">Stall Request</string>
+    <string name="request_pr">PR Request</string>
+    <string name="coming_soon">Coming soon</string>
+
+    <!-- Create Event screen -->
+    <string name="event_registration">Event Registration</string>
+    <string name="fill_in_details">Fill in the details below</string>
+    <string name="hint_event_title">Event Title</string>
+    <string name="hint_description">Description</string>
+    <string name="hint_date">Date</string>
+    <string name="hint_time">Time</string>
+    <string name="hint_venue">Venue</string>
+    <string name="hint_capacity">Capacity</string>
+    <string name="hint_category">Category</string>
+    <string name="hint_department">Department</string>
+    <string name="hint_image_url">Poster Image URL (optional)</string>
+    <string name="hint_poc_email">Point of Contact Email</string>
+    <string name="hint_first_reminder">First Reminder Notification (optional)</string>
+    <string name="hint_second_reminder">Second Reminder Notification (optional)</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_submit">Submit for Approval</string>
+    <string name="ph_date">dd/mm/yyyy</string>
+    <string name="ph_time">e.g. 6:00 PM</string>
+    <string name="ph_venue">e.g. Main Auditorium</string>
+    <string name="ph_capacity">e.g. 100</string>
+    <string name="ph_image_url">e.g. https://xyz.com/img</string>
+    <string name="ph_poc_email">e.g. 27100xxx@lums.edu.pk</string>
+
+    <!-- Categories -->
+    <string-array name="categories">
+        <item>Technology</item>
+        <item>Arts &amp; Culture</item>
+        <item>Career Development</item>
+        <item>Social Impact</item>
+        <item>Business</item>
+        <item>Sports</item>
+        <item>Academic</item>
+    </string-array>
+
+    <!-- Departments -->
+    <string-array name="departments">
+        <item>CCA</item>
+        <item>CES</item>
+        <item>CSO</item>
+    </string-array>
+
+    <!-- Reminder options -->
+    <string-array name="reminder_options">
+        <item>None</item>
+        <item>Day of event</item>
+        <item>1 day before</item>
+        <item>2 days before</item>
+        <item>3 days before</item>
+        <item>1 week before</item>
+    </string-array>
 </resources>
