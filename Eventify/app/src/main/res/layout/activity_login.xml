@@ -145,6 +145,17 @@
             app:iconTint="@color/dark_text"
             app:iconPadding="8dp" />
 
+        <!-- Student-only: create account link -->
+        <TextView
+            android:id="@+id/tvCreateAccount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/login_no_account"
+            android:textColor="@color/tertiary_text_color"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
     </LinearLayout>
 
     <!-- Bottom spacer (3 parts vs 2 top = content sits at ~40%) -->
