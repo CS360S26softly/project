@@ -20,7 +20,16 @@ import java.util.List;
 
 public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.ViewHolder> {
 
+    public interface OnItemClickListener {
+        void onItemClick(RequestItem item);
+    }
+
     private List<RequestItem> items = new ArrayList<>();
+    private OnItemClickListener listener;
+
+    public void setOnItemClickListener(OnItemClickListener listener) {
+        this.listener = listener;
+    }
 
     public void updateData(List<RequestItem> newItems) {
         items = new ArrayList<>(newItems);
@@ -38,6 +47,9 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
     @Override
     public void onBindViewHolder(@NonNull ViewHolder h, int position) {
         RequestItem item = items.get(position);
+        h.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onItemClick(item);
+        });
         Context ctx = h.itemView.getContext();
 
         // Type badge

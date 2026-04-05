@@ -1,0 +1,74 @@
+package com.softly.eventify.organiser.adapter;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.softly.eventify.R;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder> {
+
+    public static class ReviewItem {
+        public final String studentName;
+        public final String rollNumber;
+        public final String reviewText;
+        public final float rating;
+
+        public ReviewItem(String studentName, String rollNumber, String reviewText, float rating) {
+            this.studentName = studentName;
+            this.rollNumber  = rollNumber;
+            this.reviewText  = reviewText;
+            this.rating      = rating;
+        }
+    }
+
+    private List<ReviewItem> items = new ArrayList<>();
+
+    public void updateData(List<ReviewItem> newItems) {
+        items = new ArrayList<>(newItems);
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.organiser_item_review, parent, false);
+        return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder h, int position) {
+        ReviewItem item = items.get(position);
+        String initial = item.studentName.isEmpty()
+                ? "?" : String.valueOf(item.studentName.charAt(0)).toUpperCase();
+        h.tvInitial.setText(initial);
+        h.tvStudentName.setText(item.studentName + " - " + item.rollNumber);
+        h.tvReviewText.setText(item.reviewText);
+        h.tvRatingValue.setText(String.format("%.1f", item.rating));
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        TextView tvInitial, tvStudentName, tvReviewText, tvRatingValue;
+
+        ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            tvInitial     = itemView.findViewById(R.id.tvInitial);
+            tvStudentName = itemView.findViewById(R.id.tvStudentName);
+            tvReviewText  = itemView.findViewById(R.id.tvReviewText);
+            tvRatingValue = itemView.findViewById(R.id.tvRatingValue);
+        }
+    }
+}

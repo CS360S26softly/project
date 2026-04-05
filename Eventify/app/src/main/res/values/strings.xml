@@ -128,6 +128,9 @@
         <item>CSO</item>
     </string-array>
 
+    <!-- View Event / View Attendees -->
+    <string name="placeholder_description">Join SPADES for an evening of stargazing at the LUMS observatory.</string>
+
     <!-- Reminder options -->
     <string-array name="reminder_options">
         <item>None</item>
