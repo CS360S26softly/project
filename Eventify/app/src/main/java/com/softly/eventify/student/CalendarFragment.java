@@ -90,9 +90,10 @@ public class CalendarFragment extends Fragment {
         // Move tab indicator
         tabIndicator.post(() -> {
             int tabWidth = tabUpcoming.getWidth();
+            int dp16 = (int) (16 * getResources().getDisplayMetrics().density);
             tabIndicator.getLayoutParams().width = tabWidth;
             ((ViewGroup.MarginLayoutParams) tabIndicator.getLayoutParams()).leftMargin =
-                    16 + (finished ? tabWidth : 0);
+                    dp16 + (finished ? tabWidth : 0);
             tabIndicator.requestLayout();
         });
 

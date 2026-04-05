@@ -15,7 +15,7 @@
         android:gravity="center"
         android:paddingTop="28dp"
         android:paddingBottom="20dp"
-        android:background="@color/base_color">
+        android:background="@color/primary_color">
 
         <!-- Icon circle -->
         <FrameLayout
@@ -72,6 +72,7 @@
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:text="No, Stay"
+            android:textAllCaps="false"
             android:textColor="@color/secondary_color"
             android:textStyle="bold"
             app:strokeColor="@color/secondary_color"
@@ -84,6 +85,7 @@
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:text="Yes, Log Out"
+            android:textAllCaps="false"
             android:textColor="@color/dark_text"
             android:textStyle="bold"
             app:backgroundTint="@color/danger_red"

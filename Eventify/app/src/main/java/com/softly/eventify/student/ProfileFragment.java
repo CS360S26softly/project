@@ -17,8 +17,8 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
-import com.softly.eventify.LoginActivity;
 import com.softly.eventify.R;
+import com.softly.eventify.RoleSelectActivity;
 import com.softly.eventify.model.enums.Category;
 import com.softly.eventify.student.dialog.EditInterestsDialog;
 import com.softly.eventify.student.dialog.EditProfileDialog;
@@ -61,8 +61,8 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.btnNotification).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), NotificationsActivity.class)));
 
-        // Logout button
-        view.findViewById(R.id.btnLogout).setOnClickListener(v -> showLogoutDialog());
+        // Logout card
+        view.findViewById(R.id.cardLogout).setOnClickListener(v -> showLogoutDialog());
     }
 
     private void showLogoutDialog() {
@@ -94,8 +94,7 @@ public class ProfileFragment extends Fragment {
         dialogView.findViewById(R.id.btnNo).setOnClickListener(v -> dialog.dismiss());
         dialogView.findViewById(R.id.btnYes).setOnClickListener(v -> {
             dialog.dismiss();
-            Intent intent = new Intent(requireContext(), LoginActivity.class);
-            intent.putExtra(LoginActivity.EXTRA_ROLE, LoginActivity.ROLE_STUDENT);
+            Intent intent = new Intent(requireContext(), RoleSelectActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
         });
