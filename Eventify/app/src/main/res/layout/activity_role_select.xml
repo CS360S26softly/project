@@ -32,21 +32,7 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/bg_hero_scrim" />
 
-            <!-- Calendar icon badge -->
-            <FrameLayout
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_hero_badge">
 
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_calendar"
-                    app:tint="@color/primary_text_color" />
-            </FrameLayout>
 
             <!-- Branding text (LUMS / Eventify / tagline) -->
             <LinearLayout
@@ -55,6 +41,21 @@
                 android:layout_gravity="bottom"
                 android:orientation="vertical"
                 android:padding="20dp">
+
+                <!-- Calendar icon badge -->
+                <FrameLayout
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_hero_badge">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_calendar"
+                        app:tint="@color/secondary_color" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
