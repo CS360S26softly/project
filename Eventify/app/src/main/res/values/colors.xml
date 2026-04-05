@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="base_color">#FF0A0A14</color>
+    <color name="primary_color">#FF1A1A2E</color>
+    <color name="secondary_color">#FF9FA8DA</color>
+
+    <color name="primary_text_color">#FFE8E8F0</color>
+    <color name="secondary_text_color">#FFD4C4E8</color>
+    <color name="tertiary_text_color">#FFB0B0C8</color>
+    <color name="dark_text">#FF0A0A14</color>
+
+    <color name="danger_red">#FFF7786D</color>
+    <color name="alert_amber">#FFFDD663</color>
+    <color name="success_green">#FF81C995</color>
+    
+    <color name="notification_card">#FFECFDF3</color>
+
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
