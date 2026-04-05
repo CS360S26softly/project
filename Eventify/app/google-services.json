@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "443884923390",
+    "project_id": "eventify-lums",
+    "storage_bucket": "eventify-lums.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:443884923390:android:0f16b265410e9b18d938af",
+        "android_client_info": {
+          "package_name": "com.softly.eventify"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2SCUtq1wmuXcJMNVZC15AEd-Z29wQStQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
