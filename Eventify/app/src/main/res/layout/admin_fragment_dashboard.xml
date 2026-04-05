@@ -12,8 +12,9 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="80dp" <!-- Extra padding for Bottom Nav Bar -->
+        android:paddingBottom="80dp"
         android:scrollbars="none">
 
         <LinearLayout

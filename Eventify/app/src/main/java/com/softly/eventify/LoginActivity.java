@@ -112,7 +112,7 @@ public class LoginActivity extends AppCompatActivity {
     /** Sends the user to the correct MainActivity for their role. */
     private void launchPortal() {
         Class<?> destination;
-        destination = com.softly.eventify.organiser.MainActivity.class;
+        destination = com.softly.eventify.admin.MainActivity.class;
 //        switch (currentRole) {
 //            case ROLE_STUDENT:
 //                destination = com.softly.eventify.student.MainActivity.class;
