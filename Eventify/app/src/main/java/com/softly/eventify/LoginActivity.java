@@ -196,9 +196,10 @@ public class LoginActivity extends AppCompatActivity {
             case ROLE_STUDENT:
                 destination = com.softly.eventify.student.MainActivity.class;
                 break;
-            case ROLE_ORGANISER:
-                destination = com.softly.eventify.organiser.MainActivity.class;
+            case ROLE_ADMIN:
+                destination = com.softly.eventify.admin.MainActivity.class;
                 break;
+            case ROLE_ORGANISER:
             default:
                 destination = com.softly.eventify.organiser.MainActivity.class;
                 break;
