@@ -59,10 +59,7 @@ public class StudentLoginActivity extends AppCompatActivity {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         
-                        // Enforce Email Verification Check
-                        // TODO: Reintroduce this check when LUMS emails become available
-                        // if (user != null && user.isEmailVerified()) {
-                        if (user != null) {
+                         if (user != null && user.isEmailVerified()) {
                             String uid = user.getUid();
                             loadProfileThenNavigate(uid, email);
                         } else {

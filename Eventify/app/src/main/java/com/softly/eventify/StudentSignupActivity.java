@@ -62,11 +62,10 @@ public class StudentSignupActivity extends AppCompatActivity {
             return;
         }
 
-        // TODO: Reintroduce this check when LUMS emails become available
-//        if (!email.endsWith("@lums.edu.pk")) {
-//            Toast.makeText(this, "Please use a valid LUMS email", Toast.LENGTH_SHORT).show();
-//            return;
-//        }
+        if (!email.endsWith("@lums.edu.pk")) {
+            Toast.makeText(this, "Please use a valid LUMS email", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         // 1. Create User in Firebase Auth
         mAuth.createUserWithEmailAndPassword(email, password)
