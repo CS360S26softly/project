@@ -1,6 +1,7 @@
 package com.softly.eventify.service;
 
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -62,8 +63,23 @@ public class FirestoreEventRepository {
 
     public interface OnStudentProfileLoadedCallback {
         void onSuccess(String name, String email,
-                       List<String> interestNames, List<String> rsvpedEventIds);
+                       List<String> interestNames, List<String> rsvpedEventIds,
+                       List<String> likedEventIds);
         void onFailure(String message);
+    }
+
+    public interface OnAttendeesLoadedCallback {
+        void onSuccess(List<AttendeeInfo> attendees);
+        void onFailure(String message);
+    }
+
+    public static class AttendeeInfo {
+        public final String name;
+        public final String email;
+        public AttendeeInfo(String name, String email) {
+            this.name  = name;
+            this.email = email;
+        }
     }
 
     // ── Singleton ─────────────────────────────────────────────────────────────
@@ -383,24 +399,27 @@ public class FirestoreEventRepository {
                     if (snapshot.exists()) {
                         // Support both "name" (lowercase) and "Name" (legacy capitalised)
                         String name  = snapshot.getString("name");
-                        if (name == null) name = snapshot.getString("Name");
+                        if (name  == null) name  = snapshot.getString("Name");
 
                         String email = snapshot.getString("email");
                         if (email == null) email = snapshot.getString("Email");
 
                         List<String> interests = (List<String>) snapshot.get("interests");
-                        if (interests == null)  interests = (List<String>) snapshot.get("Interests");
+                        if (interests == null) interests = (List<String>) snapshot.get("Interests");
 
-                        List<String> rsvpIds   = (List<String>) snapshot.get("rsvpedEventIds");
+                        List<String> rsvpIds  = (List<String>) snapshot.get("rsvpedEventIds");
+                        List<String> likedIds = (List<String>) snapshot.get("likedEventIds");
+
                         callback.onSuccess(
                                 name  != null ? name  : fallbackEmail,
                                 email != null ? email : fallbackEmail,
                                 interests != null ? interests : new ArrayList<>(),
-                                rsvpIds   != null ? rsvpIds   : new ArrayList<>()
+                                rsvpIds   != null ? rsvpIds   : new ArrayList<>(),
+                                likedIds  != null ? likedIds  : new ArrayList<>()
                         );
                     } else {
                         callback.onSuccess(fallbackEmail, fallbackEmail,
-                                new ArrayList<>(), new ArrayList<>());
+                                new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
                     }
                 })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
@@ -461,5 +480,78 @@ public class FirestoreEventRepository {
         batch.commit()
                 .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
                 .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    // ── Likes ─────────────────────────────────────────────────────────────────
+
+    /** Adds eventId to users/{uid}.likedEventIds. */
+    public void likeEvent(String uid, String eventId, OnOperationCallback callback) {
+        db.collection("users").document(uid)
+                .update("likedEventIds", FieldValue.arrayUnion(eventId))
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /** Removes eventId from users/{uid}.likedEventIds. */
+    public void unlikeEvent(String uid, String eventId, OnOperationCallback callback) {
+        db.collection("users").document(uid)
+                .update("likedEventIds", FieldValue.arrayRemove(eventId))
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /**
+     * Fetches event documents for a given list of Firestore document IDs.
+     * Uses whereIn on FieldPath.documentId() — Firestore limits this to 30 IDs at a time.
+     */
+    public void getEventsByIds(List<String> ids, OnEventsLoadedCallback callback) {
+        if (ids == null || ids.isEmpty()) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        // Firestore whereIn limit is 30; chunk if needed
+        List<String> chunk = ids.size() > 30 ? ids.subList(0, 30) : ids;
+        db.collection(COL_EVENTS)
+                .whereIn(FieldPath.documentId(), chunk)
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    List<FirestoreEvent> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreEvent event = doc.toObject(FirestoreEvent.class);
+                        if (event != null) {
+                            event.setId(doc.getId());
+                            events.add(event);
+                        }
+                    }
+                    callback.onSuccess(events);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /**
+     * Queries the users collection for students who have RSVPed to a given event.
+     * Returns name + email pairs for display in the attendee list.
+     */
+    @SuppressWarnings("unchecked")
+    public void getAttendeesForEvent(String eventId, OnAttendeesLoadedCallback callback) {
+        db.collection("users")
+                .whereArrayContains("rsvpedEventIds", eventId)
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    List<AttendeeInfo> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        String name  = doc.getString("name");
+                        if (name == null) name = doc.getString("Name");
+                        if (name == null) name = "Unknown";
+
+                        String email = doc.getString("email");
+                        if (email == null) email = doc.getString("Email");
+                        if (email == null) email = "";
+
+                        list.add(new AttendeeInfo(name, email));
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 }

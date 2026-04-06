@@ -16,7 +16,6 @@ import com.softly.eventify.R;
 import com.softly.eventify.model.enums.Category;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
-import com.softly.eventify.student.StudentSession;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,12 +62,11 @@ public class EditInterestsDialog extends BottomSheetDialogFragment {
             SessionManager.setInterests(selected);
 
             // Persist to Firestore if the student is logged in
-            StudentSession session = StudentSession.getInstance();
-            if (session.isInitialized()) {
+            if (SessionManager.isInitialized()) {
                 List<String> names = new ArrayList<>();
                 for (Category c : selected) names.add(c.name());
                 FirestoreEventRepository.getInstance()
-                        .updateStudentInterests(session.getUid(), names, null);
+                        .updateStudentInterests(SessionManager.getUid(), names, null);
             }
 
             if (saveListener != null) saveListener.onSave(selected);

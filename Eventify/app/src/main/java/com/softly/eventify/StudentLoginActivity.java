@@ -9,7 +9,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.softly.eventify.service.FirestoreEventRepository;
-import com.softly.eventify.student.StudentSession;
+import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,9 +69,10 @@ public class StudentLoginActivity extends AppCompatActivity {
                 new FirestoreEventRepository.OnStudentProfileLoadedCallback() {
                     @Override
                     public void onSuccess(String name, String fetchedEmail,
-                                         List<String> interestNames, List<String> rsvpedEventIds) {
-                        StudentSession.getInstance().init(uid, name, fetchedEmail,
-                                interestNames, rsvpedEventIds);
+                                         List<String> interestNames, List<String> rsvpedEventIds,
+                                         List<String> likedEventIds) {
+                        SessionManager.init(uid, name, fetchedEmail,
+                                interestNames, rsvpedEventIds, likedEventIds);
                         Toast.makeText(StudentLoginActivity.this,
                                 "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
                         goToMain(new ArrayList<>(interestNames));
@@ -79,8 +80,7 @@ public class StudentLoginActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(String message) {
-                        // Profile load failed — still let the user in with a stub session
-                        StudentSession.getInstance().init(uid, email, email, null, null);
+                        SessionManager.init(uid, email, email, null, null, null);
                         goToMain(new ArrayList<>());
                     }
                 });

@@ -11,6 +11,7 @@ import com.google.android.material.chip.ChipGroup;
 import com.softly.eventify.R;
 import com.softly.eventify.model.enums.Category;
 import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,17 +81,16 @@ public class InterestsActivity extends AppCompatActivity {
         }
 
         // Update session interests
-        StudentSession session = StudentSession.getInstance();
-        if (session.isInitialized()) {
+        if (SessionManager.isInitialized()) {
             // Came from StudentSignupActivity — interests were not saved yet, save them now
-            session.setInterests(selectedCats);
+            SessionManager.setInterests(selectedCats);
             FirestoreEventRepository.getInstance()
-                    .updateStudentInterests(session.getUid(), selectedNames, null);
+                    .updateStudentInterests(SessionManager.getUid(), selectedNames, null);
         } else {
             // Came from RegisterActivity (local-only flow) — init the local session
             String name  = getIntent().getStringExtra(EXTRA_FULL_NAME);
             String email = getIntent().getStringExtra(EXTRA_EMAIL);
-            session.initLocal(name != null ? name : "", email != null ? email : "", selectedCats);
+            SessionManager.initLocal(name != null ? name : "", email != null ? email : "", selectedCats);
         }
 
         Intent intent = new Intent(this, MainActivity.class);

@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.softly.eventify.R;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
 import com.softly.eventify.student.model.EventCardItem;
 
@@ -63,11 +64,11 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
             if (clickListener != null) clickListener.onEventClicked(item.eventId, item.title);
         });
 
-        // Like button
-        updateLikeIcon(holder.ibLike, item.title);
+        // Like button — use Firestore for real events, local for mock
+        updateLikeIcon(holder.ibLike, item);
         holder.ibLike.setOnClickListener(v -> {
-            SessionManager.toggleLike(item.title);
-            updateLikeIcon(holder.ibLike, item.title);
+            toggleLike(item);
+            updateLikeIcon(holder.ibLike, item);
         });
 
         // Category badge
@@ -103,8 +104,27 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
         return items.size();
     }
 
-    private void updateLikeIcon(ImageButton btn, String title) {
-        boolean liked = SessionManager.isLiked(title);
+    private boolean isLiked(EventCardItem item) {
+        return SessionManager.isLiked(item.eventId != null ? item.eventId : item.title);
+    }
+
+    private void toggleLike(EventCardItem item) {
+        if (item.eventId != null && SessionManager.isInitialized()) {
+            String uid = SessionManager.getUid();
+            if (SessionManager.isLiked(item.eventId)) {
+                SessionManager.removeLike(item.eventId);
+                FirestoreEventRepository.getInstance().unlikeEvent(uid, item.eventId, null);
+            } else {
+                SessionManager.addLike(item.eventId);
+                FirestoreEventRepository.getInstance().likeEvent(uid, item.eventId, null);
+            }
+        } else {
+            SessionManager.toggleLike(item.title);
+        }
+    }
+
+    private void updateLikeIcon(ImageButton btn, EventCardItem item) {
+        boolean liked = isLiked(item);
         btn.setImageResource(liked ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
         btn.setColorFilter(ContextCompat.getColor(context,
                 liked ? R.color.secondary_color : R.color.primary_text_color));

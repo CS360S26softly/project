@@ -13,7 +13,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.softly.eventify.student.InterestsActivity;
-import com.softly.eventify.student.StudentSession;
+import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,15 +84,16 @@ public class StudentSignupActivity extends AppCompatActivity {
         user.put("Name",  name);    // capitalised key (for legacy compatibility)
         user.put("email", email);
         user.put("role",  "student");
-        user.put("interests",     new ArrayList<>());
-        user.put("Interests",     new ArrayList<>());   // legacy key
+        user.put("interests",      new ArrayList<>());
+        user.put("Interests",      new ArrayList<>());   // legacy key
         user.put("rsvpedEventIds", new ArrayList<>());
+        user.put("likedEventIds",  new ArrayList<>());
 
         db.collection("users").document(userId)
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
                     // Seed the session so InterestsActivity can save interests with the uid
-                    StudentSession.getInstance().init(userId, name, email, null, null);
+                    SessionManager.init(userId, name, email, null, null);
 
                     Intent intent = new Intent(this, InterestsActivity.class);
                     intent.putExtra(InterestsActivity.EXTRA_FULL_NAME, name);

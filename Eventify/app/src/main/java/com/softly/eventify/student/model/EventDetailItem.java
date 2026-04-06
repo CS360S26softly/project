@@ -8,6 +8,7 @@ import com.softly.eventify.model.enums.Category;
  */
 public class EventDetailItem {
 
+    public final String   eventId;        // Firestore document ID, null for mock events
     public final String   title;
     public final String   organizer;
     public final String   organizerDept;
@@ -23,13 +24,16 @@ public class EventDetailItem {
     public final String   description;
     public final float    rating;         // 0 = no rating yet
 
+    /** Full constructor including Firestore event ID. */
     public EventDetailItem(
+            String eventId,
             String title, String organizer, String organizerDept,
             String dateTime, String date, String time, String venue,
             int attendeeCount, int capacity,
             String categoryLabel, Category category,
             String statusLabel, String description, float rating
     ) {
+        this.eventId       = eventId;
         this.title         = title;
         this.organizer     = organizer;
         this.organizerDept = organizerDept;
@@ -46,18 +50,30 @@ public class EventDetailItem {
         this.rating        = rating;
     }
 
+    /** Backwards-compat constructor — eventId defaults to null (mock/legacy events). */
+    public EventDetailItem(
+            String title, String organizer, String organizerDept,
+            String dateTime, String date, String time, String venue,
+            int attendeeCount, int capacity,
+            String categoryLabel, Category category,
+            String statusLabel, String description, float rating
+    ) {
+        this(null, title, organizer, organizerDept, dateTime, date, time, venue,
+                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating);
+    }
+
     public boolean isCompleted() { return "Completed".equals(statusLabel); }
     public boolean isFull()      { return capacity > 0 && attendeeCount >= capacity; }
 
     /** Returns a copy with attendeeCount + 1 (used for optimistic RSVP UI update). */
     public EventDetailItem withIncrementedAttendees() {
-        return new EventDetailItem(title, organizer, organizerDept, dateTime, date, time, venue,
+        return new EventDetailItem(eventId, title, organizer, organizerDept, dateTime, date, time, venue,
                 attendeeCount + 1, capacity, categoryLabel, category, statusLabel, description, rating);
     }
 
     /** Returns a copy with attendeeCount - 1 (used for optimistic cancel-RSVP UI update). */
     public EventDetailItem withDecrementedAttendees() {
-        return new EventDetailItem(title, organizer, organizerDept, dateTime, date, time, venue,
+        return new EventDetailItem(eventId, title, organizer, organizerDept, dateTime, date, time, venue,
                 Math.max(0, attendeeCount - 1), capacity, categoryLabel, category,
                 statusLabel, description, rating);
     }
