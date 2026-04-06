@@ -207,9 +207,15 @@ public class ExploreFragment extends Fragment {
     // ── Conversion ────────────────────────────────────────────────────────────
 
     private List<EventCardItem> toCardItems(List<FirestoreEvent> events) {
-        // Sort newest-first client-side (avoids needing a composite Firestore index)
+        // Sort by event date ascending (earliest first); events with no date go to the end
         List<FirestoreEvent> sorted = new ArrayList<>(events);
-        Collections.sort(sorted, (a, b) -> Long.compare(b.getCreatedAt(), a.getCreatedAt()));
+        Collections.sort(sorted, (a, b) -> {
+            long da = a.getDateEpoch(), db = b.getDateEpoch();
+            if (da == 0 && db == 0) return 0;
+            if (da == 0) return 1;
+            if (db == 0) return -1;
+            return Long.compare(da, db);
+        });
 
         List<EventCardItem> cards = new ArrayList<>();
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, yyyy - hh:mm a");

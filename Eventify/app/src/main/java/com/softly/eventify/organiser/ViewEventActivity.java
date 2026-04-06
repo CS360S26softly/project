@@ -194,6 +194,7 @@ public class ViewEventActivity extends AppCompatActivity {
 
         btnViewList.setOnClickListener(v -> {
             Intent intent = new Intent(this, ViewAttendeesActivity.class);
+            intent.putExtra(ViewAttendeesActivity.EXTRA_EVENT_ID,     eventId);
             intent.putExtra(ViewAttendeesActivity.EXTRA_TITLE,        event.getTitle());
             intent.putExtra(ViewAttendeesActivity.EXTRA_DATE,         event.getFormattedDate());
             intent.putExtra(ViewAttendeesActivity.EXTRA_VENUE,        event.getVenue());

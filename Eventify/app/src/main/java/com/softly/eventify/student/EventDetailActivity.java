@@ -1,6 +1,8 @@
 package com.softly.eventify.student;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
@@ -10,9 +12,11 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.bumptech.glide.Glide;
-
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.bumptech.glide.Glide;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
@@ -20,8 +24,11 @@ import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.enums.Category;
 import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.student.SessionManager;
 import com.softly.eventify.student.dialog.ReviewsListDialog;
 import com.softly.eventify.student.model.EventDetailItem;
+import com.softly.eventify.student.util.CalendarPrefs;
+import com.softly.eventify.student.util.CalendarSyncHelper;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -37,6 +44,15 @@ public class EventDetailActivity extends AppCompatActivity {
 
     private EventDetailItem event;       // populated from mock or Firestore
     private String firestoreEventId;     // non-null when loaded from Firestore
+    private long   pendingCalendarEpoch; // set before requesting calendar permission
+
+    /** Requests WRITE_CALENDAR at runtime; on grant, adds the pending event to the calendar. */
+    private final ActivityResultLauncher<String> calendarPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted && event != null && firestoreEventId != null) {
+                    syncAddToCalendar(pendingCalendarEpoch);
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +86,7 @@ public class EventDetailActivity extends AppCompatActivity {
         FirestoreEventRepository.getInstance().getEventById(eventId,
                 new FirestoreEventRepository.OnEventLoadedCallback() {
                     @Override public void onSuccess(FirestoreEvent fe) {
+                        pendingCalendarEpoch = fe.getDateEpoch(); // store for calendar sync
                         event = toDetailItem(fe);
                         showLoading(false);
                         onEventReady();
@@ -104,6 +121,7 @@ public class EventDetailActivity extends AppCompatActivity {
         catch (IllegalArgumentException ignored) {}
 
         return new EventDetailItem(
+                fe.getId(),
                 fe.getTitle()         != null ? fe.getTitle()         : "",
                 fe.getOrganiserName() != null ? fe.getOrganiserName() : "",
                 fe.getDepartment()    != null ? fe.getDepartment()    : "",
@@ -131,10 +149,7 @@ public class EventDetailActivity extends AppCompatActivity {
                 startActivity(new Intent(this, NotificationsActivity.class)));
 
         updateLikeButton();
-        findViewById(R.id.ibLike).setOnClickListener(v -> {
-            SessionManager.toggleLike(event.title);
-            updateLikeButton();
-        });
+        findViewById(R.id.ibLike).setOnClickListener(v -> toggleLike());
     }
 
     private void showLoading(boolean loading) {
@@ -193,7 +208,7 @@ public class EventDetailActivity extends AppCompatActivity {
 
         // Determine whether the current user has RSVPed
         boolean rsvped = (firestoreEventId != null)
-                ? StudentSession.getInstance().isRsvped(firestoreEventId)
+                ? SessionManager.isRsvped(firestoreEventId)
                 : SessionManager.isRsvped(event.title);
 
         if (event.isCompleted()) {
@@ -243,16 +258,18 @@ public class EventDetailActivity extends AppCompatActivity {
     }
 
     private void doRsvp() {
-        if (firestoreEventId != null && StudentSession.getInstance().isInitialized()) {
-            String uid = StudentSession.getInstance().getUid();
+        if (firestoreEventId != null && SessionManager.isInitialized()) {
+            String uid = SessionManager.getUid();
             MaterialButton btn = findViewById(R.id.btnRsvp);
             btn.setEnabled(false);
             FirestoreEventRepository.getInstance().rsvpToEvent(uid, firestoreEventId,
                     new FirestoreEventRepository.OnOperationCallback() {
                         @Override public void onSuccess() {
-                            StudentSession.getInstance().addRsvp(firestoreEventId);
+                            SessionManager.addRsvp(firestoreEventId);
                             event = event.withIncrementedAttendees();
                             updateRsvpButton();
+                            // Sync to Google Calendar
+                            requestCalendarSyncForRsvp();
                         }
                         @Override public void onFailure(String message) {
                             btn.setEnabled(true);
@@ -268,16 +285,18 @@ public class EventDetailActivity extends AppCompatActivity {
     }
 
     private void doRsvpCancel() {
-        if (firestoreEventId != null && StudentSession.getInstance().isInitialized()) {
-            String uid = StudentSession.getInstance().getUid();
+        if (firestoreEventId != null && SessionManager.isInitialized()) {
+            String uid = SessionManager.getUid();
             MaterialButton btn = findViewById(R.id.btnRsvp);
             btn.setEnabled(false);
             FirestoreEventRepository.getInstance().cancelRsvp(uid, firestoreEventId,
                     new FirestoreEventRepository.OnOperationCallback() {
                         @Override public void onSuccess() {
-                            StudentSession.getInstance().removeRsvp(firestoreEventId);
+                            SessionManager.removeRsvp(firestoreEventId);
                             event = event.withDecrementedAttendees();
                             updateRsvpButton();
+                            // Remove from Google Calendar
+                            removeFromCalendar();
                         }
                         @Override public void onFailure(String message) {
                             btn.setEnabled(true);
@@ -294,10 +313,73 @@ public class EventDetailActivity extends AppCompatActivity {
 
     private void updateLikeButton() {
         ImageButton ibLike = findViewById(R.id.ibLike);
-        boolean liked = SessionManager.isLiked(event.title);
+        boolean liked = (firestoreEventId != null)
+                ? SessionManager.isLiked(firestoreEventId)
+                : SessionManager.isLiked(event.title);
         ibLike.setImageResource(liked ? R.drawable.ic_favorite : R.drawable.ic_favorite_border);
         ibLike.setColorFilter(ContextCompat.getColor(this,
                 liked ? R.color.secondary_color : R.color.primary_text_color));
+    }
+
+    private void toggleLike() {
+        if (firestoreEventId != null && SessionManager.isInitialized()) {
+            String uid    = SessionManager.getUid();
+            boolean liked = SessionManager.isLiked(firestoreEventId);
+            if (liked) {
+                SessionManager.removeLike(firestoreEventId);
+                FirestoreEventRepository.getInstance().unlikeEvent(uid, firestoreEventId, null);
+            } else {
+                SessionManager.addLike(firestoreEventId);
+                FirestoreEventRepository.getInstance().likeEvent(uid, firestoreEventId, null);
+            }
+        } else {
+            // Mock / local flow
+            SessionManager.toggleLike(event.title);
+        }
+        updateLikeButton();
+    }
+
+    // ── Google Calendar sync ──────────────────────────────────────────────────
+
+    /** Called after a successful Firestore RSVP — adds event to device calendar. */
+    private void requestCalendarSyncForRsvp() {
+        if (event == null || firestoreEventId == null) return;
+
+        // Derive the event's start epoch from the detail item via Firestore (we already have it)
+        // Use the dateEpoch stored in the EventDetailItem's dateTime string — re-parse it
+        // Simpler: we'll pass it through a stored field. We store it on toDetailItem.
+        long epochMs = pendingCalendarEpoch; // set during loadFromFirestore
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_CALENDAR)
+                == PackageManager.PERMISSION_GRANTED) {
+            syncAddToCalendar(epochMs);
+        } else {
+            // Request permission; if granted, launcher will call syncAddToCalendar()
+            calendarPermLauncher.launch(Manifest.permission.WRITE_CALENDAR);
+        }
+    }
+
+    private void syncAddToCalendar(long epochMs) {
+        if (event == null || firestoreEventId == null) return;
+        long calEventId = CalendarSyncHelper.addEvent(
+                this,
+                event.title,
+                event.description + "\nOrganised by " + event.organizer,
+                event.venue,
+                epochMs);
+        if (calEventId >= 0) {
+            CalendarPrefs.save(this, firestoreEventId, calEventId);
+            Toast.makeText(this, "Added to Google Calendar", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void removeFromCalendar() {
+        if (firestoreEventId == null) return;
+        long calEventId = CalendarPrefs.get(this, firestoreEventId);
+        if (calEventId >= 0) {
+            CalendarSyncHelper.removeEvent(this, calEventId);
+            CalendarPrefs.remove(this, firestoreEventId);
+        }
     }
 
     private void showQrDialog() {
