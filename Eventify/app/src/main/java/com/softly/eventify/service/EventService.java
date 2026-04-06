@@ -80,8 +80,8 @@ public class EventService {
         switch (event.getStatus()) {
             case CANCELLED:
                 throw new IllegalStateException("Cannot edit a cancelled event.");
-            case FINISHED:
-                throw new IllegalStateException("Cannot edit a finished event.");
+            case COMPLETED:
+                throw new IllegalStateException("Cannot edit a completed event.");
             default:
                 break;
         }

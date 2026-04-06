@@ -4,53 +4,67 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.softly.eventify.R;
-import com.softly.eventify.model.Event;
-import com.softly.eventify.model.Organiser;
-import com.softly.eventify.model.enums.Category;
-import com.softly.eventify.model.enums.Department;
-import com.softly.eventify.service.EventService;
+import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.service.FirestoreEventRepository;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
 
 public class CreateEventActivity extends AppCompatActivity {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
+    /**
+     * When true, a status dropdown is shown so that the tester can set any status
+     * directly from the create/edit form.  Set to false for production to enforce
+     * that all new events start as PENDING.
+     */
+    private static final boolean TESTING_ALLOW_STATUS_OVERRIDE = true;
 
-    // Views
-    private TextInputLayout tilEventTitle, tilDescription, tilDate, tilTime,
-            tilVenue, tilCapacity, tilImageUrl, tilPocEmail;
+    public static final String EXTRA_EVENT_ID = "extra_event_id";
+
+    // ── Views ─────────────────────────────────────────────────────────────────
+
+    private TextInputLayout   tilEventTitle, tilDescription, tilDate, tilTime,
+                               tilVenue, tilCapacity, tilImageUrl, tilPocEmail, tilStatus;
     private TextInputEditText etEventTitle, etDescription, etDate, etTime,
-            etVenue, etCapacity, etImageUrl, etPocEmail;
+                               etVenue, etCapacity, etImageUrl, etPocEmail;
     private AutoCompleteTextView actvCategory, actvDepartment,
-            actvFirstReminder, actvSecondReminder;
+                                  actvFirstReminder, actvSecondReminder, actvStatus;
+    private MaterialButton btnSubmit;
+    private TextView       tvFormTitle;
 
-    // State
-    private int selectedYear, selectedMonth, selectedDay;
-    private int selectedHour, selectedMinute;
+    // ── State ─────────────────────────────────────────────────────────────────
+
+    private int  selectedYear, selectedMonth, selectedDay;
+    private int  selectedHour, selectedMinute;
     private boolean dateSet = false;
     private boolean timeSet = false;
 
-    private final EventService eventService = new EventService();
+    private boolean editMode  = false;
+    private String  eventId   = null;         // Firestore document ID when editing
 
-    // TODO: Replace with actual authenticated organiser once login is implemented.
-    private final Organiser currentOrganiser = new Organiser(
-            "organiser@lums.edu.pk",
-            "Demo Organiser",
-            "placeholder",
-            Department.CCA
-    );
+    // Stored original values to detect changes that require a warning
+    private String originalVenue   = null;
+    private long   originalDateEpoch = 0;
+    private String originalStatus  = "PENDING";
+
+    private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────────
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,7 +75,16 @@ public class CreateEventActivity extends AppCompatActivity {
         setupDropdowns();
         setupDateTimePickers();
         setupButtons();
+
+        eventId  = getIntent().getStringExtra(EXTRA_EVENT_ID);
+        editMode = eventId != null;
+
+        if (editMode) {
+            loadEventForEditing();
+        }
     }
+
+    // ── View binding ──────────────────────────────────────────────────────────
 
     private void bindViews() {
         tilEventTitle    = findViewById(R.id.tilEventTitle);
@@ -72,6 +95,7 @@ public class CreateEventActivity extends AppCompatActivity {
         tilCapacity      = findViewById(R.id.tilCapacity);
         tilImageUrl      = findViewById(R.id.tilImageUrl);
         tilPocEmail      = findViewById(R.id.tilPocEmail);
+        tilStatus        = findViewById(R.id.tilStatus);
 
         etEventTitle     = findViewById(R.id.etEventTitle);
         etDescription    = findViewById(R.id.etDescription);
@@ -82,45 +106,129 @@ public class CreateEventActivity extends AppCompatActivity {
         etImageUrl       = findViewById(R.id.etImageUrl);
         etPocEmail       = findViewById(R.id.etPocEmail);
 
-        actvCategory      = findViewById(R.id.actvCategory);
-        actvDepartment    = findViewById(R.id.actvDepartment);
-        actvFirstReminder = findViewById(R.id.actvFirstReminder);
+        actvCategory       = findViewById(R.id.actvCategory);
+        actvDepartment     = findViewById(R.id.actvDepartment);
+        actvFirstReminder  = findViewById(R.id.actvFirstReminder);
         actvSecondReminder = findViewById(R.id.actvSecondReminder);
+        actvStatus         = findViewById(R.id.actvStatus);
+
+        btnSubmit   = findViewById(R.id.btnSubmit);
+        tvFormTitle = null; // optional — only present if layout has it
     }
 
     private void setupDropdowns() {
-        String[] categories = getResources().getStringArray(R.array.categories);
+        String[] categories  = getResources().getStringArray(R.array.categories);
         String[] departments = getResources().getStringArray(R.array.departments);
         String[] reminders   = getResources().getStringArray(R.array.reminder_options);
+        String[] statuses    = new String[]{ "PENDING", "APPROVED", "REJECTED", "COMPLETED", "CANCELLED" };
 
-        actvCategory.setAdapter(
-                new ArrayAdapter<>(this, R.layout.list_item_dropdown, categories));
-        actvDepartment.setAdapter(
-                new ArrayAdapter<>(this, R.layout.list_item_dropdown, departments));
-        actvFirstReminder.setAdapter(
-                new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
-        actvSecondReminder.setAdapter(
-                new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
+        actvCategory.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, categories));
+        actvDepartment.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, departments));
+        actvFirstReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
+        actvSecondReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
+        actvStatus.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, statuses));
+
+        // Show the status override picker only when the testing flag is enabled
+        if (TESTING_ALLOW_STATUS_OVERRIDE) {
+            tilStatus.setVisibility(View.VISIBLE);
+            actvStatus.setText("PENDING", false); // default
+        }
     }
 
     private void setupDateTimePickers() {
         etDate.setOnClickListener(v -> showDatePicker());
         etTime.setOnClickListener(v -> showTimePicker());
-        // Also trigger via the TextInputLayout's start icon click area
         tilDate.setStartIconOnClickListener(v -> showDatePicker());
         tilTime.setStartIconOnClickListener(v -> showTimePicker());
     }
 
+    private void setupButtons() {
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
+        btnSubmit.setOnClickListener(v -> submitEvent());
+    }
+
+    // ── Edit-mode: load existing event ────────────────────────────────────────
+
+    private void loadEventForEditing() {
+        btnSubmit.setEnabled(false);
+        btnSubmit.setText("Save Changes");
+
+        repository.getEventById(eventId, new FirestoreEventRepository.OnEventLoadedCallback() {
+            @Override
+            public void onSuccess(FirestoreEvent event) {
+                prefillForm(event);
+                btnSubmit.setEnabled(true);
+            }
+
+            @Override
+            public void onFailure(String message) {
+                Toast.makeText(CreateEventActivity.this,
+                        "Failed to load event: " + message, Toast.LENGTH_LONG).show();
+                finish();
+            }
+        });
+    }
+
+    private void prefillForm(FirestoreEvent event) {
+        etEventTitle.setText(event.getTitle());
+        etDescription.setText(event.getDescription());
+        etVenue.setText(event.getVenue());
+        etPocEmail.setText(event.getPointOfContactEmail());
+        etImageUrl.setText(event.getImageUrl() != null ? event.getImageUrl() : "");
+        if (event.getCapacity() > 0) {
+            etCapacity.setText(String.valueOf(event.getCapacity()));
+        }
+
+        // Category dropdown
+        if (event.getCategory() != null) {
+            actvCategory.setText(categoryToDisplay(event.getCategory()), false);
+        }
+
+        // Department dropdown
+        if (event.getDepartment() != null) {
+            actvDepartment.setText(event.getDepartment(), false);
+        }
+
+        // Date & time
+        if (event.getDateEpoch() > 0) {
+            LocalDateTime dt = FirestoreEvent.fromEpochMillis(event.getDateEpoch());
+            selectedYear  = dt.getYear();
+            selectedMonth = dt.getMonthValue() - 1; // Calendar uses 0-based months
+            selectedDay   = dt.getDayOfMonth();
+            selectedHour  = dt.getHour();
+            selectedMinute = dt.getMinute();
+            dateSet = true;
+            timeSet = true;
+            etDate.setText(String.format("%02d/%02d/%04d", selectedDay, selectedMonth + 1, selectedYear));
+            String amPm = selectedHour >= 12 ? "PM" : "AM";
+            int displayHour = selectedHour % 12 == 0 ? 12 : selectedHour % 12;
+            etTime.setText(String.format("%02d:%02d %s", displayHour, selectedMinute, amPm));
+        }
+
+        // Status picker
+        if (TESTING_ALLOW_STATUS_OVERRIDE && event.getStatus() != null) {
+            actvStatus.setText(event.getStatus(), false);
+        }
+
+        // Store originals for change detection
+        originalVenue     = event.getVenue();
+        originalDateEpoch = event.getDateEpoch();
+        originalStatus    = event.getStatus() != null ? event.getStatus() : "PENDING";
+    }
+
+    // ── Date / time pickers ───────────────────────────────────────────────────
+
     private void showDatePicker() {
-        Calendar cal = Calendar.getInstance();
+        Calendar cal  = Calendar.getInstance();
         int year  = dateSet ? selectedYear  : cal.get(Calendar.YEAR);
         int month = dateSet ? selectedMonth : cal.get(Calendar.MONTH);
         int day   = dateSet ? selectedDay   : cal.get(Calendar.DAY_OF_MONTH);
 
         new DatePickerDialog(this, (view, y, m, d) -> {
-            selectedYear = y;
+            selectedYear  = y;
             selectedMonth = m;
-            selectedDay = d;
+            selectedDay   = d;
             dateSet = true;
             etDate.setText(String.format("%02d/%02d/%04d", d, m + 1, y));
             tilDate.setError(null);
@@ -128,15 +236,14 @@ public class CreateEventActivity extends AppCompatActivity {
     }
 
     private void showTimePicker() {
-        Calendar cal = Calendar.getInstance();
+        Calendar cal   = Calendar.getInstance();
         int hour   = timeSet ? selectedHour   : cal.get(Calendar.HOUR_OF_DAY);
         int minute = timeSet ? selectedMinute : cal.get(Calendar.MINUTE);
 
         new TimePickerDialog(this, (view, h, m) -> {
-            selectedHour = h;
+            selectedHour   = h;
             selectedMinute = m;
             timeSet = true;
-            // Format as 12-hour with AM/PM
             String amPm = h >= 12 ? "PM" : "AM";
             int displayHour = h % 12 == 0 ? 12 : h % 12;
             etTime.setText(String.format("%02d:%02d %s", displayHour, m, amPm));
@@ -144,48 +251,128 @@ public class CreateEventActivity extends AppCompatActivity {
         }, hour, minute, false).show();
     }
 
-    private void setupButtons() {
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-        findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
-        findViewById(R.id.btnSubmit).setOnClickListener(v -> submitEvent());
-    }
+    // ── Form submission ───────────────────────────────────────────────────────
 
     private void submitEvent() {
         if (!validateForm()) return;
 
         LocalDateTime eventDateTime = buildEventDateTime();
+        String        newVenue      = getText(etVenue);
+
+        // In edit mode, if the event is APPROVED and date/venue changed, warn the user
+        if (editMode && "APPROVED".equals(originalStatus)
+                && !TESTING_ALLOW_STATUS_OVERRIDE) {
+            long newEpoch      = FirestoreEvent.toEpochMillis(eventDateTime);
+            boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000; // >1 min diff
+            boolean venueChanged = !newVenue.equals(originalVenue);
+
+            if (dateChanged || venueChanged) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Status will be reset")
+                        .setMessage("Changing the date or venue will reset this event's status to Pending. "
+                                + "It will be removed from the student portal until an admin approves it again.\n\nDo you want to continue?")
+                        .setPositiveButton("Continue", (d, w) -> persistEvent(eventDateTime, newVenue, "PENDING"))
+                        .setNegativeButton("Cancel", null)
+                        .show();
+                return;
+            }
+        }
+
+        String statusToSave = resolveStatus(eventDateTime, newVenue);
+        persistEvent(eventDateTime, newVenue, statusToSave);
+    }
+
+    /**
+     * Resolves what status to save:
+     * - If testing override is enabled, use the picker value.
+     * - Otherwise new events are always PENDING; edits keep their current status.
+     */
+    private String resolveStatus(LocalDateTime eventDateTime, String newVenue) {
+        if (TESTING_ALLOW_STATUS_OVERRIDE) {
+            String picked = actvStatus.getText().toString().trim();
+            if (!picked.isEmpty()) return picked;
+        }
+        if (editMode) {
+            // Check if date/venue changed on an approved event (non-testing path)
+            long newEpoch    = FirestoreEvent.toEpochMillis(eventDateTime);
+            boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000;
+            boolean venueChanged = !newVenue.equals(originalVenue);
+            if ("APPROVED".equals(originalStatus) && (dateChanged || venueChanged)) {
+                return "PENDING";
+            }
+            return originalStatus;
+        }
+        return "PENDING";
+    }
+
+    private void persistEvent(LocalDateTime eventDateTime, String venue, String status) {
+        long dateEpoch = FirestoreEvent.toEpochMillis(eventDateTime);
+
         LocalDateTime firstReminder  = computeReminder(eventDateTime, actvFirstReminder.getText().toString());
         LocalDateTime secondReminder = computeReminder(eventDateTime, actvSecondReminder.getText().toString());
 
-        Category category   = categoryFromDisplay(actvCategory.getText().toString());
-        Department department = departmentFromDisplay(actvDepartment.getText().toString());
+        OrganiserSession session = OrganiserSession.getInstance();
 
-        String imageUrl = getText(etImageUrl);
+        Map<String, Object> data = new HashMap<>();
+        data.put("title",                  getText(etEventTitle));
+        data.put("description",            getText(etDescription));
+        data.put("venue",                  venue);
+        data.put("dateEpoch",              dateEpoch);
+        data.put("capacity",               Integer.parseInt(getText(etCapacity)));
+        data.put("category",               categoryFromDisplay(actvCategory.getText().toString()));
+        data.put("department",             actvDepartment.getText().toString().trim());
+        data.put("status",                 status);
+        data.put("imageUrl",               getText(etImageUrl).isEmpty() ? null : getText(etImageUrl));
+        data.put("pointOfContactEmail",    getText(etPocEmail));
+        data.put("rating",                 editMode ? null : 0.0);  // keep existing rating on edit
+        data.put("signupsCount",           editMode ? null : 0);
+        data.put("organiserUid",           session.getUid());
+        data.put("organiserEmail",         session.getEmail());
+        data.put("organiserName",          session.getUsername());
+        data.put("firstReminderEpoch",     firstReminder  != null ? FirestoreEvent.toEpochMillis(firstReminder)  : 0L);
+        data.put("secondReminderEpoch",    secondReminder != null ? FirestoreEvent.toEpochMillis(secondReminder) : 0L);
 
-        try {
-            Event event = eventService.createEvent(
-                    getText(etEventTitle),
-                    getText(etDescription),
-                    eventDateTime,
-                    getText(etVenue),
-                    Integer.parseInt(getText(etCapacity)),
-                    category,
-                    department,
-                    currentOrganiser,
-                    getText(etPocEmail),
-                    imageUrl.isEmpty() ? null : imageUrl,
-                    firstReminder,
-                    secondReminder
-            );
+        // Remove null values so we don't accidentally overwrite existing fields on update
+        data.values().removeIf(v -> v == null);
 
-            Toast.makeText(this,
-                    "Event submitted for approval!", Toast.LENGTH_LONG).show();
-            finish();
+        if (!editMode) {
+            data.put("createdAt", System.currentTimeMillis());
+            data.put("rating", 0.0);
+            data.put("signupsCount", 0);
+        }
 
-        } catch (IllegalArgumentException e) {
-            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        btnSubmit.setEnabled(false);
+
+        if (editMode) {
+            repository.updateEvent(eventId, data, new FirestoreEventRepository.OnWriteCallback() {
+                @Override public void onSuccess(String id) {
+                    Toast.makeText(CreateEventActivity.this,
+                            "Event updated successfully.", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+                @Override public void onFailure(String message) {
+                    btnSubmit.setEnabled(true);
+                    Toast.makeText(CreateEventActivity.this,
+                            "Failed to update event: " + message, Toast.LENGTH_LONG).show();
+                }
+            });
+        } else {
+            repository.createEvent(data, new FirestoreEventRepository.OnWriteCallback() {
+                @Override public void onSuccess(String id) {
+                    Toast.makeText(CreateEventActivity.this,
+                            "Event submitted for approval!", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+                @Override public void onFailure(String message) {
+                    btnSubmit.setEnabled(true);
+                    Toast.makeText(CreateEventActivity.this,
+                            "Failed to submit event: " + message, Toast.LENGTH_LONG).show();
+                }
+            });
         }
     }
+
+    // ── Validation ────────────────────────────────────────────────────────────
 
     private boolean validateForm() {
         boolean valid = true;
@@ -219,10 +406,17 @@ public class CreateEventActivity extends AppCompatActivity {
         if (TextUtils.isEmpty(capacityStr)) {
             tilCapacity.setError("Capacity is required");
             valid = false;
-        } else if (Integer.parseInt(capacityStr) <= 0) {
-            tilCapacity.setError("Capacity must be greater than 0");
-            valid = false;
-        } else { tilCapacity.setError(null); }
+        } else {
+            try {
+                if (Integer.parseInt(capacityStr) <= 0) {
+                    tilCapacity.setError("Capacity must be greater than 0");
+                    valid = false;
+                } else { tilCapacity.setError(null); }
+            } catch (NumberFormatException e) {
+                tilCapacity.setError("Enter a valid number");
+                valid = false;
+            }
+        }
 
         if (TextUtils.isEmpty(actvCategory.getText())) {
             tilCategory().setError("Please select a category");
@@ -246,6 +440,8 @@ public class CreateEventActivity extends AppCompatActivity {
         return valid;
     }
 
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
     private LocalDateTime buildEventDateTime() {
         return LocalDateTime.of(
                 selectedYear, selectedMonth + 1, selectedDay,
@@ -253,52 +449,46 @@ public class CreateEventActivity extends AppCompatActivity {
         );
     }
 
-    /**
-     * Computes an absolute LocalDateTime from an event date and a relative reminder string.
-     * Returns null if no reminder is selected.
-     */
     private LocalDateTime computeReminder(LocalDateTime eventDate, String option) {
         if (option == null) return null;
         switch (option) {
-            case "Day of event":       return eventDate.toLocalDate().atTime(8, 0);
-            case "1 day before":       return eventDate.minusDays(1);
-            case "2 days before":      return eventDate.minusDays(2);
-            case "3 days before":      return eventDate.minusDays(3);
-            case "1 week before":      return eventDate.minusWeeks(1);
-            default:                   return null;
+            case "Day of event":  return eventDate.toLocalDate().atTime(8, 0);
+            case "1 day before":  return eventDate.minusDays(1);
+            case "2 days before": return eventDate.minusDays(2);
+            case "3 days before": return eventDate.minusDays(3);
+            case "1 week before": return eventDate.minusWeeks(1);
+            default:              return null;
         }
     }
 
-    private Category categoryFromDisplay(String display) {
+    private String categoryFromDisplay(String display) {
         switch (display) {
-            case "Technology":          return Category.TECHNOLOGY;
-            case "Arts & Culture":      return Category.ARTS_AND_CULTURE;
-            case "Career Development":  return Category.CAREER_DEVELOPMENT;
-            case "Social Impact":       return Category.SOCIAL_IMPACT;
-            case "Business":            return Category.BUSINESS;
-            case "Sports":              return Category.SPORTS;
-            default:                    return Category.ACADEMIC;
+            case "Technology":         return "TECHNOLOGY";
+            case "Arts & Culture":     return "ARTS_AND_CULTURE";
+            case "Career Development": return "CAREER_DEVELOPMENT";
+            case "Social Impact":      return "SOCIAL_IMPACT";
+            case "Business":           return "BUSINESS";
+            case "Sports":             return "SPORTS";
+            default:                   return "ACADEMIC";
         }
     }
 
-    private Department departmentFromDisplay(String display) {
-        switch (display) {
-            case "CES": return Department.CES;
-            case "CSO": return Department.CSO;
-            default:    return Department.CCA;
+    private String categoryToDisplay(String category) {
+        switch (category) {
+            case "TECHNOLOGY":         return "Technology";
+            case "ARTS_AND_CULTURE":   return "Arts & Culture";
+            case "CAREER_DEVELOPMENT": return "Career Development";
+            case "SOCIAL_IMPACT":      return "Social Impact";
+            case "BUSINESS":           return "Business";
+            case "SPORTS":             return "Sports";
+            default:                   return "Academic";
         }
     }
 
-    // Small helpers to avoid clutter
     private String getText(TextInputEditText et) {
         return et.getText() != null ? et.getText().toString().trim() : "";
     }
 
-    private TextInputLayout tilCategory() {
-        return findViewById(R.id.tilCategory);
-    }
-
-    private TextInputLayout tilDepartment() {
-        return findViewById(R.id.tilDepartment);
-    }
+    private TextInputLayout tilCategory()   { return findViewById(R.id.tilCategory); }
+    private TextInputLayout tilDepartment() { return findViewById(R.id.tilDepartment); }
 }

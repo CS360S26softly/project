@@ -392,6 +392,32 @@
                 android:popupBackground="@color/primary_color" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- ── Status Override (testing only — hidden in production) ── -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilStatus"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:hint="Status (Testing)"
+            android:visibility="gone"
+            app:hintTextColor="@color/secondary_color"
+            app:boxStrokeColor="@color/input_stroke_color"
+            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusBottomEnd="10dp">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:textColor="@color/primary_text_color"
+                android:textColorHint="@color/tertiary_text_color"
+                android:popupBackground="@color/primary_color" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- ── Action Buttons ── -->
         <LinearLayout
             android:layout_width="match_parent"
