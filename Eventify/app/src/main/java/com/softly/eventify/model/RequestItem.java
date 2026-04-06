@@ -6,6 +6,7 @@ public class RequestItem {
 
     public enum Status { APPROVED, PENDING, REJECTED, COMPLETED, CANCELLED }
 
+    private final String id;
     private final Type type;
     private final Status status;
     private final String title;
@@ -14,8 +15,15 @@ public class RequestItem {
     private final int signups;
     private final int capacity;
 
+    /** Legacy constructor — id will be null. */
     public RequestItem(Type type, Status status, String title,
                        String date, String venue, int signups, int capacity) {
+        this(null, type, status, title, date, venue, signups, capacity);
+    }
+
+    public RequestItem(String id, Type type, Status status, String title,
+                       String date, String venue, int signups, int capacity) {
+        this.id = id;
         this.type = type;
         this.status = status;
         this.title = title;
@@ -25,6 +33,7 @@ public class RequestItem {
         this.capacity = capacity;
     }
 
+    public String getId() { return id; }
     public Type getType() { return type; }
     public Status getStatus() { return status; }
     public String getTitle() { return title; }

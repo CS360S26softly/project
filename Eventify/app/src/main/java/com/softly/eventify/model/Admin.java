@@ -52,11 +52,11 @@ public class Admin {
         if (event.getStatus() != EventStatus.PENDING) {
             throw new IllegalStateException("Only pending events can be approved.");
         }
-        event.setStatus(EventStatus.ACTIVE);
+        event.setStatus(EventStatus.APPROVED);
     }
 
     /**
-     * Rejects a pending event, cancelling it.
+     * Rejects a pending event.
      *
      * @throws IllegalStateException if the event is not in PENDING status.
      */
@@ -64,18 +64,18 @@ public class Admin {
         if (event.getStatus() != EventStatus.PENDING) {
             throw new IllegalStateException("Only pending events can be rejected.");
         }
-        event.setStatus(EventStatus.CANCELLED);
+        event.setStatus(EventStatus.REJECTED);
     }
 
     /**
-     * Marks an active event as finished.
+     * Marks an approved event as completed.
      *
-     * @throws IllegalStateException if the event is not ACTIVE.
+     * @throws IllegalStateException if the event is not APPROVED.
      */
     public void finishEvent(Event event) {
-        if (event.getStatus() != EventStatus.ACTIVE) {
-            throw new IllegalStateException("Only active events can be marked as finished.");
+        if (event.getStatus() != EventStatus.APPROVED) {
+            throw new IllegalStateException("Only approved events can be marked as completed.");
         }
-        event.setStatus(EventStatus.FINISHED);
+        event.setStatus(EventStatus.COMPLETED);
     }
 }
