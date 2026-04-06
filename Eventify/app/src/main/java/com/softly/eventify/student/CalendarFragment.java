@@ -1,6 +1,7 @@
 package com.softly.eventify.student;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -8,9 +9,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -27,6 +30,11 @@ import com.softly.eventify.student.adapter.CalendarEventMiniAdapter;
 import com.softly.eventify.student.model.EventDetailItem;
 import com.softly.eventify.student.util.NotificationPrefs;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,11 +42,13 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 
 public class CalendarFragment extends Fragment {
 
@@ -62,8 +72,11 @@ public class CalendarFragment extends Fragment {
     /** Map from LocalDate → list of RSVPed events on that day */
     private final Map<LocalDate, List<EventDetailItem>> eventsByDate = new HashMap<>();
 
-    /** All Firestore events — populated on first search, refreshed lazily */
-    private List<FirestoreEvent> allEventsCache = null;
+    /** Flat list of all RSVPed/attended events — used by search */
+    private List<EventDetailItem> rsvpFlatList = new ArrayList<>();
+
+    /** Raw Firestore events for the RSVPed set — used by ICS export (need epoch timestamps) */
+    private List<FirestoreEvent> rsvpEventsRaw = new ArrayList<>();
 
     private ListenerRegistration notifListener;
 
@@ -135,6 +148,9 @@ public class CalendarFragment extends Fragment {
             }
         });
 
+        // Export to Google Calendar
+        view.findViewById(R.id.btnExportCalendar).setOnClickListener(v -> exportToCalendar());
+
         // Header buttons
         view.findViewById(R.id.btnBookmark).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).showLiked());
@@ -161,8 +177,6 @@ public class CalendarFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         loadRsvpedEvents();
-        // Invalidate cache so next search reflects any new events
-        allEventsCache = null;
     }
 
     @Override public void onDestroyView() {
@@ -180,31 +194,14 @@ public class CalendarFragment extends Fragment {
     private void showSearchMode(String query) {
         layoutCalendar.setVisibility(View.GONE);
         layoutSearchResults.setVisibility(View.VISIBLE);
-
-        if (allEventsCache != null) {
-            applySearchFilter(query, allEventsCache);
-        } else {
-            tvSearchResultsLabel.setText("Searching…");
-            FirestoreEventRepository.getInstance().getAllEvents(
-                    new FirestoreEventRepository.OnEventsLoadedCallback() {
-                        @Override public void onSuccess(List<FirestoreEvent> events) {
-                            if (getContext() == null) return;
-                            allEventsCache = events;
-                            applySearchFilter(query, events);
-                        }
-                        @Override public void onFailure(String message) {
-                            if (getContext() == null) return;
-                            tvSearchResultsLabel.setText("Could not load events.");
-                        }
-                    });
-        }
+        applySearchFilter(query);
     }
 
-    private void applySearchFilter(String query, List<FirestoreEvent> events) {
+    private void applySearchFilter(String query) {
         String lq = query.toLowerCase(Locale.getDefault());
         List<EventDetailItem> results = new ArrayList<>();
-        for (FirestoreEvent e : events) {
-            if (matches(e, lq)) results.add(toDetailItem(e));
+        for (EventDetailItem item : rsvpFlatList) {
+            if (matchesItem(item, lq)) results.add(item);
         }
         // Sort by date ascending
         results.sort((a, b) -> {
@@ -215,16 +212,18 @@ public class CalendarFragment extends Fragment {
         });
 
         int count = results.size();
-        tvSearchResultsLabel.setText(count == 0 ? "No events found for " + query + "" : count + " event" + (count == 1 ? "" : "s") + " found");
+        tvSearchResultsLabel.setText(count == 0
+                ? "No RSVPed events found for \"" + query + "\""
+                : count + " event" + (count == 1 ? "" : "s") + " found");
         searchAdapter.setItems(results);
     }
 
-    private boolean matches(FirestoreEvent e, String lq) {
-        return contains(e.getTitle(), lq)
-                || contains(e.getVenue(), lq)
-                || contains(e.getOrganiserName(), lq)
-                || contains(e.getDepartment(), lq)
-                || contains(e.getDescription(), lq);
+    private boolean matchesItem(EventDetailItem item, String lq) {
+        return contains(item.title, lq)
+                || contains(item.venue, lq)
+                || contains(item.organizer, lq)
+                || contains(item.organizerDept, lq)
+                || contains(item.description, lq);
     }
 
     private boolean contains(String field, String query) {
@@ -240,6 +239,8 @@ public class CalendarFragment extends Fragment {
 
         if (rsvpIds == null || rsvpIds.isEmpty()) {
             eventsByDate.clear();
+            rsvpFlatList = new ArrayList<>();
+            rsvpEventsRaw = new ArrayList<>();
             rebuildGrid();
             return;
         }
@@ -250,17 +251,23 @@ public class CalendarFragment extends Fragment {
                             @Override public void onSuccess(List<FirestoreEvent> events) {
                                 if (getContext() == null) return;
                                 eventsByDate.clear();
+                                rsvpFlatList = new ArrayList<>();
+                                rsvpEventsRaw = new ArrayList<>(events);
                                 for (FirestoreEvent e : events) {
+                                    EventDetailItem item = toDetailItem(e);
+                                    rsvpFlatList.add(item);
                                     if (e.getDateEpoch() <= 0) continue;
                                     LocalDate date = Instant.ofEpochMilli(e.getDateEpoch())
                                             .atZone(ZoneId.systemDefault()).toLocalDate();
                                     eventsByDate.computeIfAbsent(date, k -> new ArrayList<>())
-                                            .add(toDetailItem(e));
+                                            .add(item);
                                 }
                                 rebuildGrid();
                             }
                             @Override public void onFailure(String message) {
                                 eventsByDate.clear();
+                                rsvpFlatList = new ArrayList<>();
+                                rsvpEventsRaw = new ArrayList<>();
                                 rebuildGrid();
                             }
                         });
@@ -365,6 +372,90 @@ public class CalendarFragment extends Fragment {
             case "ACADEMIC":           return "Academic";
             default:                   return raw;
         }
+    }
+
+    // ── Google Calendar export (ICS) ──────────────────────────────────────────
+
+    private void exportToCalendar() {
+        if (rsvpEventsRaw.isEmpty()) {
+            Toast.makeText(requireContext(),
+                    "No RSVPed events to export", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd'T'HHmmss'Z'", Locale.US);
+            sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+
+            StringBuilder ics = new StringBuilder();
+            ics.append("BEGIN:VCALENDAR\r\n");
+            ics.append("VERSION:2.0\r\n");
+            ics.append("PRODID:-//Eventify//EN\r\n");
+            ics.append("CALSCALE:GREGORIAN\r\n");
+            ics.append("METHOD:PUBLISH\r\n");
+
+            for (FirestoreEvent e : rsvpEventsRaw) {
+                long start = e.getDateEpoch();
+                long end   = start > 0 ? start + 2 * 60 * 60 * 1000L : 0;
+
+                ics.append("BEGIN:VEVENT\r\n");
+                ics.append("UID:").append(e.getId()).append("@eventify\r\n");
+                if (start > 0) {
+                    ics.append("DTSTART:").append(sdf.format(new Date(start))).append("\r\n");
+                    ics.append("DTEND:").append(sdf.format(new Date(end))).append("\r\n");
+                }
+                ics.append("SUMMARY:").append(escapeIcs(e.getTitle())).append("\r\n");
+                if (e.getVenue() != null && !e.getVenue().isEmpty()) {
+                    ics.append("LOCATION:").append(escapeIcs(e.getVenue())).append("\r\n");
+                }
+                if (e.getOrganiserName() != null && !e.getOrganiserName().isEmpty()) {
+                    String desc = "Organiser: " + e.getOrganiserName();
+                    if (e.getDescription() != null && !e.getDescription().isEmpty()) {
+                        desc += "\\n" + e.getDescription();
+                    }
+                    ics.append("DESCRIPTION:").append(escapeIcs(desc)).append("\r\n");
+                } else if (e.getDescription() != null && !e.getDescription().isEmpty()) {
+                    ics.append("DESCRIPTION:").append(escapeIcs(e.getDescription())).append("\r\n");
+                }
+                ics.append("END:VEVENT\r\n");
+            }
+
+            ics.append("END:VCALENDAR\r\n");
+
+            // Write to cache file
+            File icsFile = new File(requireContext().getCacheDir(), "eventify_events.ics");
+            try (FileOutputStream fos = new FileOutputStream(icsFile)) {
+                fos.write(ics.toString().getBytes(StandardCharsets.UTF_8));
+            }
+
+            // Share via FileProvider so other apps can read it
+            Uri uri = FileProvider.getUriForFile(
+                    requireContext(),
+                    requireContext().getPackageName() + ".fileprovider",
+                    icsFile);
+
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/calendar");
+            shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "My Eventify Events");
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(shareIntent, "Export to Google Calendar"));
+
+        } catch (IOException ex) {
+            Toast.makeText(requireContext(),
+                    "Export failed: " + ex.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Escapes special characters for ICS property values. */
+    private String escapeIcs(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\")
+                .replace(";", "\\;")
+                .replace(",", "\\,")
+                .replace("\r\n", "\\n")
+                .replace("\n", "\\n")
+                .replace("\r", "\\n");
     }
 
 }
