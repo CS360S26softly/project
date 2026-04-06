@@ -104,6 +104,51 @@ public class FirestoreEventRepository {
     // ── Event reads ───────────────────────────────────────────────────────────
 
     /**
+     * Attaches a real-time listener for all events in the system.
+     * Returns a {@link ListenerRegistration} that the caller must remove.
+     */
+    public ListenerRegistration listenToAllEvents(OnEventsLoadedCallback callback) {
+        return db.collection(COL_EVENTS)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        callback.onFailure(error.getMessage());
+                        return;
+                    }
+                    if (snapshots == null) {
+                        callback.onSuccess(new ArrayList<>());
+                        return;
+                    }
+                    List<FirestoreEvent> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreEvent event = doc.toObject(FirestoreEvent.class);
+                        if (event != null) {
+                            event.setId(doc.getId());
+                            events.add(event);
+                        }
+                    }
+                    callback.onSuccess(events);
+                });
+    }
+
+    /** One-shot fetch of all events in the system. */
+    public void getAllEvents(OnEventsLoadedCallback callback) {
+        db.collection(COL_EVENTS)
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    List<FirestoreEvent> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreEvent event = doc.toObject(FirestoreEvent.class);
+                        if (event != null) {
+                            event.setId(doc.getId());
+                            events.add(event);
+                        }
+                    }
+                    callback.onSuccess(events);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /**
      * Attaches a real-time listener for all events belonging to the given organiser.
      * Returns a {@link ListenerRegistration} that the caller must remove (e.g. in onDestroyView).
      */
