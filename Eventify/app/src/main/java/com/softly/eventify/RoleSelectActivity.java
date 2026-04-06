@@ -19,12 +19,16 @@ public class RoleSelectActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_role_select);
 
-        findViewById(R.id.cardStudent).setOnClickListener(v ->
-                openLogin(LoginActivity.ROLE_STUDENT));
+        // 1. Send Students to YOUR new activity
+        findViewById(R.id.cardStudent).setOnClickListener(v -> {
+            startActivity(new Intent(this, StudentLoginActivity.class));
+        });
 
+        // 2. Keep Organisers going to Qasim's activity
         findViewById(R.id.cardOrganiser).setOnClickListener(v ->
                 openLogin(LoginActivity.ROLE_ORGANISER));
 
+        // 3. Keep Admins going to Qasim's activity
         findViewById(R.id.cardAdmin).setOnClickListener(v ->
                 openLogin(LoginActivity.ROLE_ADMIN));
     }

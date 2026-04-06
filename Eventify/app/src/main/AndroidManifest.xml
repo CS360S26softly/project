@@ -16,7 +16,6 @@
 
         <!-- ═══════════════════════════════════════════════════════
              ENTRY POINT — role selection screen (Student / Organiser / Admin)
-             Launches LoginActivity with the chosen role.
              ═══════════════════════════════════════════════════════ -->
         <activity
             android:name=".RoleSelectActivity"
@@ -27,10 +26,24 @@
             </intent-filter>
         </activity>
 
-        <!-- Shared login screen — receives LoginActivity.EXTRA_ROLE from RoleSelectActivity -->
+        <!-- Shared organiser/admin login screen -->
         <activity
             android:name=".LoginActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- ═══════════════════════════════════════════════════════
+             STUDENT AUTH (feature/auth-flow)
+             ═══════════════════════════════════════════════════════ -->
+
+        <activity
+            android:name=".StudentLoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".StudentSignupActivity"
+            android:exported="true"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- ═══════════════════════════════════════════════════════
@@ -61,8 +74,7 @@
             android:exported="false" />
 
         <!-- ═══════════════════════════════════════════════════════
-             STUDENT PORTAL — declare your activities here
-             Pattern: android:name=".student.MainActivity"
+             STUDENT PORTAL
              ═══════════════════════════════════════════════════════ -->
 
         <activity
