@@ -22,13 +22,27 @@ public class EventDetailItem {
     public final String   statusLabel;    // null | "Completed" | "Almost Full"
     public final String   description;
     public final float    rating;         // 0 = no rating yet
+    public final String   imageUrl;       // Firebase Storage URL, or null
 
+    /** Constructor without imageUrl (backwards-compatible). */
     public EventDetailItem(
             String title, String organizer, String organizerDept,
             String dateTime, String date, String time, String venue,
             int attendeeCount, int capacity,
             String categoryLabel, Category category,
             String statusLabel, String description, float rating
+    ) {
+        this(title, organizer, organizerDept, dateTime, date, time, venue,
+                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating, null);
+    }
+
+    /** Full constructor with imageUrl. */
+    public EventDetailItem(
+            String title, String organizer, String organizerDept,
+            String dateTime, String date, String time, String venue,
+            int attendeeCount, int capacity,
+            String categoryLabel, Category category,
+            String statusLabel, String description, float rating, String imageUrl
     ) {
         this.title         = title;
         this.organizer     = organizer;
@@ -44,6 +58,7 @@ public class EventDetailItem {
         this.statusLabel   = statusLabel;
         this.description   = description;
         this.rating        = rating;
+        this.imageUrl      = imageUrl;
     }
 
     public boolean isCompleted() { return "Completed".equals(statusLabel); }
@@ -52,20 +67,20 @@ public class EventDetailItem {
     /** Returns a copy with attendeeCount + 1 (used for optimistic RSVP UI update). */
     public EventDetailItem withIncrementedAttendees() {
         return new EventDetailItem(title, organizer, organizerDept, dateTime, date, time, venue,
-                attendeeCount + 1, capacity, categoryLabel, category, statusLabel, description, rating);
+                attendeeCount + 1, capacity, categoryLabel, category, statusLabel, description, rating, imageUrl);
     }
 
     /** Returns a copy with attendeeCount - 1 (used for optimistic cancel-RSVP UI update). */
     public EventDetailItem withDecrementedAttendees() {
         return new EventDetailItem(title, organizer, organizerDept, dateTime, date, time, venue,
                 Math.max(0, attendeeCount - 1), capacity, categoryLabel, category,
-                statusLabel, description, rating);
+                statusLabel, description, rating, imageUrl);
     }
 
     /** Convert to a lightweight card-display item. */
     public EventCardItem toCardItem() {
         return new EventCardItem(
-                title, "by " + organizer, dateTime, venue,
-                attendeeCount, categoryLabel, category, statusLabel);
+                null, title, "by " + organizer, dateTime, venue,
+                attendeeCount, categoryLabel, category, statusLabel, imageUrl);
     }
 }

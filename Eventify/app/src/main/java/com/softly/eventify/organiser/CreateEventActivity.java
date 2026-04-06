@@ -36,23 +36,16 @@ import java.util.UUID;
 
 public class CreateEventActivity extends AppCompatActivity {
 
-    /**
-     * When true, a status dropdown is shown so that the tester can set any status
-     * directly from the create/edit form.  Set to false for production to enforce
-     * that all new events start as PENDING.
-     */
-    private static final boolean TESTING_ALLOW_STATUS_OVERRIDE = true;
-
     public static final String EXTRA_EVENT_ID = "extra_event_id";
 
     // ── Views ─────────────────────────────────────────────────────────────────
 
     private TextInputLayout   tilEventTitle, tilDescription, tilDate, tilTime,
-                               tilVenue, tilCapacity, tilPocEmail, tilStatus;
+                               tilVenue, tilCapacity, tilPocEmail;
     private TextInputEditText etEventTitle, etDescription, etDate, etTime,
                                etVenue, etCapacity, etPocEmail;
     private AutoCompleteTextView actvCategory, actvDepartment,
-                                  actvFirstReminder, actvSecondReminder, actvStatus;
+                                  actvFirstReminder, actvSecondReminder;
     private MaterialButton btnSubmit, btnChooseImage, btnRemoveImage;
     private ImageView      ivEventImagePreview;
     private TextView       tvUploadStatus;
@@ -125,7 +118,6 @@ public class CreateEventActivity extends AppCompatActivity {
         tilVenue         = findViewById(R.id.tilVenue);
         tilCapacity      = findViewById(R.id.tilCapacity);
         tilPocEmail      = findViewById(R.id.tilPocEmail);
-        tilStatus        = findViewById(R.id.tilStatus);
 
         etEventTitle     = findViewById(R.id.etEventTitle);
         etDescription    = findViewById(R.id.etDescription);
@@ -139,7 +131,6 @@ public class CreateEventActivity extends AppCompatActivity {
         actvDepartment     = findViewById(R.id.actvDepartment);
         actvFirstReminder  = findViewById(R.id.actvFirstReminder);
         actvSecondReminder = findViewById(R.id.actvSecondReminder);
-        actvStatus         = findViewById(R.id.actvStatus);
 
         btnSubmit        = findViewById(R.id.btnSubmit);
         btnChooseImage   = findViewById(R.id.btnChooseImage);
@@ -152,18 +143,10 @@ public class CreateEventActivity extends AppCompatActivity {
         String[] categories  = getResources().getStringArray(R.array.categories);
         String[] departments = getResources().getStringArray(R.array.departments);
         String[] reminders   = getResources().getStringArray(R.array.reminder_options);
-        String[] statuses    = new String[]{ "PENDING", "APPROVED", "REJECTED", "COMPLETED", "CANCELLED" };
-
         actvCategory.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, categories));
         actvDepartment.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, departments));
         actvFirstReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
         actvSecondReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
-        actvStatus.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, statuses));
-
-        if (TESTING_ALLOW_STATUS_OVERRIDE) {
-            tilStatus.setVisibility(View.VISIBLE);
-            actvStatus.setText("PENDING", false);
-        }
     }
 
     private void setupDateTimePickers() {
@@ -255,10 +238,6 @@ public class CreateEventActivity extends AppCompatActivity {
             etTime.setText(String.format("%02d:%02d %s", displayHour, selectedMinute, amPm));
         }
 
-        if (TESTING_ALLOW_STATUS_OVERRIDE && event.getStatus() != null) {
-            actvStatus.setText(event.getStatus(), false);
-        }
-
         originalVenue      = event.getVenue();
         originalDateEpoch  = event.getDateEpoch();
         originalStatus     = event.getStatus() != null ? event.getStatus() : "PENDING";
@@ -306,8 +285,7 @@ public class CreateEventActivity extends AppCompatActivity {
         LocalDateTime eventDateTime = buildEventDateTime();
         String        newVenue      = getText(etVenue);
 
-        if (editMode && "APPROVED".equals(originalStatus)
-                && !TESTING_ALLOW_STATUS_OVERRIDE) {
+        if (editMode && "APPROVED".equals(originalStatus)) {
             long newEpoch      = FirestoreEvent.toEpochMillis(eventDateTime);
             boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000;
             boolean venueChanged = !newVenue.equals(originalVenue);
@@ -329,10 +307,6 @@ public class CreateEventActivity extends AppCompatActivity {
     }
 
     private String resolveStatus(LocalDateTime eventDateTime, String newVenue) {
-        if (TESTING_ALLOW_STATUS_OVERRIDE) {
-            String picked = actvStatus.getText().toString().trim();
-            if (!picked.isEmpty()) return picked;
-        }
         if (editMode) {
             long newEpoch    = FirestoreEvent.toEpochMillis(eventDateTime);
             boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000;

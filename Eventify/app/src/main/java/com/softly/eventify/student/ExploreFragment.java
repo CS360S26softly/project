@@ -236,7 +236,8 @@ public class ExploreFragment extends Fragment {
                     e.getSignupsCount(),
                     catLabel,
                     cat,
-                    statusLabel
+                    statusLabel,
+                    e.getImageUrl()
             ));
         }
         return cards;

@@ -17,8 +17,9 @@ public class EventCardItem {
     public final String   categoryLabel; // display label e.g. "Technology"
     public final Category category;      // enum for filtering
     public final String   statusLabel;   // null, "Completed", or "Almost Full"
+    public final String   imageUrl;      // Firebase Storage URL, or null
 
-    /** Constructor used by mock/local data (no Firestore ID). */
+    /** Constructor used by mock/local data (no Firestore ID, no image). */
     public EventCardItem(
             String title,
             String organizer,
@@ -29,10 +30,10 @@ public class EventCardItem {
             Category category,
             String statusLabel
     ) {
-        this(null, title, organizer, dateTime, venue, signupCount, categoryLabel, category, statusLabel);
+        this(null, title, organizer, dateTime, venue, signupCount, categoryLabel, category, statusLabel, null);
     }
 
-    /** Constructor used when the item originates from Firestore. */
+    /** Constructor used when the item originates from Firestore (no image). */
     public EventCardItem(
             String eventId,
             String title,
@@ -44,6 +45,22 @@ public class EventCardItem {
             Category category,
             String statusLabel
     ) {
+        this(eventId, title, organizer, dateTime, venue, signupCount, categoryLabel, category, statusLabel, null);
+    }
+
+    /** Full constructor with imageUrl. */
+    public EventCardItem(
+            String eventId,
+            String title,
+            String organizer,
+            String dateTime,
+            String venue,
+            int signupCount,
+            String categoryLabel,
+            Category category,
+            String statusLabel,
+            String imageUrl
+    ) {
         this.eventId       = eventId;
         this.title         = title;
         this.organizer     = organizer;
@@ -53,5 +70,6 @@ public class EventCardItem {
         this.categoryLabel = categoryLabel;
         this.category      = category;
         this.statusLabel   = statusLabel;
+        this.imageUrl      = imageUrl;
     }
 }

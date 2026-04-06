@@ -5,6 +5,7 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+
 /**
  * App entry point — displays three role cards (Student, Organiser, Admin).
  * Tapping a card opens LoginActivity pre-configured for that role.
@@ -31,6 +32,7 @@ public class RoleSelectActivity extends AppCompatActivity {
         // 3. Keep Admins going to Qasim's activity
         findViewById(R.id.cardAdmin).setOnClickListener(v ->
                 openLogin(LoginActivity.ROLE_ADMIN));
+
     }
 
     private void openLogin(String role) {

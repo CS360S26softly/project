@@ -6,12 +6,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.softly.eventify.R;
 import com.softly.eventify.student.SessionManager;
 import com.softly.eventify.student.model.EventCardItem;
@@ -62,6 +64,18 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
         holder.itemView.setOnClickListener(v -> {
             if (clickListener != null) clickListener.onEventClicked(item.eventId, item.title);
         });
+
+        // Event image
+        if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
+            Glide.with(context)
+                    .load(item.imageUrl)
+                    .centerCrop()
+                    .placeholder(R.drawable.bg_event_placeholder)
+                    .into(holder.ivEventImage);
+        } else {
+            Glide.with(context).clear(holder.ivEventImage);
+            holder.ivEventImage.setImageDrawable(null);
+        }
 
         // Like button
         updateLikeIcon(holder.ibLike, item.title);
@@ -124,6 +138,7 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
+        final ImageView  ivEventImage;
         final ImageButton ibLike;
         final TextView tvCategory;
         final TextView tvStatus;
@@ -135,6 +150,7 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
+            ivEventImage = itemView.findViewById(R.id.ivEventImage);
             ibLike      = itemView.findViewById(R.id.ibLike);
             tvCategory  = itemView.findViewById(R.id.tvCategoryBadge);
             tvStatus    = itemView.findViewById(R.id.tvStatusBadge);

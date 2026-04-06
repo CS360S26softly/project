@@ -82,6 +82,61 @@ public class FirestoreEventRepository {
         return instance;
     }
 
+    private static final String COL_ADMINS = "admins";
+
+    // ── Admin profile ─────────────────────────────────────────────────────────
+
+    /** Fetches or bootstraps the admin profile document for the given UID. */
+    public void fetchOrCreateAdminProfile(String uid, String email, OnProfileLoadedCallback callback) {
+        db.collection(COL_ADMINS).document(uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        String name       = snapshot.getString("name");
+                        String department = snapshot.getString("department");
+                        callback.onSuccess(
+                                name       != null ? name       : email,
+                                department != null ? department : "CCA"
+                        );
+                    } else {
+                        Map<String, Object> profile = new HashMap<>();
+                        profile.put("uid",        uid);
+                        profile.put("email",      email);
+                        profile.put("name",       email.split("@")[0]);
+                        profile.put("department", "CCA");
+                        db.collection(COL_ADMINS).document(uid).set(profile)
+                                .addOnSuccessListener(v ->
+                                        callback.onSuccess((String) profile.get("name"), "CCA"))
+                                .addOnFailureListener(e ->
+                                        callback.onFailure(e.getMessage()));
+                    }
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    // ── Student profile image ─────────────────────────────────────────────────
+
+    /** Fetches the profileImageUrl for a student, or null if not set. */
+    public void getStudentProfileImageUrl(String uid, OnProfileImageUrlCallback callback) {
+        db.collection("users").document(uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        callback.onResult(snapshot.getString("profileImageUrl"));
+                    } else {
+                        callback.onResult(null);
+                    }
+                })
+                .addOnFailureListener(e -> callback.onResult(null));
+    }
+
+    /** Persists a new profile image URL for the given student (fire-and-forget). */
+    public void updateStudentProfileImageUrl(String uid, String url) {
+        Map<String, Object> update = new HashMap<>();
+        update.put("profileImageUrl", url);
+        db.collection("users").document(uid).update(update);
+    }
+
     // ── Organiser profile ─────────────────────────────────────────────────────
 
     /**
@@ -135,6 +190,27 @@ public class FirestoreEventRepository {
         Map<String, Object> update = new HashMap<>();
         update.put("profileImageUrl", url);
         db.collection(COL_ORGANISERS).document(uid).update(update);
+    }
+
+    /** Fetches the profileImageUrl field for an admin, or null if not set. */
+    public void getAdminProfileImageUrl(String uid, OnProfileImageUrlCallback callback) {
+        db.collection(COL_ADMINS).document(uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        callback.onResult(snapshot.getString("profileImageUrl"));
+                    } else {
+                        callback.onResult(null);
+                    }
+                })
+                .addOnFailureListener(e -> callback.onResult(null));
+    }
+
+    /** Persists a new profile image URL for the given admin (fire-and-forget). */
+    public void updateAdminProfileImageUrl(String uid, String url) {
+        Map<String, Object> update = new HashMap<>();
+        update.put("profileImageUrl", url);
+        db.collection(COL_ADMINS).document(uid).update(update);
     }
 
     public interface OnProfileImageUrlCallback {
