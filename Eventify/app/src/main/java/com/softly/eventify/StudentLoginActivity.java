@@ -8,8 +8,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.StudentSession;
+import com.softly.eventify.student.InterestsActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,8 +58,21 @@ public class StudentLoginActivity extends AppCompatActivity {
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        String uid = mAuth.getCurrentUser().getUid();
-                        loadProfileThenNavigate(uid, email);
+                        FirebaseUser user = mAuth.getCurrentUser();
+                        
+                        // Enforce Email Verification Check
+                        // TODO: Reintroduce this check when LUMS emails become available
+                        // if (user != null && user.isEmailVerified()) {
+                        if (user != null) {
+                            String uid = user.getUid();
+                            loadProfileThenNavigate(uid, email);
+                        } else {
+                            // Block entry and sign them back out
+                            Toast.makeText(this,
+                                    "Please verify your email before logging in. Check your inbox or spam folder.",
+                                    Toast.LENGTH_LONG).show();
+                            mAuth.signOut();
+                        }
                     } else {
                         Toast.makeText(this,
                                 "Login Failed: " + task.getException().getMessage(),
@@ -74,9 +89,20 @@ public class StudentLoginActivity extends AppCompatActivity {
                                          List<String> interestNames, List<String> rsvpedEventIds) {
                         StudentSession.getInstance().init(uid, name, fetchedEmail,
                                 interestNames, rsvpedEventIds);
-                        Toast.makeText(StudentLoginActivity.this,
-                                "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
-                        goToMain(new ArrayList<>(interestNames));
+                                
+                        // Route based on whether they have selected interests yet
+                        if (interestNames == null || interestNames.isEmpty()) {
+                            Intent intent = new Intent(StudentLoginActivity.this, InterestsActivity.class);
+                            intent.putExtra(InterestsActivity.EXTRA_FULL_NAME, name);
+                            intent.putExtra(InterestsActivity.EXTRA_EMAIL, fetchedEmail);
+                            startActivity(intent);
+                            finish();
+                        } else {
+                            // Returning verified user, go to Main
+                            Toast.makeText(StudentLoginActivity.this,
+                                    "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
+                            goToMain(new ArrayList<>(interestNames));
+                        }
                     }
 
                     @Override
