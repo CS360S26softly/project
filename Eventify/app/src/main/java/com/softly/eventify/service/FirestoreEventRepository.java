@@ -101,6 +101,31 @@ public class FirestoreEventRepository {
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
+    /** Fetches the profileImageUrl field for an organiser, or null if not set. */
+    public void getOrganiserProfileImageUrl(String uid, OnProfileImageUrlCallback callback) {
+        db.collection(COL_ORGANISERS).document(uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        callback.onResult(snapshot.getString("profileImageUrl"));
+                    } else {
+                        callback.onResult(null);
+                    }
+                })
+                .addOnFailureListener(e -> callback.onResult(null));
+    }
+
+    /** Persists a new profile image URL for the given organiser (fire-and-forget). */
+    public void updateOrganiserProfileImageUrl(String uid, String url) {
+        Map<String, Object> update = new HashMap<>();
+        update.put("profileImageUrl", url);
+        db.collection(COL_ORGANISERS).document(uid).update(update);
+    }
+
+    public interface OnProfileImageUrlCallback {
+        void onResult(String url);
+    }
+
     // ── Event reads ───────────────────────────────────────────────────────────
 
     /**

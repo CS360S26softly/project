@@ -2,20 +2,28 @@ package com.softly.eventify.organiser;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.service.FirestoreEventRepository;
@@ -24,6 +32,7 @@ import java.time.LocalDateTime;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 public class CreateEventActivity extends AppCompatActivity {
 
@@ -39,13 +48,23 @@ public class CreateEventActivity extends AppCompatActivity {
     // ── Views ─────────────────────────────────────────────────────────────────
 
     private TextInputLayout   tilEventTitle, tilDescription, tilDate, tilTime,
-                               tilVenue, tilCapacity, tilImageUrl, tilPocEmail, tilStatus;
+                               tilVenue, tilCapacity, tilPocEmail, tilStatus;
     private TextInputEditText etEventTitle, etDescription, etDate, etTime,
-                               etVenue, etCapacity, etImageUrl, etPocEmail;
+                               etVenue, etCapacity, etPocEmail;
     private AutoCompleteTextView actvCategory, actvDepartment,
                                   actvFirstReminder, actvSecondReminder, actvStatus;
-    private MaterialButton btnSubmit;
-    private TextView       tvFormTitle;
+    private MaterialButton btnSubmit, btnChooseImage, btnRemoveImage;
+    private ImageView      ivEventImagePreview;
+    private TextView       tvUploadStatus;
+
+    // ── Image state ───────────────────────────────────────────────────────────
+
+    private Uri    selectedImageUri  = null;   // URI of newly picked image (not yet uploaded)
+    private String pendingImageUrl   = null;   // existing or freshly uploaded download URL
+
+    // ── Activity result launcher ──────────────────────────────────────────────
+
+    private ActivityResultLauncher<String> imagePickerLauncher;
 
     // ── State ─────────────────────────────────────────────────────────────────
 
@@ -55,12 +74,11 @@ public class CreateEventActivity extends AppCompatActivity {
     private boolean timeSet = false;
 
     private boolean editMode  = false;
-    private String  eventId   = null;         // Firestore document ID when editing
+    private String  eventId   = null;
 
-    // Stored original values to detect changes that require a warning
-    private String originalVenue   = null;
+    private String originalVenue    = null;
     private long   originalDateEpoch = 0;
-    private String originalStatus  = "PENDING";
+    private String originalStatus   = "PENDING";
 
     private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
 
@@ -69,6 +87,19 @@ public class CreateEventActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        imagePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                uri -> {
+                    if (uri != null) {
+                        selectedImageUri = uri;
+                        Glide.with(this).load(uri).centerCrop().into(ivEventImagePreview);
+                        btnRemoveImage.setVisibility(View.VISIBLE);
+                        tvUploadStatus.setVisibility(View.GONE);
+                    }
+                }
+        );
+
         setContentView(R.layout.organiser_activity_create_event);
 
         bindViews();
@@ -93,7 +124,6 @@ public class CreateEventActivity extends AppCompatActivity {
         tilTime          = findViewById(R.id.tilTime);
         tilVenue         = findViewById(R.id.tilVenue);
         tilCapacity      = findViewById(R.id.tilCapacity);
-        tilImageUrl      = findViewById(R.id.tilImageUrl);
         tilPocEmail      = findViewById(R.id.tilPocEmail);
         tilStatus        = findViewById(R.id.tilStatus);
 
@@ -103,7 +133,6 @@ public class CreateEventActivity extends AppCompatActivity {
         etTime           = findViewById(R.id.etTime);
         etVenue          = findViewById(R.id.etVenue);
         etCapacity       = findViewById(R.id.etCapacity);
-        etImageUrl       = findViewById(R.id.etImageUrl);
         etPocEmail       = findViewById(R.id.etPocEmail);
 
         actvCategory       = findViewById(R.id.actvCategory);
@@ -112,8 +141,11 @@ public class CreateEventActivity extends AppCompatActivity {
         actvSecondReminder = findViewById(R.id.actvSecondReminder);
         actvStatus         = findViewById(R.id.actvStatus);
 
-        btnSubmit   = findViewById(R.id.btnSubmit);
-        tvFormTitle = null; // optional — only present if layout has it
+        btnSubmit        = findViewById(R.id.btnSubmit);
+        btnChooseImage   = findViewById(R.id.btnChooseImage);
+        btnRemoveImage   = findViewById(R.id.btnRemoveImage);
+        ivEventImagePreview = findViewById(R.id.ivEventImagePreview);
+        tvUploadStatus   = findViewById(R.id.tvUploadStatus);
     }
 
     private void setupDropdowns() {
@@ -128,10 +160,9 @@ public class CreateEventActivity extends AppCompatActivity {
         actvSecondReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
         actvStatus.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, statuses));
 
-        // Show the status override picker only when the testing flag is enabled
         if (TESTING_ALLOW_STATUS_OVERRIDE) {
             tilStatus.setVisibility(View.VISIBLE);
-            actvStatus.setText("PENDING", false); // default
+            actvStatus.setText("PENDING", false);
         }
     }
 
@@ -146,6 +177,17 @@ public class CreateEventActivity extends AppCompatActivity {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
         btnSubmit.setOnClickListener(v -> submitEvent());
+        btnChooseImage.setOnClickListener(v -> imagePickerLauncher.launch("image/*"));
+        btnRemoveImage.setOnClickListener(v -> clearImage());
+    }
+
+    private void clearImage() {
+        selectedImageUri = null;
+        pendingImageUrl  = null;
+        ivEventImagePreview.setImageDrawable(null);
+        ivEventImagePreview.setBackground(getDrawable(R.drawable.bg_image_picker));
+        btnRemoveImage.setVisibility(View.GONE);
+        tvUploadStatus.setVisibility(View.GONE);
     }
 
     // ── Edit-mode: load existing event ────────────────────────────────────────
@@ -175,28 +217,35 @@ public class CreateEventActivity extends AppCompatActivity {
         etDescription.setText(event.getDescription());
         etVenue.setText(event.getVenue());
         etPocEmail.setText(event.getPointOfContactEmail());
-        etImageUrl.setText(event.getImageUrl() != null ? event.getImageUrl() : "");
         if (event.getCapacity() > 0) {
             etCapacity.setText(String.valueOf(event.getCapacity()));
         }
 
-        // Category dropdown
+        // Load existing event image
+        String existingUrl = event.getImageUrl();
+        if (existingUrl != null && !existingUrl.isEmpty()) {
+            pendingImageUrl = existingUrl;
+            Glide.with(this)
+                    .load(existingUrl)
+                    .centerCrop()
+                    .placeholder(R.drawable.bg_image_picker)
+                    .into(ivEventImagePreview);
+            btnRemoveImage.setVisibility(View.VISIBLE);
+        }
+
         if (event.getCategory() != null) {
             actvCategory.setText(categoryToDisplay(event.getCategory()), false);
         }
-
-        // Department dropdown
         if (event.getDepartment() != null) {
             actvDepartment.setText(event.getDepartment(), false);
         }
 
-        // Date & time
         if (event.getDateEpoch() > 0) {
             LocalDateTime dt = FirestoreEvent.fromEpochMillis(event.getDateEpoch());
-            selectedYear  = dt.getYear();
-            selectedMonth = dt.getMonthValue() - 1; // Calendar uses 0-based months
-            selectedDay   = dt.getDayOfMonth();
-            selectedHour  = dt.getHour();
+            selectedYear   = dt.getYear();
+            selectedMonth  = dt.getMonthValue() - 1;
+            selectedDay    = dt.getDayOfMonth();
+            selectedHour   = dt.getHour();
             selectedMinute = dt.getMinute();
             dateSet = true;
             timeSet = true;
@@ -206,15 +255,13 @@ public class CreateEventActivity extends AppCompatActivity {
             etTime.setText(String.format("%02d:%02d %s", displayHour, selectedMinute, amPm));
         }
 
-        // Status picker
         if (TESTING_ALLOW_STATUS_OVERRIDE && event.getStatus() != null) {
             actvStatus.setText(event.getStatus(), false);
         }
 
-        // Store originals for change detection
-        originalVenue     = event.getVenue();
-        originalDateEpoch = event.getDateEpoch();
-        originalStatus    = event.getStatus() != null ? event.getStatus() : "PENDING";
+        originalVenue      = event.getVenue();
+        originalDateEpoch  = event.getDateEpoch();
+        originalStatus     = event.getStatus() != null ? event.getStatus() : "PENDING";
     }
 
     // ── Date / time pickers ───────────────────────────────────────────────────
@@ -259,11 +306,10 @@ public class CreateEventActivity extends AppCompatActivity {
         LocalDateTime eventDateTime = buildEventDateTime();
         String        newVenue      = getText(etVenue);
 
-        // In edit mode, if the event is APPROVED and date/venue changed, warn the user
         if (editMode && "APPROVED".equals(originalStatus)
                 && !TESTING_ALLOW_STATUS_OVERRIDE) {
             long newEpoch      = FirestoreEvent.toEpochMillis(eventDateTime);
-            boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000; // >1 min diff
+            boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000;
             boolean venueChanged = !newVenue.equals(originalVenue);
 
             if (dateChanged || venueChanged) {
@@ -282,18 +328,12 @@ public class CreateEventActivity extends AppCompatActivity {
         persistEvent(eventDateTime, newVenue, statusToSave);
     }
 
-    /**
-     * Resolves what status to save:
-     * - If testing override is enabled, use the picker value.
-     * - Otherwise new events are always PENDING; edits keep their current status.
-     */
     private String resolveStatus(LocalDateTime eventDateTime, String newVenue) {
         if (TESTING_ALLOW_STATUS_OVERRIDE) {
             String picked = actvStatus.getText().toString().trim();
             if (!picked.isEmpty()) return picked;
         }
         if (editMode) {
-            // Check if date/venue changed on an approved event (non-testing path)
             long newEpoch    = FirestoreEvent.toEpochMillis(eventDateTime);
             boolean dateChanged  = Math.abs(newEpoch - originalDateEpoch) > 60_000;
             boolean venueChanged = !newVenue.equals(originalVenue);
@@ -306,6 +346,44 @@ public class CreateEventActivity extends AppCompatActivity {
     }
 
     private void persistEvent(LocalDateTime eventDateTime, String venue, String status) {
+        btnSubmit.setEnabled(false);
+
+        if (selectedImageUri != null) {
+            tvUploadStatus.setVisibility(View.VISIBLE);
+            tvUploadStatus.setText("Uploading image...");
+            uploadImageThenSave(eventDateTime, venue, status);
+        } else {
+            doSaveEvent(eventDateTime, venue, status, pendingImageUrl);
+        }
+    }
+
+    private void uploadImageThenSave(LocalDateTime eventDateTime, String venue, String status) {
+        String imageId = editMode ? eventId : UUID.randomUUID().toString();
+        StorageReference ref = FirebaseStorage.getInstance()
+                .getReference("events/" + imageId + "/poster.jpg");
+
+        ref.putFile(selectedImageUri)
+                .addOnSuccessListener(taskSnapshot ->
+                        ref.getDownloadUrl()
+                                .addOnSuccessListener(uri -> {
+                                    selectedImageUri = null;
+                                    pendingImageUrl  = uri.toString();
+                                    tvUploadStatus.setText("Image uploaded.");
+                                    doSaveEvent(eventDateTime, venue, status, pendingImageUrl);
+                                })
+                                .addOnFailureListener(e -> {
+                                    btnSubmit.setEnabled(true);
+                                    tvUploadStatus.setText("Upload failed: " + e.getMessage());
+                                })
+                )
+                .addOnFailureListener(e -> {
+                    btnSubmit.setEnabled(true);
+                    tvUploadStatus.setText("Upload failed: " + e.getMessage());
+                });
+    }
+
+    private void doSaveEvent(LocalDateTime eventDateTime, String venue, String status,
+                             @Nullable String imageUrl) {
         long dateEpoch = FirestoreEvent.toEpochMillis(eventDateTime);
 
         LocalDateTime firstReminder  = computeReminder(eventDateTime, actvFirstReminder.getText().toString());
@@ -314,25 +392,24 @@ public class CreateEventActivity extends AppCompatActivity {
         OrganiserSession session = OrganiserSession.getInstance();
 
         Map<String, Object> data = new HashMap<>();
-        data.put("title",                  getText(etEventTitle));
-        data.put("description",            getText(etDescription));
-        data.put("venue",                  venue);
-        data.put("dateEpoch",              dateEpoch);
-        data.put("capacity",               Integer.parseInt(getText(etCapacity)));
-        data.put("category",               categoryFromDisplay(actvCategory.getText().toString()));
-        data.put("department",             actvDepartment.getText().toString().trim());
-        data.put("status",                 status);
-        data.put("imageUrl",               getText(etImageUrl).isEmpty() ? null : getText(etImageUrl));
-        data.put("pointOfContactEmail",    getText(etPocEmail));
-        data.put("rating",                 editMode ? null : 0.0);  // keep existing rating on edit
-        data.put("signupsCount",           editMode ? null : 0);
-        data.put("organiserUid",           session.getUid());
-        data.put("organiserEmail",         session.getEmail());
-        data.put("organiserName",          session.getUsername());
-        data.put("firstReminderEpoch",     firstReminder  != null ? FirestoreEvent.toEpochMillis(firstReminder)  : 0L);
-        data.put("secondReminderEpoch",    secondReminder != null ? FirestoreEvent.toEpochMillis(secondReminder) : 0L);
+        data.put("title",               getText(etEventTitle));
+        data.put("description",         getText(etDescription));
+        data.put("venue",               venue);
+        data.put("dateEpoch",           dateEpoch);
+        data.put("capacity",            Integer.parseInt(getText(etCapacity)));
+        data.put("category",            categoryFromDisplay(actvCategory.getText().toString()));
+        data.put("department",          actvDepartment.getText().toString().trim());
+        data.put("status",              status);
+        data.put("imageUrl",            imageUrl);
+        data.put("pointOfContactEmail", getText(etPocEmail));
+        data.put("rating",              editMode ? null : 0.0);
+        data.put("signupsCount",        editMode ? null : 0);
+        data.put("organiserUid",        session.getUid());
+        data.put("organiserEmail",      session.getEmail());
+        data.put("organiserName",       session.getUsername());
+        data.put("firstReminderEpoch",  firstReminder  != null ? FirestoreEvent.toEpochMillis(firstReminder)  : 0L);
+        data.put("secondReminderEpoch", secondReminder != null ? FirestoreEvent.toEpochMillis(secondReminder) : 0L);
 
-        // Remove null values so we don't accidentally overwrite existing fields on update
         data.values().removeIf(v -> v == null);
 
         if (!editMode) {
@@ -340,8 +417,6 @@ public class CreateEventActivity extends AppCompatActivity {
             data.put("rating", 0.0);
             data.put("signupsCount", 0);
         }
-
-        btnSubmit.setEnabled(false);
 
         if (editMode) {
             repository.updateEvent(eventId, data, new FirestoreEventRepository.OnWriteCallback() {

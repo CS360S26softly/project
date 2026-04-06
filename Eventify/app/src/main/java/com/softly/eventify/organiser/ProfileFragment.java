@@ -5,21 +5,29 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
 import com.softly.eventify.RoleSelectActivity;
 import com.softly.eventify.model.FirestoreEvent;
@@ -30,11 +38,27 @@ import java.util.List;
 
 public class ProfileFragment extends Fragment {
 
-    private TextView tvAvatarInitial, tvOrgName;
-    private TextView tvStatEvents, tvStatPublished, tvStatPending;
+    private TextView      tvAvatarInitial, tvOrgName;
+    private FrameLayout   flAvatarFallback;
+    private ImageView     ivAvatarImage;
+    private TextView      tvStatEvents, tvStatPublished, tvStatPending;
     private TextInputEditText etOrganization, etDepartment, etEmail;
 
+    private ActivityResultLauncher<String> imagePickerLauncher;
+
     private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        imagePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                uri -> {
+                    if (uri != null) uploadProfileImage(uri);
+                }
+        );
+    }
 
     @Nullable
     @Override
@@ -50,6 +74,8 @@ public class ProfileFragment extends Fragment {
 
         tvAvatarInitial  = view.findViewById(R.id.tvAvatarInitial);
         tvOrgName        = view.findViewById(R.id.tvOrgName);
+        flAvatarFallback = view.findViewById(R.id.flAvatarFallback);
+        ivAvatarImage    = view.findViewById(R.id.ivAvatarImage);
         tvStatEvents     = view.findViewById(R.id.tvStatEvents);
         tvStatPublished  = view.findViewById(R.id.tvStatPublished);
         tvStatPending    = view.findViewById(R.id.tvStatPending);
@@ -59,9 +85,12 @@ public class ProfileFragment extends Fragment {
 
         populateProfileFromSession();
 
+        view.findViewById(R.id.flAvatarContainer).setOnClickListener(v ->
+                imagePickerLauncher.launch("image/*"));
         view.findViewById(R.id.tvChangePassword).setOnClickListener(v -> showChangePasswordDialog());
         view.findViewById(R.id.cardLogout).setOnClickListener(v -> showLogoutDialog());
 
+        loadProfileImage();
         loadStats();
     }
 
@@ -76,11 +105,10 @@ public class ProfileFragment extends Fragment {
     private void populateProfileFromSession() {
         OrganiserSession session = OrganiserSession.getInstance();
 
-        String username   = session.getUsername() != null ? session.getUsername() : "";
-        String email      = session.getEmail()    != null ? session.getEmail()    : "";
-        String deptLabel  = session.getDepartmentLabel();
+        String username  = session.getUsername() != null ? session.getUsername() : "";
+        String email     = session.getEmail()    != null ? session.getEmail()    : "";
+        String deptLabel = session.getDepartmentLabel();
 
-        // Avatar initial
         if (!username.isEmpty()) {
             tvAvatarInitial.setText(String.valueOf(Character.toUpperCase(username.charAt(0))));
         }
@@ -88,6 +116,55 @@ public class ProfileFragment extends Fragment {
         etOrganization.setText(username);
         etDepartment.setText(deptLabel);
         etEmail.setText(email);
+    }
+
+    private void loadProfileImage() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        repository.getOrganiserProfileImageUrl(uid, url -> {
+            if (!isAdded()) return;
+            if (url != null && !url.isEmpty()) {
+                showProfileImage(url);
+            }
+        });
+    }
+
+    private void showProfileImage(String url) {
+        flAvatarFallback.setVisibility(View.GONE);
+        ivAvatarImage.setVisibility(View.VISIBLE);
+        Glide.with(this)
+                .load(url)
+                .circleCrop()
+                .placeholder(R.drawable.bg_avatar)
+                .into(ivAvatarImage);
+    }
+
+    // ── Profile image upload ──────────────────────────────────────────────────
+
+    private void uploadProfileImage(Uri imageUri) {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        StorageReference ref = FirebaseStorage.getInstance()
+                .getReference("organisers/" + uid + "/profile.jpg");
+
+        ref.putFile(imageUri)
+                .addOnSuccessListener(taskSnapshot ->
+                        ref.getDownloadUrl()
+                                .addOnSuccessListener(downloadUri -> {
+                                    String url = downloadUri.toString();
+                                    repository.updateOrganiserProfileImageUrl(uid, url);
+                                    if (isAdded()) showProfileImage(url);
+                                })
+                                .addOnFailureListener(e -> showUploadError())
+                )
+                .addOnFailureListener(e -> showUploadError());
+    }
+
+    private void showUploadError() {
+        if (!isAdded()) return;
+        Toast.makeText(requireContext(), "Failed to upload profile image.", Toast.LENGTH_SHORT).show();
     }
 
     // ── Stats ─────────────────────────────────────────────────────────────────
