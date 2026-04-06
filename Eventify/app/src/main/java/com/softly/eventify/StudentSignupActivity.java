@@ -12,7 +12,10 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.softly.eventify.student.InterestsActivity;
+import com.softly.eventify.student.StudentSession;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -43,10 +46,8 @@ public class StudentSignupActivity extends AppCompatActivity {
 
         btnSignUp.setOnClickListener(v -> handleSignup());
 
-        tvGoToLogin.setOnClickListener(v -> {
-            // This will launch Login Activity later
-            Toast.makeText(this, "Redirecting to Login...", Toast.LENGTH_SHORT).show();
-        });
+        tvGoToLogin.setOnClickListener(v ->
+                startActivity(new Intent(StudentSignupActivity.this, StudentLoginActivity.class)));
     }
 
     private void handleSignup() {
@@ -78,21 +79,29 @@ public class StudentSignupActivity extends AppCompatActivity {
     }
 
     private void saveUserToFirestore(String userId, String name, String email) {
-        // 2. Prepare the data for Firestore (Matching your CRC Card fields)
         Map<String, Object> user = new HashMap<>();
-        user.put("name", name);
+        user.put("name",  name);    // lowercase key (canonical)
+        user.put("Name",  name);    // capitalised key (for legacy compatibility)
         user.put("email", email);
-        user.put("role", "student"); // Crucial for your dynamic navbar logic!
+        user.put("role",  "student");
+        user.put("interests",     new ArrayList<>());
+        user.put("Interests",     new ArrayList<>());   // legacy key
+        user.put("rsvpedEventIds", new ArrayList<>());
 
-        // 3. Save to "Students" collection
         db.collection("users").document(userId)
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Account Created Successfully!", Toast.LENGTH_SHORT).show();
-                    // Proceed to Main Feed (Part of Novera's task)
+                    // Seed the session so InterestsActivity can save interests with the uid
+                    StudentSession.getInstance().init(userId, name, email, null, null);
+
+                    Intent intent = new Intent(this, InterestsActivity.class);
+                    intent.putExtra(InterestsActivity.EXTRA_FULL_NAME, name);
+                    intent.putExtra(InterestsActivity.EXTRA_EMAIL, email);
+                    startActivity(intent);
+                    finish();
                 })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Firestore Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "Firestore Error: " + e.getMessage(),
+                                Toast.LENGTH_SHORT).show());
     }
 }

@@ -14,10 +14,13 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.adapter.CalendarEventAdapter;
 import com.softly.eventify.student.dialog.ReviewDialog;
 import com.softly.eventify.student.model.EventDetailItem;
+import com.softly.eventify.student.util.NotificationPrefs;
 
 public class CalendarFragment extends Fragment {
 
@@ -27,6 +30,9 @@ public class CalendarFragment extends Fragment {
     private RecyclerView rv;
     private TextView tabUpcoming, tabFinished;
     private View tabIndicator;
+
+    private ListenerRegistration notifListener;
+    private TextView tvNotifBadge;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -63,11 +69,32 @@ public class CalendarFragment extends Fragment {
         tabUpcoming.setOnClickListener(v -> switchTab(false));
         tabFinished.setOnClickListener(v -> switchTab(true));
 
+        tvNotifBadge = view.findViewById(R.id.tvNotifBadge);
+
         // Wire header buttons
         view.findViewById(R.id.btnBookmark).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).showLiked());
         view.findViewById(R.id.btnNotification).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), NotificationsActivity.class)));
+
+        // Live unread badge
+        notifListener = FirestoreEventRepository.getInstance()
+                .listenToNotifications(new FirestoreEventRepository.OnNotificationsLoadedCallback() {
+                    @Override public void onSuccess(
+                            java.util.List<com.softly.eventify.model.FirestoreNotification> notifications) {
+                        if (getContext() == null) return;
+                        int unread = NotificationPrefs.countUnread(requireContext(), notifications);
+                        if (tvNotifBadge != null) {
+                            if (unread > 0) {
+                                tvNotifBadge.setVisibility(View.VISIBLE);
+                                tvNotifBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
+                            } else {
+                                tvNotifBadge.setVisibility(View.GONE);
+                            }
+                        }
+                    }
+                    @Override public void onFailure(String message) {}
+                });
 
         switchTab(false);
     }
@@ -77,6 +104,11 @@ public class CalendarFragment extends Fragment {
         // Refresh data in case RSVP state changed
         upcomingAdapter.setItems(StudentEventRepository.getUpcomingEvents());
         finishedAdapter.setItems(StudentEventRepository.getFinishedEvents());
+    }
+
+    @Override public void onDestroyView() {
+        super.onDestroyView();
+        if (notifListener != null) { notifListener.remove(); notifListener = null; }
     }
 
     private void switchTab(boolean finished) {

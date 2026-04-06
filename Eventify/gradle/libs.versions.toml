@@ -1,5 +1,5 @@
 [versions]
-agp = "8.13.2"  # Downgraded from 9.0.1 to match your system's stable version
+agp = "9.0.1"  # Downgraded from 9.0.1 to match your system's stable version
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
