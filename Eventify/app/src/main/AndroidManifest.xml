@@ -103,6 +103,10 @@
              ADMIN PORTAL — declare your activities here
              Pattern: android:name=".admin.MainActivity"
              ═══════════════════════════════════════════════════════ -->
+        <activity
+            android:name=".admin.MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
     </application>
 

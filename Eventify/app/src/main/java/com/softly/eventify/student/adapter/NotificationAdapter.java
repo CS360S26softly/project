@@ -65,9 +65,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             vh.itemView.setOnClickListener(v -> {
                 if (clickListener != null) clickListener.onNotificationClicked(item.eventTitle);
             });
-            vh.itemView.setForeground(
-                    ContextCompat.getDrawable(context,
-                            android.R.attr.selectableItemBackground));
         } else {
             vh.itemView.setOnClickListener(null);
         }
