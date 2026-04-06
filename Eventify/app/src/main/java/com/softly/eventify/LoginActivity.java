@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.softly.eventify.admin.AdminSession;
 import com.softly.eventify.organiser.OrganiserSession;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.service.OrganiserAuthManager;
@@ -145,8 +146,9 @@ public class LoginActivity extends AppCompatActivity {
 
         if (ROLE_ORGANISER.equals(currentRole)) {
             attemptOrganiserLogin(email, password);
+        } else if (ROLE_ADMIN.equals(currentRole)) {
+            attemptAdminLogin(email, password);
         } else {
-            // Student / admin — keep existing mock flow until those portals are wired up
             launchPortal();
         }
     }
@@ -170,6 +172,38 @@ public class LoginActivity extends AppCompatActivity {
                             public void onFailure(String message) {
                                 // Profile fetch failed — still let them in with email as username
                                 OrganiserSession.getInstance().set(uid, email, email.split("@")[0], "CCA");
+                                setLoading(false);
+                                launchPortal();
+                            }
+                        });
+            }
+
+            @Override
+            public void onFailure(String message) {
+                setLoading(false);
+                tilPassword.setError(message);
+            }
+        });
+    }
+
+    private void attemptAdminLogin(String email, String password) {
+        setLoading(true);
+        OrganiserAuthManager.getInstance().signIn(email, password, new OrganiserAuthManager.AuthCallback() {
+            @Override
+            public void onSuccess() {
+                String uid = OrganiserAuthManager.getInstance().getCurrentUser().getUid();
+                FirestoreEventRepository.getInstance()
+                        .fetchOrCreateAdminProfile(uid, email, new FirestoreEventRepository.OnProfileLoadedCallback() {
+                            @Override
+                            public void onSuccess(String name, String department) {
+                                AdminSession.getInstance().set(uid, email, name, department);
+                                setLoading(false);
+                                launchPortal();
+                            }
+
+                            @Override
+                            public void onFailure(String message) {
+                                AdminSession.getInstance().set(uid, email, email.split("@")[0], "CCA");
                                 setLoading(false);
                                 launchPortal();
                             }

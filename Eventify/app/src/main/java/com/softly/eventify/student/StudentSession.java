@@ -19,6 +19,7 @@ public class StudentSession {
     private String uid;
     private String name;
     private String email;
+    private String profileImageUrl;
     private List<Category> interests   = new ArrayList<>();
     private Set<String>    rsvpedEventIds = new HashSet<>();
 
@@ -72,15 +73,18 @@ public class StudentSession {
         uid = null;
         name  = null;
         email = null;
+        profileImageUrl = null;
         interests      = new ArrayList<>();
         rsvpedEventIds = new HashSet<>();
     }
 
     // ── Getters ───────────────────────────────────────────────────────────────
 
-    public String getUid()   { return uid; }
-    public String getName()  { return name  != null ? name  : ""; }
-    public String getEmail() { return email != null ? email : ""; }
+    public String getUid()            { return uid; }
+    public String getName()           { return name  != null ? name  : ""; }
+    public String getEmail()          { return email != null ? email : ""; }
+    public String getProfileImageUrl(){ return profileImageUrl; }
+    public void   setProfileImageUrl(String url) { this.profileImageUrl = url; }
 
     public String getInitial() {
         String n = getName();

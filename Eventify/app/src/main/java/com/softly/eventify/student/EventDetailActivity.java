@@ -5,9 +5,12 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import com.bumptech.glide.Glide;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -114,7 +117,8 @@ public class EventDetailActivity extends AppCompatActivity {
                 cat,
                 statusLabel,
                 fe.getDescription()   != null ? fe.getDescription()   : "",
-                (float) fe.getRating()
+                (float) fe.getRating(),
+                fe.getImageUrl()
         );
     }
 
@@ -141,6 +145,15 @@ public class EventDetailActivity extends AppCompatActivity {
     }
 
     private void bindViews() {
+        ImageView ivEventImage = findViewById(R.id.ivEventImage);
+        if (event.imageUrl != null && !event.imageUrl.isEmpty()) {
+            Glide.with(this)
+                    .load(event.imageUrl)
+                    .centerCrop()
+                    .placeholder(R.drawable.bg_event_placeholder)
+                    .into(ivEventImage);
+        }
+
         ((TextView) findViewById(R.id.tvTitle)).setText(event.title);
         ((TextView) findViewById(R.id.tvDate)).setText(event.date);
         ((TextView) findViewById(R.id.tvTime)).setText(event.time);

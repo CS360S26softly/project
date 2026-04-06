@@ -5,27 +5,52 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
 import com.softly.eventify.RoleSelectActivity;
 import com.softly.eventify.model.enums.Category;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.dialog.EditInterestsDialog;
 import com.softly.eventify.student.dialog.EditProfileDialog;
 
 import java.util.List;
 
 public class ProfileFragment extends Fragment {
+
+    private ActivityResultLauncher<String> imagePickerLauncher;
+
+    private FrameLayout flAvatarFallback;
+    private ImageView   ivAvatarImage;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        imagePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                uri -> { if (uri != null) uploadProfileImage(uri); }
+        );
+    }
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -38,7 +63,14 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        flAvatarFallback = view.findViewById(R.id.flAvatarFallback);
+        ivAvatarImage    = view.findViewById(R.id.ivAvatarImage);
+
         populateProfile(view);
+        loadProfileImage();
+
+        view.findViewById(R.id.flAvatarContainer).setOnClickListener(v ->
+                imagePickerLauncher.launch("image/*"));
 
         // Edit profile
         view.findViewById(R.id.tvEditProfile).setOnClickListener(v -> {
@@ -65,11 +97,69 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.cardLogout).setOnClickListener(v -> showLogoutDialog());
     }
 
+    private void loadProfileImage() {
+        String uid = StudentSession.getInstance().getUid();
+        if (uid == null) return;
+
+        // Check session cache first
+        String cached = StudentSession.getInstance().getProfileImageUrl();
+        if (cached != null && !cached.isEmpty()) {
+            showProfileImage(cached);
+            return;
+        }
+
+        FirestoreEventRepository.getInstance().getStudentProfileImageUrl(uid, url -> {
+            if (!isAdded()) return;
+            if (url != null && !url.isEmpty()) {
+                StudentSession.getInstance().setProfileImageUrl(url);
+                showProfileImage(url);
+            }
+        });
+    }
+
+    private void showProfileImage(String url) {
+        if (!isAdded()) return;
+        flAvatarFallback.setVisibility(View.GONE);
+        ivAvatarImage.setVisibility(View.VISIBLE);
+        Glide.with(this)
+                .load(url)
+                .circleCrop()
+                .placeholder(R.drawable.bg_avatar)
+                .into(ivAvatarImage);
+    }
+
+    private void uploadProfileImage(Uri uri) {
+        String uid = StudentSession.getInstance().getUid();
+        if (uid == null) {
+            Toast.makeText(requireContext(), "Sign in required to upload photo.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        StorageReference ref = FirebaseStorage.getInstance()
+                .getReference("users/" + uid + "/profile.jpg");
+        ref.putFile(uri)
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) throw task.getException();
+                    return ref.getDownloadUrl();
+                })
+                .addOnSuccessListener(downloadUri -> {
+                    if (!isAdded()) return;
+                    String url = downloadUri.toString();
+                    StudentSession.getInstance().setProfileImageUrl(url);
+                    FirestoreEventRepository.getInstance().updateStudentProfileImageUrl(uid, url);
+                    showProfileImage(url);
+                })
+                .addOnFailureListener(e -> {
+                    if (!isAdded()) return;
+                    Toast.makeText(requireContext(),
+                            "Upload failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+    }
+
     private void showLogoutDialog() {
         android.view.View dialogView = android.view.LayoutInflater.from(requireContext())
                 .inflate(R.layout.student_dialog_logout, null);
 
-        // Round the card
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         bg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
@@ -85,7 +175,6 @@ public class ProfileFragment extends Fragment {
         }
         dialog.setContentView(dialogView);
 
-        // Set width to 88% of screen
         if (dialog.getWindow() != null) {
             int width = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.88f);
             dialog.getWindow().setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -108,9 +197,9 @@ public class ProfileFragment extends Fragment {
     }
 
     private void populateProfile(View view) {
-        ((android.widget.TextView) view.findViewById(R.id.tvInitial))
+        ((TextView) view.findViewById(R.id.tvInitial))
                 .setText(SessionManager.getInitial());
-        ((android.widget.TextView) view.findViewById(R.id.tvName))
+        ((TextView) view.findViewById(R.id.tvName))
                 .setText(SessionManager.getStudentName());
 
         TextInputEditText etName  = view.findViewById(R.id.etFullName);
