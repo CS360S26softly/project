@@ -107,8 +107,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="12dp"
-                android:clickable="true"
-                android:focusable="true"
+                android:clickable="false"
+                android:focusable="false"
+                android:alpha="0.45"
                 app:cardBackgroundColor="@color/primary_color"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -154,7 +155,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Review stall registrations and spots"
+                            android:text="Coming Soon"
                             android:textColor="@color/tertiary_text_color"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -174,8 +175,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="12dp"
-                android:clickable="true"
-                android:focusable="true"
+                android:clickable="false"
+                android:focusable="false"
+                android:alpha="0.45"
                 app:cardBackgroundColor="@color/primary_color"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -221,7 +223,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Review public relations and marketing requests"
+                            android:text="Coming Soon"
                             android:textColor="@color/tertiary_text_color"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -241,8 +243,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="12dp"
-                android:clickable="true"
-                android:focusable="true"
+                android:clickable="false"
+                android:focusable="false"
+                android:alpha="0.45"
                 app:cardBackgroundColor="@color/primary_color"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -288,7 +291,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Manage venue booking requests and availability"
+                            android:text="Coming Soon"
                             android:textColor="@color/tertiary_text_color"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -308,8 +311,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="16dp"
-                android:clickable="true"
-                android:focusable="true"
+                android:clickable="false"
+                android:focusable="false"
+                android:alpha="0.45"
                 app:cardBackgroundColor="@color/primary_color"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -355,7 +359,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Platform attendance and event stats"
+                            android:text="Coming Soon"
                             android:textColor="@color/tertiary_text_color"
                             android:textSize="14sp" />
                     </LinearLayout>
