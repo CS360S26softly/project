@@ -20,7 +20,8 @@ import java.util.List;
 public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapter.ViewHolder> {
 
     public interface OnNotificationClickListener {
-        void onNotificationClicked(String eventTitle);
+        /** @param eventId    Firestore event doc ID (may be null). Use eventTitle as fallback. */
+        void onNotificationClicked(String eventId, String eventTitle);
     }
 
     private final Context context;
@@ -52,6 +53,13 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         vh.tvSubtitle.setText(item.subtitle);
         vh.tvDate.setText(item.date);
 
+        // Unread indicator: bold title + subtle background tint
+        vh.tvTitle.setTypeface(null, item.isRead
+                ? android.graphics.Typeface.NORMAL
+                : android.graphics.Typeface.BOLD);
+        vh.itemView.setBackgroundColor(ContextCompat.getColor(context,
+                item.isRead ? R.color.base_color : R.color.primary_color));
+
         int iconRes;
         switch (item.iconType) {
             case NotificationItem.ICON_CALENDAR: iconRes = R.drawable.ic_calendar; break;
@@ -59,11 +67,14 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             default:                             iconRes = R.drawable.ic_location; break;
         }
         vh.ivIcon.setImageResource(iconRes);
-        vh.ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.secondary_color));
+        vh.ivIcon.setColorFilter(ContextCompat.getColor(context,
+                item.isRead ? R.color.tertiary_text_color : R.color.secondary_color));
 
-        if (item.eventTitle != null) {
+        if (item.eventTitle != null || item.eventId != null) {
             vh.itemView.setOnClickListener(v -> {
-                if (clickListener != null) clickListener.onNotificationClicked(item.eventTitle);
+                if (clickListener != null) {
+                    clickListener.onNotificationClicked(item.eventId, item.eventTitle);
+                }
             });
         } else {
             vh.itemView.setOnClickListener(null);

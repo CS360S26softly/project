@@ -444,6 +444,23 @@
                     app:cornerRadius="26dp" />
             </LinearLayout>
 
+            <!-- ── Send Notification (always visible for non-terminal events) ── -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSendNotification"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:text="Send Notification to Students"
+                android:textAllCaps="false"
+                android:textColor="@color/secondary_color"
+                app:backgroundTint="@android:color/transparent"
+                app:strokeColor="@color/secondary_color"
+                app:icon="@drawable/ic_notifications"
+                app:iconTint="@color/secondary_color"
+                app:iconSize="18dp"
+                app:cornerRadius="26dp" />
+
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

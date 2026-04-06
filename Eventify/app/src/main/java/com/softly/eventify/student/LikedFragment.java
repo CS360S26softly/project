@@ -5,8 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-
-import com.softly.eventify.student.EventDetailActivity;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,10 +14,15 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.adapter.EventCardAdapter;
+import com.softly.eventify.student.util.NotificationPrefs;
 
 public class LikedFragment extends Fragment {
+
+    private ListenerRegistration notifListener;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -42,11 +46,35 @@ public class LikedFragment extends Fragment {
         view.findViewById(R.id.btnNotification).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), NotificationsActivity.class)));
 
+        // Live unread badge
+        TextView tvNotifBadge = view.findViewById(R.id.tvNotifBadge);
+        notifListener = FirestoreEventRepository.getInstance()
+                .listenToNotifications(new FirestoreEventRepository.OnNotificationsLoadedCallback() {
+                    @Override public void onSuccess(
+                            java.util.List<com.softly.eventify.model.FirestoreNotification> notifications) {
+                        if (getContext() == null) return;
+                        int unread = NotificationPrefs.countUnread(requireContext(), notifications);
+                        if (tvNotifBadge != null) {
+                            if (unread > 0) {
+                                tvNotifBadge.setVisibility(View.VISIBLE);
+                                tvNotifBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
+                            } else {
+                                tvNotifBadge.setVisibility(View.GONE);
+                            }
+                        }
+                    }
+                    @Override public void onFailure(String message) {}
+                });
+
         RecyclerView rv = view.findViewById(R.id.rvLiked);
         EventCardAdapter adapter = new EventCardAdapter(requireContext());
-        adapter.setOnEventClickListener(title -> {
+        adapter.setOnEventClickListener((eventId, title) -> {
             Intent intent = new Intent(requireContext(), EventDetailActivity.class);
-            intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, title);
+            if (eventId != null) {
+                intent.putExtra(EventDetailActivity.EXTRA_EVENT_ID, eventId);
+            } else {
+                intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, title);
+            }
             startActivity(intent);
         });
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -61,5 +89,10 @@ public class LikedFragment extends Fragment {
             ((EventCardAdapter) rv.getAdapter())
                     .setItems(StudentEventRepository.getLikedCardItems());
         }
+    }
+
+    @Override public void onDestroyView() {
+        super.onDestroyView();
+        if (notifListener != null) { notifListener.remove(); notifListener = null; }
     }
 }

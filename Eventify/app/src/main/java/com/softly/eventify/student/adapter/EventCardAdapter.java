@@ -22,7 +22,11 @@ import java.util.List;
 public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.ViewHolder> {
 
     public interface OnEventClickListener {
-        void onEventClicked(String eventTitle);
+        /**
+         * @param eventId    Firestore document ID, or null if item came from mock data.
+         * @param eventTitle Human-readable event title.
+         */
+        void onEventClicked(String eventId, String eventTitle);
     }
 
     private final Context context;
@@ -56,7 +60,7 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
         EventCardItem item = items.get(position);
 
         holder.itemView.setOnClickListener(v -> {
-            if (clickListener != null) clickListener.onEventClicked(item.title);
+            if (clickListener != null) clickListener.onEventClicked(item.eventId, item.title);
         });
 
         // Like button

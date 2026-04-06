@@ -3,7 +3,9 @@ package com.softly.eventify.organiser;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -20,6 +22,9 @@ import com.google.android.material.card.MaterialCardView;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.service.FirestoreEventRepository;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class ViewEventActivity extends AppCompatActivity {
 
@@ -49,7 +54,8 @@ public class ViewEventActivity extends AppCompatActivity {
     private TextView         tvRatingValue;
     private RatingBar        ratingBar;
     private MaterialCardView cardAttendees, cardReviews;
-    private MaterialButton   btnViewList, btnViewReviews, btnEditEvent, btnCancelEvent;
+    private MaterialButton   btnViewList, btnViewReviews, btnEditEvent, btnCancelEvent,
+                              btnSendNotification;
     private TextView         tvReviewRating;
 
     @Override
@@ -97,8 +103,9 @@ public class ViewEventActivity extends AppCompatActivity {
         tvReviewRating   = findViewById(R.id.tvReviewRating);
         btnViewReviews   = findViewById(R.id.btnViewReviews);
         llActionButtons  = findViewById(R.id.llActionButtons);
-        btnEditEvent     = findViewById(R.id.btnEditEvent);
-        btnCancelEvent   = findViewById(R.id.btnCancelEvent);
+        btnEditEvent         = findViewById(R.id.btnEditEvent);
+        btnCancelEvent       = findViewById(R.id.btnCancelEvent);
+        btnSendNotification  = findViewById(R.id.btnSendNotification);
     }
 
     // ── Load from Firestore ───────────────────────────────────────────────────
@@ -218,6 +225,9 @@ public class ViewEventActivity extends AppCompatActivity {
         });
 
         btnCancelEvent.setOnClickListener(v -> showCancelConfirmation());
+
+        btnSendNotification.setOnClickListener(v ->
+                showSendNotificationDialog(event.getTitle(), event.getOrganiserName()));
     }
 
     // ── Cancel event ──────────────────────────────────────────────────────────
@@ -246,6 +256,54 @@ public class ViewEventActivity extends AppCompatActivity {
                                 "Failed to cancel event.", Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    // ── Send notification ─────────────────────────────────────────────────────
+
+    private void showSendNotificationDialog(String eventTitle, String organiserName) {
+        EditText input = new EditText(this);
+        input.setHint("Enter notification message…");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(2);
+        int padding = (int)(16 * getResources().getDisplayMetrics().density);
+        input.setPadding(padding, padding, padding, padding);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Send Notification")
+                .setMessage("This will be visible to all students in the Eventify app.")
+                .setView(input)
+                .setPositiveButton("Send", (dialog, which) -> {
+                    String message = input.getText().toString().trim();
+                    if (message.isEmpty()) {
+                        Toast.makeText(this, "Please enter a message.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    sendNotification(eventTitle, organiserName, message);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void sendNotification(String eventTitle, String organiserName, String message) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("eventId",      eventId);
+        data.put("eventTitle",   eventTitle != null ? eventTitle : "");
+        data.put("message",      message);
+        data.put("organiserName", organiserName != null ? organiserName
+                : OrganiserSession.getInstance().getUsername());
+        data.put("type",         "ANNOUNCEMENT");
+        data.put("sentAt",       System.currentTimeMillis());
+
+        repository.sendNotification(data, new FirestoreEventRepository.OnWriteCallback() {
+            @Override public void onSuccess(String documentId) {
+                Toast.makeText(ViewEventActivity.this,
+                        "Notification sent!", Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onFailure(String message) {
+                Toast.makeText(ViewEventActivity.this,
+                        "Failed to send notification.", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

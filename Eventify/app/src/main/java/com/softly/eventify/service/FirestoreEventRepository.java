@@ -1,10 +1,13 @@
 package com.softly.eventify.service;
 
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.WriteBatch;
 import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.model.FirestoreNotification;
 import com.softly.eventify.organiser.OrganiserSession;
 
 import java.util.ArrayList;
@@ -21,8 +24,9 @@ import java.util.Map;
  */
 public class FirestoreEventRepository {
 
-    private static final String COL_EVENTS     = "events";
-    private static final String COL_ORGANISERS = "organisers";
+    private static final String COL_EVENTS        = "events";
+    private static final String COL_ORGANISERS    = "organisers";
+    private static final String COL_NOTIFICATIONS = "notifications";
 
     // ── Callback interfaces ───────────────────────────────────────────────────
 
@@ -48,6 +52,17 @@ public class FirestoreEventRepository {
 
     public interface OnProfileLoadedCallback {
         void onSuccess(String username, String department);
+        void onFailure(String message);
+    }
+
+    public interface OnNotificationsLoadedCallback {
+        void onSuccess(List<FirestoreNotification> notifications);
+        void onFailure(String message);
+    }
+
+    public interface OnStudentProfileLoadedCallback {
+        void onSuccess(String name, String email,
+                       List<String> interestNames, List<String> rsvpedEventIds);
         void onFailure(String message);
     }
 
@@ -264,6 +279,67 @@ public class FirestoreEventRepository {
                 .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
     }
 
+    // ── Student-facing event reads ────────────────────────────────────────────
+
+    /**
+     * Real-time listener for all APPROVED events — used by the student explore feed.
+     * Results are ordered newest-first by createdAt.
+     */
+    public ListenerRegistration listenToApprovedEvents(OnEventsLoadedCallback callback) {
+        // NOTE: No orderBy here — that would require a composite Firestore index.
+        // Sorting is done client-side in ExploreFragment.toCardItems().
+        return db.collection(COL_EVENTS)
+                .whereEqualTo("status", "APPROVED")
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestoreEvent> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreEvent event = doc.toObject(FirestoreEvent.class);
+                        if (event != null) {
+                            event.setId(doc.getId());
+                            events.add(event);
+                        }
+                    }
+                    callback.onSuccess(events);
+                });
+    }
+
+    // ── Notifications ─────────────────────────────────────────────────────────
+
+    /**
+     * Real-time listener for all notifications, ordered most-recent first.
+     * Used by the student notification screen.
+     */
+    public ListenerRegistration listenToNotifications(OnNotificationsLoadedCallback callback) {
+        return db.collection(COL_NOTIFICATIONS)
+                .orderBy("sentAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestoreNotification> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreNotification n = doc.toObject(FirestoreNotification.class);
+                        if (n != null) {
+                            n.setId(doc.getId());
+                            list.add(n);
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    /**
+     * Writes a notification document to Firestore.
+     * Called by the organiser portal when sending a notification to all students.
+     */
+    public void sendNotification(Map<String, Object> data, OnWriteCallback callback) {
+        db.collection(COL_NOTIFICATIONS)
+                .add(data)
+                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
     /**
      * Checks all events in the provided list and auto-completes any whose date has passed
      * and whose status is not already terminal (COMPLETED / REJECTED / CANCELLED).
@@ -290,5 +366,100 @@ public class FirestoreEventRepository {
         if (hasBatchWork) {
             batch.commit(); // fire-and-forget; UI listener will pick up the changes
         }
+    }
+
+    // ── Student profile ───────────────────────────────────────────────────────
+
+    /**
+     * Fetches the student profile document from users/{uid}.
+     * If no document exists, returns safe defaults.
+     */
+    @SuppressWarnings("unchecked")
+    public void fetchStudentProfile(String uid, String fallbackEmail,
+                                    OnStudentProfileLoadedCallback callback) {
+        db.collection("users").document(uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        // Support both "name" (lowercase) and "Name" (legacy capitalised)
+                        String name  = snapshot.getString("name");
+                        if (name == null) name = snapshot.getString("Name");
+
+                        String email = snapshot.getString("email");
+                        if (email == null) email = snapshot.getString("Email");
+
+                        List<String> interests = (List<String>) snapshot.get("interests");
+                        if (interests == null)  interests = (List<String>) snapshot.get("Interests");
+
+                        List<String> rsvpIds   = (List<String>) snapshot.get("rsvpedEventIds");
+                        callback.onSuccess(
+                                name  != null ? name  : fallbackEmail,
+                                email != null ? email : fallbackEmail,
+                                interests != null ? interests : new ArrayList<>(),
+                                rsvpIds   != null ? rsvpIds   : new ArrayList<>()
+                        );
+                    } else {
+                        callback.onSuccess(fallbackEmail, fallbackEmail,
+                                new ArrayList<>(), new ArrayList<>());
+                    }
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /**
+     * Updates the student's display name in Firestore.
+     * Writes to both "name" and "Name" keys so the document stays consistent
+     * regardless of which key was originally written.
+     */
+    public void updateStudentName(String uid, String newName, OnOperationCallback callback) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("name", newName);
+        updates.put("Name", newName);   // keep legacy key in sync
+        db.collection("users").document(uid)
+                .update(updates)
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /** Saves the student's interest list to users/{uid}.interests (and legacy "Interests" key). */
+    public void updateStudentInterests(String uid, List<String> interestNames,
+                                       OnOperationCallback callback) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("interests", interestNames);
+        updates.put("Interests", interestNames);  // keep legacy key in sync
+        db.collection("users").document(uid)
+                .update(updates)
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /**
+     * Atomically RSVPs a student to an event:
+     * adds eventId to users/{uid}.rsvpedEventIds and increments events/{eventId}.signupsCount.
+     */
+    public void rsvpToEvent(String uid, String eventId, OnOperationCallback callback) {
+        WriteBatch batch = db.batch();
+        batch.update(db.collection("users").document(uid),
+                "rsvpedEventIds", FieldValue.arrayUnion(eventId));
+        batch.update(db.collection(COL_EVENTS).document(eventId),
+                "signupsCount", FieldValue.increment(1));
+        batch.commit()
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /**
+     * Atomically cancels a student's RSVP:
+     * removes eventId from users/{uid}.rsvpedEventIds and decrements events/{eventId}.signupsCount.
+     */
+    public void cancelRsvp(String uid, String eventId, OnOperationCallback callback) {
+        WriteBatch batch = db.batch();
+        batch.update(db.collection("users").document(uid),
+                "rsvpedEventIds", FieldValue.arrayRemove(eventId));
+        batch.update(db.collection(COL_EVENTS).document(eventId),
+                "signupsCount", FieldValue.increment(-1));
+        batch.commit()
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
     }
 }

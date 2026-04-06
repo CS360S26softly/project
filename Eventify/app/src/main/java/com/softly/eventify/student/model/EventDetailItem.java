@@ -47,7 +47,20 @@ public class EventDetailItem {
     }
 
     public boolean isCompleted() { return "Completed".equals(statusLabel); }
-    public boolean isFull()      { return attendeeCount >= capacity; }
+    public boolean isFull()      { return capacity > 0 && attendeeCount >= capacity; }
+
+    /** Returns a copy with attendeeCount + 1 (used for optimistic RSVP UI update). */
+    public EventDetailItem withIncrementedAttendees() {
+        return new EventDetailItem(title, organizer, organizerDept, dateTime, date, time, venue,
+                attendeeCount + 1, capacity, categoryLabel, category, statusLabel, description, rating);
+    }
+
+    /** Returns a copy with attendeeCount - 1 (used for optimistic cancel-RSVP UI update). */
+    public EventDetailItem withDecrementedAttendees() {
+        return new EventDetailItem(title, organizer, organizerDept, dateTime, date, time, venue,
+                Math.max(0, attendeeCount - 1), capacity, categoryLabel, category,
+                statusLabel, description, rating);
+    }
 
     /** Convert to a lightweight card-display item. */
     public EventCardItem toCardItem() {

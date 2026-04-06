@@ -1,40 +1,131 @@
 package com.softly.eventify.student;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.softly.eventify.R;
+import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.model.enums.Category;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.dialog.ReviewsListDialog;
 import com.softly.eventify.student.model.EventDetailItem;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 public class EventDetailActivity extends AppCompatActivity {
 
+    /** Pass a Firestore document ID to load live data. */
+    public static final String EXTRA_EVENT_ID    = "event_id";
+    /** Legacy: pass an event title to fall back to mock data. */
     public static final String EXTRA_EVENT_TITLE = "event_title";
 
-    private EventDetailItem event;
+    private EventDetailItem event;       // populated from mock or Firestore
+    private String firestoreEventId;     // non-null when loaded from Firestore
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.student_activity_event_detail);
 
-        String title = getIntent().getStringExtra(EXTRA_EVENT_TITLE);
-        event = StudentEventRepository.findByTitle(title);
-        if (event == null) { finish(); return; }
+        firestoreEventId = getIntent().getStringExtra(EXTRA_EVENT_ID);
 
+        if (firestoreEventId != null) {
+            // Show loading state, then load from Firestore
+            showLoading(true);
+            loadFromFirestore(firestoreEventId);
+        } else {
+            // Fallback: look up by title in mock data
+            String title = getIntent().getStringExtra(EXTRA_EVENT_TITLE);
+            event = StudentEventRepository.findByTitle(title);
+            if (event == null) { finish(); return; }
+            onEventReady();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (event != null) updateRsvpButton();
+    }
+
+    // ── Data loading ──────────────────────────────────────────────────────────
+
+    private void loadFromFirestore(String eventId) {
+        FirestoreEventRepository.getInstance().getEventById(eventId,
+                new FirestoreEventRepository.OnEventLoadedCallback() {
+                    @Override public void onSuccess(FirestoreEvent fe) {
+                        event = toDetailItem(fe);
+                        showLoading(false);
+                        onEventReady();
+                    }
+                    @Override public void onFailure(String message) {
+                        Toast.makeText(EventDetailActivity.this,
+                                "Could not load event.", Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+                });
+    }
+
+    private EventDetailItem toDetailItem(FirestoreEvent fe) {
+        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("MMMM d, yyyy");
+        DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("hh:mm a");
+        DateTimeFormatter fullFmt = DateTimeFormatter.ofPattern("MMM d, yyyy - hh:mm a");
+
+        String date = "", time = "", dateTime = "";
+        if (fe.getDateEpoch() > 0) {
+            LocalDateTime ldt = Instant.ofEpochMilli(fe.getDateEpoch())
+                    .atZone(ZoneId.systemDefault()).toLocalDateTime();
+            date     = ldt.format(dateFmt);
+            time     = ldt.format(timeFmt);
+            dateTime = ldt.format(fullFmt);
+        }
+
+        boolean isCompleted = "COMPLETED".equals(fe.getStatus());
+        String statusLabel  = isCompleted ? "Completed" : null;
+
+        Category cat = Category.ACADEMIC;
+        try { if (fe.getCategory() != null) cat = Category.valueOf(fe.getCategory()); }
+        catch (IllegalArgumentException ignored) {}
+
+        return new EventDetailItem(
+                fe.getTitle()         != null ? fe.getTitle()         : "",
+                fe.getOrganiserName() != null ? fe.getOrganiserName() : "",
+                fe.getDepartment()    != null ? fe.getDepartment()    : "",
+                dateTime,
+                date,
+                time,
+                fe.getVenue()         != null ? fe.getVenue()         : "",
+                fe.getSignupsCount(),
+                fe.getCapacity(),
+                formatCategory(fe.getCategory()),
+                cat,
+                statusLabel,
+                fe.getDescription()   != null ? fe.getDescription()   : "",
+                (float) fe.getRating()
+        );
+    }
+
+    // ── View setup ────────────────────────────────────────────────────────────
+
+    private void onEventReady() {
         bindViews();
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnNotification).setOnClickListener(v ->
-                startActivity(new android.content.Intent(this, NotificationsActivity.class)));
+                startActivity(new Intent(this, NotificationsActivity.class)));
 
-        // Like button
         updateLikeButton();
         findViewById(R.id.ibLike).setOnClickListener(v -> {
             SessionManager.toggleLike(event.title);
@@ -42,9 +133,11 @@ public class EventDetailActivity extends AppCompatActivity {
         });
     }
 
-    @Override protected void onResume() {
-        super.onResume();
-        updateRsvpButton();
+    private void showLoading(boolean loading) {
+        View progressBar = findViewById(R.id.progressBar);
+        View content     = findViewById(R.id.scrollContent);
+        if (progressBar != null) progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+        if (content     != null) content.setVisibility(loading ? View.GONE : View.VISIBLE);
     }
 
     private void bindViews() {
@@ -56,7 +149,6 @@ public class EventDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvOrganizer)).setText(event.organizer);
         ((TextView) findViewById(R.id.tvDept)).setText(event.organizerDept);
 
-        // Attendees
         String attendeesText = event.isCompleted()
                 ? event.attendeeCount + "+"
                 : event.attendeeCount + " / " + event.capacity + " attendees";
@@ -64,28 +156,32 @@ public class EventDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvAttendeesLabel)).setText(
                 event.isCompleted() ? "Participants" : "Attendees");
 
-        // Category badge
         TextView tvCat = findViewById(R.id.tvCategoryBadge);
         tvCat.setText(event.categoryLabel);
         setBadgeBg(tvCat, ContextCompat.getColor(this, R.color.secondary_color));
         tvCat.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
 
-        // Rating section (completed events only)
         if (event.isCompleted() && event.rating > 0) {
             findViewById(R.id.cardRating).setVisibility(View.VISIBLE);
-            ((TextView) findViewById(R.id.tvRating))
-                    .setText(event.rating + " / 5.0");
+            ((TextView) findViewById(R.id.tvRating)).setText(event.rating + " / 5.0");
+            final float r = event.rating;
+            final String t = event.title;
             findViewById(R.id.btnReadReviews).setOnClickListener(v ->
-                    new ReviewsListDialog(event.title, event.rating)
-                            .show(getSupportFragmentManager(), "reviews"));
+                    new ReviewsListDialog(t, r).show(getSupportFragmentManager(), "reviews"));
         }
 
         updateRsvpButton();
     }
 
     private void updateRsvpButton() {
+        if (event == null) return;
         MaterialButton btn = findViewById(R.id.btnRsvp);
         TextView tvQr      = findViewById(R.id.tvTopRightBadge);
+
+        // Determine whether the current user has RSVPed
+        boolean rsvped = (firestoreEventId != null)
+                ? StudentSession.getInstance().isRsvped(firestoreEventId)
+                : SessionManager.isRsvped(event.title);
 
         if (event.isCompleted()) {
             btn.setText("Completed");
@@ -98,7 +194,7 @@ public class EventDetailActivity extends AppCompatActivity {
             btn.setEnabled(false);
             tvQr.setVisibility(View.GONE);
 
-        } else if (event.isFull() && !SessionManager.isRsvped(event.title)) {
+        } else if (event.isFull() && !rsvped) {
             btn.setText("Event Full");
             btn.setIcon(null);
             btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
@@ -107,7 +203,7 @@ public class EventDetailActivity extends AppCompatActivity {
             btn.setEnabled(false);
             tvQr.setVisibility(View.GONE);
 
-        } else if (SessionManager.isRsvped(event.title)) {
+        } else if (rsvped) {
             btn.setText("Cancel RSVP");
             btn.setIcon(ContextCompat.getDrawable(this, R.drawable.ic_pending));
             btn.setIconTint(android.content.res.ColorStateList.valueOf(
@@ -116,11 +212,7 @@ public class EventDetailActivity extends AppCompatActivity {
                     ContextCompat.getColor(this, R.color.danger_red)));
             btn.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
             btn.setEnabled(true);
-            btn.setOnClickListener(v -> {
-                SessionManager.toggleRsvp(event.title);
-                updateRsvpButton();
-            });
-            // Show View QR badge
+            btn.setOnClickListener(v -> doRsvpCancel());
             tvQr.setText("View QR");
             tvQr.setVisibility(View.VISIBLE);
             tvQr.setOnClickListener(v -> showQrDialog());
@@ -132,11 +224,58 @@ public class EventDetailActivity extends AppCompatActivity {
                     ContextCompat.getColor(this, R.color.secondary_color)));
             btn.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
             btn.setEnabled(true);
-            btn.setOnClickListener(v -> {
-                SessionManager.toggleRsvp(event.title);
-                updateRsvpButton();
-            });
+            btn.setOnClickListener(v -> doRsvp());
             tvQr.setVisibility(View.GONE);
+        }
+    }
+
+    private void doRsvp() {
+        if (firestoreEventId != null && StudentSession.getInstance().isInitialized()) {
+            String uid = StudentSession.getInstance().getUid();
+            MaterialButton btn = findViewById(R.id.btnRsvp);
+            btn.setEnabled(false);
+            FirestoreEventRepository.getInstance().rsvpToEvent(uid, firestoreEventId,
+                    new FirestoreEventRepository.OnOperationCallback() {
+                        @Override public void onSuccess() {
+                            StudentSession.getInstance().addRsvp(firestoreEventId);
+                            event = event.withIncrementedAttendees();
+                            updateRsvpButton();
+                        }
+                        @Override public void onFailure(String message) {
+                            btn.setEnabled(true);
+                            Toast.makeText(EventDetailActivity.this,
+                                    "RSVP failed. Please try again.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        } else {
+            // Local (mock) flow
+            SessionManager.toggleRsvp(event.title);
+            updateRsvpButton();
+        }
+    }
+
+    private void doRsvpCancel() {
+        if (firestoreEventId != null && StudentSession.getInstance().isInitialized()) {
+            String uid = StudentSession.getInstance().getUid();
+            MaterialButton btn = findViewById(R.id.btnRsvp);
+            btn.setEnabled(false);
+            FirestoreEventRepository.getInstance().cancelRsvp(uid, firestoreEventId,
+                    new FirestoreEventRepository.OnOperationCallback() {
+                        @Override public void onSuccess() {
+                            StudentSession.getInstance().removeRsvp(firestoreEventId);
+                            event = event.withDecrementedAttendees();
+                            updateRsvpButton();
+                        }
+                        @Override public void onFailure(String message) {
+                            btn.setEnabled(true);
+                            Toast.makeText(EventDetailActivity.this,
+                                    "Cancel failed. Please try again.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        } else {
+            // Local (mock) flow
+            SessionManager.toggleRsvp(event.title);
+            updateRsvpButton();
         }
     }
 
@@ -163,5 +302,19 @@ public class EventDetailActivity extends AppCompatActivity {
         bg.setCornerRadius(20 * getResources().getDisplayMetrics().density);
         bg.setColor(color);
         tv.setBackground(bg);
+    }
+
+    private String formatCategory(String raw) {
+        if (raw == null) return "";
+        switch (raw) {
+            case "TECHNOLOGY":         return "Technology";
+            case "ARTS_AND_CULTURE":   return "Arts & Culture";
+            case "CAREER_DEVELOPMENT": return "Career Development";
+            case "SOCIAL_IMPACT":      return "Social Impact";
+            case "BUSINESS":           return "Business";
+            case "SPORTS":             return "Sports";
+            case "ACADEMIC":           return "Academic";
+            default:                   return raw;
+        }
     }
 }

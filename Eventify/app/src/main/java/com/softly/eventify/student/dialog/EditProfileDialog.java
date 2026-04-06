@@ -5,15 +5,20 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.softly.eventify.R;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
+import com.softly.eventify.student.StudentSession;
 
 public class EditProfileDialog extends BottomSheetDialogFragment {
 
@@ -32,13 +37,14 @@ public class EditProfileDialog extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        TextInputEditText etName    = view.findViewById(R.id.etFullName);
-        TextInputEditText etEmail   = view.findViewById(R.id.etEmail);
-        TextInputLayout   tilNew    = view.findViewById(R.id.tilNewPassword);
+        TextInputEditText etName     = view.findViewById(R.id.etFullName);
+        TextInputEditText etEmail    = view.findViewById(R.id.etEmail);
         TextInputLayout   tilConfirm = view.findViewById(R.id.tilConfirmPassword);
 
         etName.setText(SessionManager.getStudentName());
         etEmail.setText(SessionManager.getStudentEmail());
+        // Email field is read-only (changing email via Firebase requires re-auth)
+        etEmail.setEnabled(false);
 
         view.findViewById(R.id.btnCancel).setOnClickListener(v -> dismiss());
 
@@ -48,18 +54,53 @@ public class EditProfileDialog extends BottomSheetDialogFragment {
                 ((TextInputLayout) view.findViewById(R.id.tilFullName)).setError("Name is required");
                 return;
             }
-            // Validate new password match if provided
+
             TextInputEditText etNew     = view.findViewById(R.id.etNewPassword);
             TextInputEditText etConfirm = view.findViewById(R.id.etConfirmPassword);
-            String newPwd  = etNew.getText() != null ? etNew.getText().toString() : "";
+            String newPwd  = etNew    .getText() != null ? etNew    .getText().toString() : "";
             String confPwd = etConfirm.getText() != null ? etConfirm.getText().toString() : "";
+
             if (!newPwd.isEmpty() && !newPwd.equals(confPwd)) {
                 tilConfirm.setError("Passwords do not match");
                 return;
             }
-            // TODO: persist via backend once connected
-            if (saveListener != null) saveListener.onSaved();
-            dismiss();
+
+            saveChanges(name, newPwd.isEmpty() ? null : newPwd);
         });
+    }
+
+    private void saveChanges(String newName, @Nullable String newPassword) {
+        StudentSession session = StudentSession.getInstance();
+
+        // 1. Persist name to Firestore (fire-and-forget)
+        if (session.isInitialized()) {
+            FirestoreEventRepository.getInstance()
+                    .updateStudentName(session.getUid(), newName, null);
+        }
+
+        // 2. Update local session name without touching anything else
+        session.setName(newName);
+
+        // 3. Update Firebase Auth password if the user filled in a new one
+        if (newPassword != null) {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            if (user != null) {
+                user.updatePassword(newPassword)
+                        .addOnSuccessListener(v -> {
+                            if (getContext() != null)
+                                Toast.makeText(getContext(),
+                                        "Password updated.", Toast.LENGTH_SHORT).show();
+                        })
+                        .addOnFailureListener(e -> {
+                            if (getContext() != null)
+                                Toast.makeText(getContext(),
+                                        "Password update failed: " + e.getMessage(),
+                                        Toast.LENGTH_LONG).show();
+                        });
+            }
+        }
+
+        if (saveListener != null) saveListener.onSaved();
+        dismiss();
     }
 }

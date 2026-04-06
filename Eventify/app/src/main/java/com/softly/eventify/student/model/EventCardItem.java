@@ -8,6 +8,7 @@ import com.softly.eventify.model.enums.Category;
  */
 public class EventCardItem {
 
+    public final String   eventId;       // Firestore doc ID; null for mock/local data
     public final String   title;
     public final String   organizer;    // e.g. "by SPACES"
     public final String   dateTime;     // e.g. "Dec 26, 2025 - 10:00 AM"
@@ -17,6 +18,7 @@ public class EventCardItem {
     public final Category category;      // enum for filtering
     public final String   statusLabel;   // null, "Completed", or "Almost Full"
 
+    /** Constructor used by mock/local data (no Firestore ID). */
     public EventCardItem(
             String title,
             String organizer,
@@ -27,6 +29,22 @@ public class EventCardItem {
             Category category,
             String statusLabel
     ) {
+        this(null, title, organizer, dateTime, venue, signupCount, categoryLabel, category, statusLabel);
+    }
+
+    /** Constructor used when the item originates from Firestore. */
+    public EventCardItem(
+            String eventId,
+            String title,
+            String organizer,
+            String dateTime,
+            String venue,
+            int signupCount,
+            String categoryLabel,
+            Category category,
+            String statusLabel
+    ) {
+        this.eventId       = eventId;
         this.title         = title;
         this.organizer     = organizer;
         this.dateTime      = dateTime;
