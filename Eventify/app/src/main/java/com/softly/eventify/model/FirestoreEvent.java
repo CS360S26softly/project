@@ -138,7 +138,8 @@ public class FirestoreEvent {
                 getFormattedDateShort(),
                 venue != null ? venue : "",
                 signupsCount,
-                capacity
+                capacity,
+                imageUrl
         );
     }
 

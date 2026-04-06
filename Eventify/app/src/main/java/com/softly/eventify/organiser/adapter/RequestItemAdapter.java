@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.softly.eventify.R;
 import com.softly.eventify.model.RequestItem;
 
@@ -51,6 +52,20 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
             if (listener != null) listener.onItemClick(item);
         });
         Context ctx = h.itemView.getContext();
+
+        // Event image banner
+        String imageUrl = item.getImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            h.ivEventThumbnail.setVisibility(View.VISIBLE);
+            Glide.with(ctx)
+                    .load(imageUrl)
+                    .centerCrop()
+                    .placeholder(R.drawable.bg_event_placeholder)
+                    .into(h.ivEventThumbnail);
+        } else {
+            h.ivEventThumbnail.setVisibility(View.GONE);
+            Glide.with(ctx).clear(h.ivEventThumbnail);
+        }
 
         // Type badge
         h.tvTypeBadge.setText(typeLabelFor(item.getType()));
@@ -121,12 +136,13 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
+        ImageView ivEventThumbnail, ivTypeIcon;
         TextView tvTypeBadge, tvStatusBadge, tvTitle, tvDate, tvVenue, tvRsvp;
-        ImageView ivTypeIcon;
         FrameLayout iconContainer;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
+            ivEventThumbnail = itemView.findViewById(R.id.ivEventThumbnail);
             tvTypeBadge   = itemView.findViewById(R.id.tvTypeBadge);
             tvStatusBadge = itemView.findViewById(R.id.tvStatusBadge);
             tvTitle       = itemView.findViewById(R.id.tvTitle);

@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RatingBar;
 import android.widget.TextView;
@@ -13,6 +14,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.softly.eventify.R;
@@ -40,6 +42,7 @@ public class ViewEventActivity extends AppCompatActivity {
 
     // Views
     private ImageButton      btnBack;
+    private ImageView        ivHero;
     private TextView         tvTypeBadge, tvStatusBadge, tvCategoryBadge,
                               tvTitle, tvDate, tvVenue, tvRsvpCount, tvDescription;
     private LinearLayout     llRatingInline, llActionButtons;
@@ -76,6 +79,7 @@ public class ViewEventActivity extends AppCompatActivity {
 
     private void bindViews() {
         btnBack          = findViewById(R.id.btnBack);
+        ivHero           = findViewById(R.id.ivHero);
         tvTypeBadge      = findViewById(R.id.tvTypeBadge);
         tvStatusBadge    = findViewById(R.id.tvStatusBadge);
         tvCategoryBadge  = findViewById(R.id.tvCategoryBadge);
@@ -131,6 +135,16 @@ public class ViewEventActivity extends AppCompatActivity {
         tvVenue.setText(event.getVenue());
         tvRsvpCount.setText(getString(R.string.label_rsvps, event.getSignupsCount(), event.getCapacity()));
         tvDescription.setText(event.getDescription() != null ? event.getDescription() : "");
+
+        // Hero image — load from Storage if available, else keep static placeholder
+        String imageUrl = event.getImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            Glide.with(this)
+                    .load(imageUrl)
+                    .centerCrop()
+                    .placeholder(R.drawable.lums_campus)
+                    .into(ivHero);
+        }
 
         // Status badge
         tvStatusBadge.setText(capitalize(status));

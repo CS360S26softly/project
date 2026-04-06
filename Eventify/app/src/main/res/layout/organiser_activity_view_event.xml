@@ -83,8 +83,8 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:textSize="12sp"
-                android:textColor="@color/primary_text_color"
-                android:background="@drawable/bg_hero_badge" />
+                android:textColor="@color/base_color"
+                android:background="@drawable/bg_category_badge" />
         </FrameLayout>
 
         <!-- ── Content ── -->

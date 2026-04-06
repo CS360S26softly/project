@@ -14,15 +14,21 @@ public class RequestItem {
     private final String venue;
     private final int signups;
     private final int capacity;
+    private final String imageUrl;
 
-    /** Legacy constructor — id will be null. */
+    /** Legacy constructor — id and imageUrl will be null. */
     public RequestItem(Type type, Status status, String title,
                        String date, String venue, int signups, int capacity) {
-        this(null, type, status, title, date, venue, signups, capacity);
+        this(null, type, status, title, date, venue, signups, capacity, null);
     }
 
     public RequestItem(String id, Type type, Status status, String title,
                        String date, String venue, int signups, int capacity) {
+        this(id, type, status, title, date, venue, signups, capacity, null);
+    }
+
+    public RequestItem(String id, Type type, Status status, String title,
+                       String date, String venue, int signups, int capacity, String imageUrl) {
         this.id = id;
         this.type = type;
         this.status = status;
@@ -31,14 +37,16 @@ public class RequestItem {
         this.venue = venue;
         this.signups = signups;
         this.capacity = capacity;
+        this.imageUrl = imageUrl;
     }
 
-    public String getId() { return id; }
-    public Type getType() { return type; }
-    public Status getStatus() { return status; }
-    public String getTitle() { return title; }
-    public String getDate() { return date; }
-    public String getVenue() { return venue; }
-    public int getSignups() { return signups; }
-    public int getCapacity() { return capacity; }
+    public String getId()       { return id; }
+    public Type getType()       { return type; }
+    public Status getStatus()   { return status; }
+    public String getTitle()    { return title; }
+    public String getDate()     { return date; }
+    public String getVenue()    { return venue; }
+    public int getSignups()     { return signups; }
+    public int getCapacity()    { return capacity; }
+    public String getImageUrl() { return imageUrl; }
 }
