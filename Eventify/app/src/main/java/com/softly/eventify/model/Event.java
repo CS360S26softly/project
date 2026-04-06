@@ -104,8 +104,8 @@ public class Event {
      * @throws IllegalStateException if the event is at capacity or not ACTIVE.
      */
     public void addSignup(Student student) {
-        if (status != EventStatus.ACTIVE) {
-            throw new IllegalStateException("Sign-ups are only open for active events.");
+        if (status != EventStatus.APPROVED) {
+            throw new IllegalStateException("Sign-ups are only open for approved events.");
         }
         if (isAtCapacity()) {
             throw new IllegalStateException("Event is at full capacity.");

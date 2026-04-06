@@ -10,15 +10,21 @@ import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.softly.eventify.R;
-import com.softly.eventify.model.RequestItem;
+import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.service.FirestoreEventRepository;
 
 public class ViewEventActivity extends AppCompatActivity {
 
+    public static final String EXTRA_EVENT_ID = "extra_event_id";
+
+    // Kept for backward compat with any callers that may still pass them;
+    // they are ignored when EXTRA_EVENT_ID is present.
     public static final String EXTRA_TITLE    = "extra_title";
     public static final String EXTRA_DATE     = "extra_date";
     public static final String EXTRA_VENUE    = "extra_venue";
@@ -29,123 +35,225 @@ public class ViewEventActivity extends AppCompatActivity {
     public static final String EXTRA_CATEGORY = "extra_category";
     public static final String EXTRA_RATING   = "extra_rating";
 
+    private String eventId;
+    private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
+
+    // Views
+    private ImageButton      btnBack;
+    private TextView         tvTypeBadge, tvStatusBadge, tvCategoryBadge,
+                              tvTitle, tvDate, tvVenue, tvRsvpCount, tvDescription;
+    private LinearLayout     llRatingInline, llActionButtons;
+    private TextView         tvRatingValue;
+    private RatingBar        ratingBar;
+    private MaterialCardView cardAttendees, cardReviews;
+    private MaterialButton   btnViewList, btnViewReviews, btnEditEvent, btnCancelEvent;
+    private TextView         tvReviewRating;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.organiser_activity_view_event);
 
-        String title    = getIntent().getStringExtra(EXTRA_TITLE);
-        String date     = getIntent().getStringExtra(EXTRA_DATE);
-        String venue    = getIntent().getStringExtra(EXTRA_VENUE);
-        int signups     = getIntent().getIntExtra(EXTRA_SIGNUPS, 0);
-        int capacity    = getIntent().getIntExtra(EXTRA_CAPACITY, 0);
-        String status   = getIntent().getStringExtra(EXTRA_STATUS);
-        String type     = getIntent().getStringExtra(EXTRA_TYPE);
-        String category = getIntent().getStringExtra(EXTRA_CATEGORY);
-        float rating    = getIntent().getFloatExtra(EXTRA_RATING, 0f);
+        bindViews();
 
-        boolean isCompleted = RequestItem.Status.COMPLETED.name().equals(status);
-        boolean canViewList = isCompleted || RequestItem.Status.APPROVED.name().equals(status);
+        eventId = getIntent().getStringExtra(EXTRA_EVENT_ID);
+        if (eventId == null) {
+            Toast.makeText(this, "Event not found.", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
-        // Views
-        ImageButton btnBack           = findViewById(R.id.btnBack);
-        TextView tvTypeBadge          = findViewById(R.id.tvTypeBadge);
-        TextView tvStatusBadge        = findViewById(R.id.tvStatusBadge);
-        TextView tvCategoryBadge      = findViewById(R.id.tvCategoryBadge);
-        TextView tvTitle              = findViewById(R.id.tvTitle);
-        TextView tvDate               = findViewById(R.id.tvDate);
-        TextView tvVenue              = findViewById(R.id.tvVenue);
-        TextView tvRsvpCount          = findViewById(R.id.tvRsvpCount);
-        TextView tvDescription        = findViewById(R.id.tvDescription);
-        LinearLayout llRatingInline   = findViewById(R.id.llRatingInline);
-        TextView tvRatingValue        = findViewById(R.id.tvRatingValue);
-        RatingBar ratingBar           = findViewById(R.id.ratingBar);
-        MaterialCardView cardAttendees  = findViewById(R.id.cardAttendees);
-        MaterialButton btnViewList    = findViewById(R.id.btnViewList);
-        MaterialCardView cardReviews  = findViewById(R.id.cardReviews);
-        TextView tvReviewRating       = findViewById(R.id.tvReviewRating);
-        MaterialButton btnViewReviews = findViewById(R.id.btnViewReviews);
-        LinearLayout llActionButtons  = findViewById(R.id.llActionButtons);
-        MaterialButton btnEditEvent   = findViewById(R.id.btnEditEvent);
-        MaterialButton btnCancelEvent = findViewById(R.id.btnCancelEvent);
+        btnBack.setOnClickListener(v -> finish());
+    }
 
-        // Populate common fields
-        tvTypeBadge.setText(type != null ? capitalize(type) : "Event");
-        tvCategoryBadge.setText(category != null ? category : "");
-        tvTitle.setText(title);
-        tvDate.setText(date);
-        tvVenue.setText(venue);
-        tvRsvpCount.setText(getString(R.string.label_rsvps, signups, capacity));
-        tvDescription.setText(getString(R.string.placeholder_description));
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (eventId != null) loadEvent();
+    }
+
+    // ── View binding ──────────────────────────────────────────────────────────
+
+    private void bindViews() {
+        btnBack          = findViewById(R.id.btnBack);
+        tvTypeBadge      = findViewById(R.id.tvTypeBadge);
+        tvStatusBadge    = findViewById(R.id.tvStatusBadge);
+        tvCategoryBadge  = findViewById(R.id.tvCategoryBadge);
+        tvTitle          = findViewById(R.id.tvTitle);
+        tvDate           = findViewById(R.id.tvDate);
+        tvVenue          = findViewById(R.id.tvVenue);
+        tvRsvpCount      = findViewById(R.id.tvRsvpCount);
+        tvDescription    = findViewById(R.id.tvDescription);
+        llRatingInline   = findViewById(R.id.llRatingInline);
+        tvRatingValue    = findViewById(R.id.tvRatingValue);
+        ratingBar        = findViewById(R.id.ratingBar);
+        cardAttendees    = findViewById(R.id.cardAttendees);
+        btnViewList      = findViewById(R.id.btnViewList);
+        cardReviews      = findViewById(R.id.cardReviews);
+        tvReviewRating   = findViewById(R.id.tvReviewRating);
+        btnViewReviews   = findViewById(R.id.btnViewReviews);
+        llActionButtons  = findViewById(R.id.llActionButtons);
+        btnEditEvent     = findViewById(R.id.btnEditEvent);
+        btnCancelEvent   = findViewById(R.id.btnCancelEvent);
+    }
+
+    // ── Load from Firestore ───────────────────────────────────────────────────
+
+    private void loadEvent() {
+        repository.getEventById(eventId, new FirestoreEventRepository.OnEventLoadedCallback() {
+            @Override
+            public void onSuccess(FirestoreEvent event) {
+                populateViews(event);
+            }
+
+            @Override
+            public void onFailure(String message) {
+                Toast.makeText(ViewEventActivity.this,
+                        "Failed to load event.", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    // ── Populate views ────────────────────────────────────────────────────────
+
+    private void populateViews(FirestoreEvent event) {
+        String status      = event.getStatus() != null ? event.getStatus() : "PENDING";
+        boolean isCompleted  = "COMPLETED".equals(status);
+        boolean isCancelled  = "CANCELLED".equals(status);
+        boolean isRejected   = "REJECTED".equals(status);
+        boolean isTerminal   = isCompleted || isCancelled || isRejected;
+        boolean canViewList  = isCompleted || "APPROVED".equals(status);
+
+        tvTypeBadge.setText("Event");
+        tvCategoryBadge.setText(formatCategory(event.getCategory()));
+        tvTitle.setText(event.getTitle());
+        tvDate.setText(event.getFormattedDate());
+        tvVenue.setText(event.getVenue());
+        tvRsvpCount.setText(getString(R.string.label_rsvps, event.getSignupsCount(), event.getCapacity()));
+        tvDescription.setText(event.getDescription() != null ? event.getDescription() : "");
 
         // Status badge
-        tvStatusBadge.setText(status != null ? capitalize(status) : "");
+        tvStatusBadge.setText(capitalize(status));
         GradientDrawable statusBg = new GradientDrawable();
         statusBg.setShape(GradientDrawable.RECTANGLE);
         statusBg.setCornerRadius(6 * getResources().getDisplayMetrics().density);
         statusBg.setColor(statusColorFor(status));
         tvStatusBadge.setBackground(statusBg);
 
-        // Completed-only: show rating inline in title row and Reviews card
-        if (isCompleted && rating > 0f) {
+        // Rating — only shown for COMPLETED events with ratings
+        if (isCompleted && event.getRating() > 0) {
             llRatingInline.setVisibility(View.VISIBLE);
-            tvRatingValue.setText(String.format("%.1f", rating));
-            ratingBar.setRating(rating);
+            tvRatingValue.setText(String.format("%.1f", event.getRating()));
+            ratingBar.setRating((float) event.getRating());
 
             cardReviews.setVisibility(View.VISIBLE);
-            tvReviewRating.setText(String.format("%.1f / 5.0", rating));
+            tvReviewRating.setText(String.format("%.1f / 5.0", event.getRating()));
+        } else {
+            llRatingInline.setVisibility(View.GONE);
+            cardReviews.setVisibility(View.GONE);
         }
 
-        // Hide action buttons for completed events
-        if (isCompleted) {
-            llActionButtons.setVisibility(View.GONE);
-        }
-
-        // Gray out attendees card if cannot view list
+        // Attendees card — enabled only when event is APPROVED or COMPLETED
         if (!canViewList) {
             cardAttendees.setAlpha(0.35f);
             btnViewList.setEnabled(false);
+        } else {
+            cardAttendees.setAlpha(1f);
+            btnViewList.setEnabled(true);
         }
 
-        // Navigation
-        btnBack.setOnClickListener(v -> finish());
+        // Action buttons — hidden for terminal statuses
+        if (isTerminal) {
+            llActionButtons.setVisibility(View.GONE);
+        } else {
+            llActionButtons.setVisibility(View.VISIBLE);
+        }
+
+        // ── Button listeners ──────────────────────────────────────────────────
 
         btnViewList.setOnClickListener(v -> {
             Intent intent = new Intent(this, ViewAttendeesActivity.class);
-            intent.putExtra(ViewAttendeesActivity.EXTRA_TITLE,        title);
-            intent.putExtra(ViewAttendeesActivity.EXTRA_DATE,         date);
-            intent.putExtra(ViewAttendeesActivity.EXTRA_VENUE,        venue);
-            intent.putExtra(ViewAttendeesActivity.EXTRA_SIGNUPS,      signups);
-            intent.putExtra(ViewAttendeesActivity.EXTRA_CAPACITY,     capacity);
+            intent.putExtra(ViewAttendeesActivity.EXTRA_TITLE,        event.getTitle());
+            intent.putExtra(ViewAttendeesActivity.EXTRA_DATE,         event.getFormattedDate());
+            intent.putExtra(ViewAttendeesActivity.EXTRA_VENUE,        event.getVenue());
+            intent.putExtra(ViewAttendeesActivity.EXTRA_SIGNUPS,      event.getSignupsCount());
+            intent.putExtra(ViewAttendeesActivity.EXTRA_CAPACITY,     event.getCapacity());
             intent.putExtra(ViewAttendeesActivity.EXTRA_STATUS,       status);
-            intent.putExtra(ViewAttendeesActivity.EXTRA_TYPE,         type);
+            intent.putExtra(ViewAttendeesActivity.EXTRA_TYPE,         "EVENT");
             intent.putExtra(ViewAttendeesActivity.EXTRA_IS_COMPLETED, isCompleted);
             startActivity(intent);
         });
 
         btnViewReviews.setOnClickListener(v -> {
             Intent intent = new Intent(this, ViewReviewsActivity.class);
-            intent.putExtra(ViewReviewsActivity.EXTRA_TITLE,    title);
-            intent.putExtra(ViewReviewsActivity.EXTRA_DATE,     date);
-            intent.putExtra(ViewReviewsActivity.EXTRA_VENUE,    venue);
-            intent.putExtra(ViewReviewsActivity.EXTRA_SIGNUPS,  signups);
-            intent.putExtra(ViewReviewsActivity.EXTRA_CAPACITY, capacity);
+            intent.putExtra(ViewReviewsActivity.EXTRA_TITLE,    event.getTitle());
+            intent.putExtra(ViewReviewsActivity.EXTRA_DATE,     event.getFormattedDate());
+            intent.putExtra(ViewReviewsActivity.EXTRA_VENUE,    event.getVenue());
+            intent.putExtra(ViewReviewsActivity.EXTRA_SIGNUPS,  event.getSignupsCount());
+            intent.putExtra(ViewReviewsActivity.EXTRA_CAPACITY, event.getCapacity());
             intent.putExtra(ViewReviewsActivity.EXTRA_STATUS,   status);
-            intent.putExtra(ViewReviewsActivity.EXTRA_TYPE,     type);
-            intent.putExtra(ViewReviewsActivity.EXTRA_RATING,   rating);
+            intent.putExtra(ViewReviewsActivity.EXTRA_TYPE,     "EVENT");
+            intent.putExtra(ViewReviewsActivity.EXTRA_RATING,   (float) event.getRating());
             startActivity(intent);
         });
 
-        btnEditEvent.setOnClickListener(v ->
-                Toast.makeText(this, "Edit Event coming soon", Toast.LENGTH_SHORT).show());
+        btnEditEvent.setOnClickListener(v -> {
+            Intent intent = new Intent(this, CreateEventActivity.class);
+            intent.putExtra(CreateEventActivity.EXTRA_EVENT_ID, eventId);
+            startActivity(intent);
+        });
 
-        btnCancelEvent.setOnClickListener(v ->
-                Toast.makeText(this, "Cancel Event coming soon", Toast.LENGTH_SHORT).show());
+        btnCancelEvent.setOnClickListener(v -> showCancelConfirmation());
     }
+
+    // ── Cancel event ──────────────────────────────────────────────────────────
+
+    private void showCancelConfirmation() {
+        new AlertDialog.Builder(this)
+                .setTitle("Cancel Event")
+                .setMessage("Are you sure you want to cancel this event? This cannot be undone.")
+                .setPositiveButton("Yes, Cancel", (dialog, which) -> cancelEvent())
+                .setNegativeButton("No", null)
+                .show();
+    }
+
+    private void cancelEvent() {
+        btnCancelEvent.setEnabled(false);
+        repository.updateEventStatus(eventId, "CANCELLED",
+                new FirestoreEventRepository.OnOperationCallback() {
+                    @Override public void onSuccess() {
+                        Toast.makeText(ViewEventActivity.this,
+                                "Event cancelled.", Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+                    @Override public void onFailure(String message) {
+                        btnCancelEvent.setEnabled(true);
+                        Toast.makeText(ViewEventActivity.this,
+                                "Failed to cancel event.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private String capitalize(String s) {
         if (s == null || s.isEmpty()) return s;
-        return s.charAt(0) + s.substring(1).toLowerCase();
+        String lower = s.toLowerCase();
+        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
+    }
+
+    private String formatCategory(String raw) {
+        if (raw == null) return "";
+        switch (raw) {
+            case "TECHNOLOGY":         return "Technology";
+            case "ARTS_AND_CULTURE":   return "Arts & Culture";
+            case "CAREER_DEVELOPMENT": return "Career Development";
+            case "SOCIAL_IMPACT":      return "Social Impact";
+            case "BUSINESS":           return "Business";
+            case "SPORTS":             return "Sports";
+            case "ACADEMIC":           return "Academic";
+            default:                   return raw;
+        }
     }
 
     private int statusColorFor(String status) {
