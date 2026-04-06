@@ -14,7 +14,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.auth.FirebaseUser;
 import com.softly.eventify.student.InterestsActivity;
-import com.softly.eventify.student.StudentSession;
+import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -101,15 +101,17 @@ public class StudentSignupActivity extends AppCompatActivity {
         user.put("name",  name);
         user.put("email", email);
         user.put("role",  "student");
-        user.put("interests",     new ArrayList<>());
+        user.put("interests",      new ArrayList<>());
+        user.put("Interests",      new ArrayList<>());   // legacy key
         user.put("rsvpedEventIds", new ArrayList<>());
+        user.put("likedEventIds",  new ArrayList<>());
 
         db.collection("users").document(userId)
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
                     // Sign out immediately so they must login after verifying
                     mAuth.signOut();
-                    
+
                     // Redirect to Login instead of Interests
                     Intent intent = new Intent(this, StudentLoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

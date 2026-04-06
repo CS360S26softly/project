@@ -18,7 +18,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.softly.eventify.R;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
-import com.softly.eventify.student.StudentSession;
 
 public class EditProfileDialog extends BottomSheetDialogFragment {
 
@@ -70,16 +69,14 @@ public class EditProfileDialog extends BottomSheetDialogFragment {
     }
 
     private void saveChanges(String newName, @Nullable String newPassword) {
-        StudentSession session = StudentSession.getInstance();
-
         // 1. Persist name to Firestore (fire-and-forget)
-        if (session.isInitialized()) {
+        if (SessionManager.isInitialized()) {
             FirestoreEventRepository.getInstance()
-                    .updateStudentName(session.getUid(), newName, null);
+                    .updateStudentName(SessionManager.getUid(), newName, null);
         }
 
         // 2. Update local session name without touching anything else
-        session.setName(newName);
+        SessionManager.setName(newName);
 
         // 3. Update Firebase Auth password if the user filled in a new one
         if (newPassword != null) {
