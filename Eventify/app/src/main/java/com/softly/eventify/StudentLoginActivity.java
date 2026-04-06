@@ -4,14 +4,18 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 
 public class StudentLoginActivity extends AppCompatActivity {
 
     private TextInputEditText etEmail, etPassword;
+    private TextInputLayout tilEmail, tilPassword;
     private FirebaseAuth mAuth;
 
     @Override
@@ -23,6 +27,8 @@ public class StudentLoginActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
 
         // 2. Map UI elements
+        tilEmail = findViewById(R.id.tilEmail);
+        tilPassword = findViewById(R.id.tilPassword);
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
         MaterialButton btnSignIn = findViewById(R.id.btnSignIn);
@@ -43,28 +49,39 @@ public class StudentLoginActivity extends AppCompatActivity {
     private void loginStudent() {
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
+        boolean valid = true;
 
-        // Basic validation
         if (TextUtils.isEmpty(email)) {
-            etEmail.setError("Email is required");
-            return;
-        }
-        if (TextUtils.isEmpty(password)) {
-            etPassword.setError("Password is required");
-            return;
+            tilEmail.setError("Email is required");
+            valid = false;
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            tilEmail.setError("Enter a valid email address");
+            valid = false;
+        } else {
+            tilEmail.setError(null);
         }
 
-        // The Firebase "Magic"
+        if (TextUtils.isEmpty(password)) {
+            tilPassword.setError("Password is required");
+            valid = false;
+        } else {
+            tilPassword.setError(null);
+        }
+
+        if (!valid) return;
+
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
+                        tilPassword.setError(null);
                         Toast.makeText(this, "Welcome to Eventify!", Toast.LENGTH_SHORT).show();
                         startActivity(new Intent(this, com.softly.eventify.student.MainActivity.class));
                         finish();
                     } else {
-                        // Fail! Usually bad password or no internet
-                        Toast.makeText(this, "Login Failed: " + task.getException().getMessage(),
-                                Toast.LENGTH_LONG).show();
+                        String message = task.getException() != null
+                                ? task.getException().getMessage()
+                                : "Authentication failed. Please try again.";
+                        tilPassword.setError(message);
                     }
                 });
     }
