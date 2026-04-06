@@ -28,10 +28,13 @@ public class StudentLoginActivity extends AppCompatActivity {
         MaterialButton btnSignIn = findViewById(R.id.btnSignIn);
         android.widget.TextView tvGoToSignup = findViewById(R.id.tvGoToSignup);
 
-        // 3. Login Button Logic
+        // 3. Back button
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+
+        // 4. Login Button Logic
         btnSignIn.setOnClickListener(v -> loginStudent());
 
-        // 4. Navigation to Signup
+        // 5. Navigation to Signup
         tvGoToSignup.setOnClickListener(v -> {
             startActivity(new Intent(StudentLoginActivity.this, StudentSignupActivity.class));
         });
@@ -55,10 +58,9 @@ public class StudentLoginActivity extends AppCompatActivity {
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        // Success! Send them to the Student Dashboard (you'll make this later)
                         Toast.makeText(this, "Welcome to Eventify!", Toast.LENGTH_SHORT).show();
-                        // startActivity(new Intent(this, StudentMainActivity.class));
-                        // finish();
+                        startActivity(new Intent(this, com.softly.eventify.student.MainActivity.class));
+                        finish();
                     } else {
                         // Fail! Usually bad password or no internet
                         Toast.makeText(this, "Login Failed: " + task.getException().getMessage(),
