@@ -47,6 +47,8 @@ public class InterestsActivity extends AppCompatActivity {
                 onSelectionChanged(checkedIds.size()));
 
         btnContinue.setOnClickListener(v -> launchStudentPortal());
+
+        findViewById(R.id.btnSkip).setOnClickListener(v -> skipOnboarding());
     }
 
     private void onSelectionChanged(int count) {
@@ -93,9 +95,28 @@ public class InterestsActivity extends AppCompatActivity {
             SessionManager.initLocal(name != null ? name : "", email != null ? email : "", selectedCats);
         }
 
+        markOnboardingDone();
+
         Intent intent = new Intent(this, MainActivity.class);
         intent.putStringArrayListExtra(MainActivity.EXTRA_INTERESTS, selectedNames);
         startActivity(intent);
         finish();
+    }
+
+    private void skipOnboarding() {
+        markOnboardingDone();
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putStringArrayListExtra(MainActivity.EXTRA_INTERESTS, new ArrayList<>());
+        startActivity(intent);
+        finish();
+    }
+
+    private void markOnboardingDone() {
+        if (SessionManager.isInitialized()) {
+            getSharedPreferences("eventify_prefs", MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("onboarding_done_" + SessionManager.getUid(), true)
+                    .apply();
+        }
     }
 }

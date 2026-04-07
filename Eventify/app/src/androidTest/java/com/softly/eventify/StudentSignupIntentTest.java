@@ -42,7 +42,7 @@ public class StudentSignupIntentTest {
 
     @Test
     public void loginLink_launchesStudentLoginActivity() {
-        onView(withId(R.id.tvGoToLogin)).perform(click());
+        onView(withId(R.id.tvSignIn)).perform(click());
 
         intended(hasComponent(StudentLoginActivity.class.getName()));
     }

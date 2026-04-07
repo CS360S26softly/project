@@ -2,17 +2,10 @@ package com.softly.eventify.student;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.method.LinkMovementMethod;
-import android.text.style.ClickableSpan;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -28,58 +21,40 @@ public class RegisterActivity extends AppCompatActivity {
     public static final String EXTRA_FULL_NAME = "full_name";
     public static final String EXTRA_EMAIL     = "email";
 
-    private TextInputLayout   tilFullName, tilEmail, tilPassword;
-    private TextInputEditText etFullName, etEmail, etPassword;
+    private TextInputLayout   tilFullName, tilEmail, tilPassword, tilConfirmPassword;
+    private TextInputEditText etFullName, etEmail, etPassword, etConfirmPassword;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.student_activity_register);
 
-        tilFullName = findViewById(R.id.tilFullName);
-        tilEmail    = findViewById(R.id.tilEmail);
-        tilPassword = findViewById(R.id.tilPassword);
-        etFullName  = findViewById(R.id.etFullName);
-        etEmail     = findViewById(R.id.etEmail);
-        etPassword  = findViewById(R.id.etPassword);
+        tilFullName        = findViewById(R.id.tilFullName);
+        tilEmail           = findViewById(R.id.tilEmail);
+        tilPassword        = findViewById(R.id.tilPassword);
+        tilConfirmPassword = findViewById(R.id.tilConfirmPassword);
+        etFullName         = findViewById(R.id.etFullName);
+        etEmail            = findViewById(R.id.etEmail);
+        etPassword         = findViewById(R.id.etPassword);
+        etConfirmPassword  = findViewById(R.id.etConfirmPassword);
 
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnBack).setOnClickListener(v -> {
+            // Navigate back to student login, clearing any stale back-stack entries
+            Intent back = new Intent(this, com.softly.eventify.StudentLoginActivity.class);
+            back.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(back);
+            finish();
+        });
         findViewById(R.id.btnSignUp).setOnClickListener(v -> attemptRegister());
-
-        setupSignInLink();
-    }
-
-    /** Makes "Sign in" inside the footer prompt clickable and tinted. */
-    private void setupSignInLink() {
-        android.widget.TextView tvSignIn = findViewById(R.id.tvSignIn);
-        String full = getString(R.string.register_sign_in_prompt);
-        String link = getString(R.string.register_sign_in_link);
-
-        SpannableString span = new SpannableString(full);
-        int start = full.indexOf(link);
-        int end   = start + link.length();
-
-        span.setSpan(new ForegroundColorSpan(
-                ContextCompat.getColor(this, R.color.secondary_color)),
-                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        span.setSpan(new ClickableSpan() {
-            @Override
-            public void onClick(@NonNull View widget) {
-                finish(); // return to LoginActivity
-            }
-        }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        tvSignIn.setText(span);
-        tvSignIn.setMovementMethod(LinkMovementMethod.getInstance());
-        tvSignIn.setHighlightColor(android.graphics.Color.TRANSPARENT);
+        findViewById(R.id.tvSignIn).setOnClickListener(v -> finish());
     }
 
     private void attemptRegister() {
-        String  name     = text(etFullName);
-        String  email    = text(etEmail);
-        String  password = text(etPassword);
-        boolean valid    = true;
+        String  name            = text(etFullName);
+        String  email           = text(etEmail);
+        String  password        = text(etPassword);
+        String  confirmPassword = text(etConfirmPassword);
+        boolean valid           = true;
 
         if (TextUtils.isEmpty(name)) {
             tilFullName.setError("Full name is required");
@@ -106,6 +81,16 @@ public class RegisterActivity extends AppCompatActivity {
             valid = false;
         } else {
             tilPassword.setError(null);
+        }
+
+        if (TextUtils.isEmpty(confirmPassword)) {
+            tilConfirmPassword.setError("Please confirm your password");
+            valid = false;
+        } else if (!password.equals(confirmPassword)) {
+            tilConfirmPassword.setError("Passwords do not match");
+            valid = false;
+        } else {
+            tilConfirmPassword.setError(null);
         }
 
         if (!valid) return;

@@ -3,7 +3,7 @@ package com.softly.eventify;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -11,8 +11,9 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.auth.FirebaseUser;
+import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,42 +21,48 @@ import java.util.Map;
 
 public class StudentSignupActivity extends AppCompatActivity {
 
-    private TextInputLayout tilName, tilEmail, tilPassword;
-    private TextInputEditText etName, etEmail, etPassword;
-    private MaterialButton btnSignUp;
-    private TextView tvGoToLogin;
+    private TextInputLayout   tilName, tilEmail, tilPassword, tilConfirmPassword;
+    private TextInputEditText etName, etEmail, etPassword, etConfirmPassword;
+    private MaterialButton    btnSignUp;
 
-    private FirebaseAuth mAuth;
+    // Firebase Instances
+    private FirebaseAuth      mAuth;
     private FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_student_signup);
+        setContentView(R.layout.student_activity_register);
 
+        // Initialize Firebase
         mAuth = FirebaseAuth.getInstance();
-        db = FirebaseFirestore.getInstance();
+        db    = FirebaseFirestore.getInstance();
 
-        tilName = findViewById(R.id.tilName);
-        tilEmail = findViewById(R.id.tilEmail);
-        tilPassword = findViewById(R.id.tilPassword);
-        etName = findViewById(R.id.etName);
-        etEmail = findViewById(R.id.etEmail);
-        etPassword = findViewById(R.id.etPassword);
-        btnSignUp = findViewById(R.id.btnSignUp);
-        tvGoToLogin = findViewById(R.id.tvGoToLogin);
+        tilName            = findViewById(R.id.tilFullName);
+        tilEmail           = findViewById(R.id.tilEmail);
+        tilPassword        = findViewById(R.id.tilPassword);
+        tilConfirmPassword = findViewById(R.id.tilConfirmPassword);
+        etName             = findViewById(R.id.etFullName);
+        etEmail            = findViewById(R.id.etEmail);
+        etPassword         = findViewById(R.id.etPassword);
+        etConfirmPassword  = findViewById(R.id.etConfirmPassword);
+        btnSignUp          = findViewById(R.id.btnSignUp);
 
         btnSignUp.setOnClickListener(v -> handleSignup());
+
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-        tvGoToLogin.setOnClickListener(v ->
-                startActivity(new Intent(this, StudentLoginActivity.class)));
+
+        findViewById(R.id.tvSignIn).setOnClickListener(v ->
+                startActivity(new Intent(StudentSignupActivity.this, StudentLoginActivity.class)));
     }
 
+
     private void handleSignup() {
-        String name = etName.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
-        boolean valid = true;
+        String name            = text(etName);
+        String email           = text(etEmail);
+        String password        = text(etPassword);
+        String confirmPassword = text(etConfirmPassword);
+        boolean valid          = true;
 
         if (name.isEmpty()) {
             tilName.setError("Full name is required");
@@ -66,9 +73,6 @@ public class StudentSignupActivity extends AppCompatActivity {
 
         if (email.isEmpty()) {
             tilEmail.setError("Email is required");
-            valid = false;
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            tilEmail.setError("Enter a valid email address");
             valid = false;
         } else if (!email.endsWith("@lums.edu.pk")) {
             tilEmail.setError("Please use a valid LUMS email");
@@ -87,56 +91,75 @@ public class StudentSignupActivity extends AppCompatActivity {
             tilPassword.setError(null);
         }
 
-        if (!valid) {
-            return;
+        if (confirmPassword.isEmpty()) {
+            tilConfirmPassword.setError("Please confirm your password");
+            valid = false;
+        } else if (!password.equals(confirmPassword)) {
+            tilConfirmPassword.setError("Passwords do not match");
+            valid = false;
+        } else {
+            tilConfirmPassword.setError(null);
         }
 
+        if (!valid) return;
+
+        // Create User in Firebase Auth
         mAuth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
+                            // Send Verification Email
                             user.sendEmailVerification()
                                     .addOnCompleteListener(verifyTask -> {
                                         if (verifyTask.isSuccessful()) {
-                                            tilPassword.setError(null);
+                                            Toast.makeText(StudentSignupActivity.this,
+                                                    "Verification email sent to " + email,
+                                                    Toast.LENGTH_LONG).show();
                                             saveUserToFirestore(user.getUid(), name, email);
                                         } else {
-                                            tilPassword.setError("Failed to send verification email.");
+                                            Toast.makeText(StudentSignupActivity.this,
+                                                    "Failed to send verification email.",
+                                                    Toast.LENGTH_SHORT).show();
                                         }
                                     });
                         }
                     } else {
-                        String message = task.getException() != null
-                                ? task.getException().getMessage()
-                                : "Signup failed. Please try again.";
-                        Log.e("AUTH_ERROR", message);
-                        tilPassword.setError(message);
+                        Log.e("AUTH_ERROR", task.getException().getMessage());
+                        Toast.makeText(this, "Signup Failed: " + task.getException().getMessage(),
+                                Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
     private void saveUserToFirestore(String userId, String name, String email) {
         Map<String, Object> user = new HashMap<>();
-        user.put("name", name);
+        user.put("name",  name);
         user.put("email", email);
-        user.put("role", "student");
-        user.put("interests", new ArrayList<>());
-        user.put("Interests", new ArrayList<>());
+        user.put("role",  "student");
+        user.put("interests",      new ArrayList<>());
+        user.put("Interests",      new ArrayList<>());   // legacy key
         user.put("rsvpedEventIds", new ArrayList<>());
-        user.put("likedEventIds", new ArrayList<>());
+        user.put("likedEventIds",  new ArrayList<>());
 
         db.collection("users").document(userId)
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
-                    tilEmail.setError(null);
+                    // Sign out immediately so they must login after verifying
                     mAuth.signOut();
 
+                    // Redirect to Login
                     Intent intent = new Intent(this, StudentLoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
                 })
-                .addOnFailureListener(e -> tilEmail.setError("Firestore Error: " + e.getMessage()));
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "Firestore Error: " + e.getMessage(),
+                                Toast.LENGTH_SHORT).show());
+    }
+
+    private String text(TextInputEditText et) {
+        return et.getText() != null ? et.getText().toString().trim() : "";
     }
 }

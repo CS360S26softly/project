@@ -44,20 +44,23 @@ public class StudentSignupActivityTest {
     public void emptyFields_showUnifiedInputLayoutErrors() {
         onView(withId(R.id.btnSignUp)).perform(click());
 
-        onView(withId(R.id.tilName))
+        onView(withId(R.id.tilFullName))
                 .check(matches(hasTextInputLayoutErrorText("Full name is required")));
         onView(withId(R.id.tilEmail))
                 .check(matches(hasTextInputLayoutErrorText("Email is required")));
         onView(withId(R.id.tilPassword))
                 .check(matches(hasTextInputLayoutErrorText("Password is required")));
+        onView(withId(R.id.tilConfirmPassword))
+                .check(matches(hasTextInputLayoutErrorText("Please confirm your password")));
     }
 
     @Test
     public void nonLumsEmail_showsEmailInputLayoutError() {
         // Changed from typeText to replaceText to fix emulator keyboard lag!
-        onView(withId(R.id.etName)).perform(replaceText("Test User"));
+        onView(withId(R.id.etFullName)).perform(replaceText("Test User"));
         onView(withId(R.id.etEmail)).perform(replaceText("test@gmail.com"));
         onView(withId(R.id.etPassword)).perform(replaceText("secret123"));
+        onView(withId(R.id.etConfirmPassword)).perform(replaceText("secret123"));
         closeSoftKeyboard();
 
         onView(withId(R.id.btnSignUp)).perform(click());

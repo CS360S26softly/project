@@ -116,6 +116,13 @@ public class ExploreFragment extends Fragment {
             @Override public void afterTextChanged(Editable s) {}
         });
 
+        // Hide "Your Interests" chip if the user has no interests set
+        com.google.android.material.chip.Chip chipYourInterests =
+                view.findViewById(R.id.chipYourInterests);
+        if (userInterests.isEmpty()) {
+            chipYourInterests.setVisibility(View.GONE);
+        }
+
         // Filter chips
         ChipGroup chipGroup = view.findViewById(R.id.chipGroupFilter);
         chipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
@@ -147,6 +154,29 @@ public class ExploreFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        // Refresh user interests in case they were updated in ProfileFragment
+        userInterests = SessionManager.getInterests();
+        if (getView() != null) {
+            com.google.android.material.chip.Chip chipYourInterests =
+                    getView().findViewById(R.id.chipYourInterests);
+            if (chipYourInterests != null) {
+                if (userInterests.isEmpty()) {
+                    chipYourInterests.setVisibility(View.GONE);
+                    if ("interests".equals(activeFilter)) {
+                        activeFilter = null;
+                        com.google.android.material.chip.ChipGroup chipGroup = 
+                                getView().findViewById(R.id.chipGroupFilter);
+                        if (chipGroup != null) {
+                            chipGroup.check(R.id.chipAll);
+                        }
+                    }
+                } else {
+                    chipYourInterests.setVisibility(View.VISIBLE);
+                }
+            }
+        }
+        applyFilter();
+
         // Refresh badge whenever we come back (user may have read notifications)
         updateBadge();
     }
