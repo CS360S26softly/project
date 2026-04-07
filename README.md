@@ -223,53 +223,6 @@ _Add UML diagrams here or link images from the repository._
 
 ---
 
-## Product Backlog
-
-### Project Part 0
-_Repository setup and administrative requirements completed._
-
-### Project Part 1
-_Initial project pitch and topic selection completed._
-
-### Project Part 2 -- Preparation
-_Current Phase: Object-Oriented Analysis, Backlog generation, and Wireframing._
-
-### Project Part 3 -- Half-Way Checkpoint
-
-| ID | Feature | User Story | Priority | Risk Level | Story Points | Status |
-|:---|:---|:---|:---|:---|:---|:---|
-| **US-01** | Browse Event Feed | As a student, I want to browse a centralized feed of campus events so that I can easily discover activities happening across campus. | High | Low | 5 | To Do |
-| **US-02** | Filter by Category | As a student, I want to filter events by category (technology, arts & culture, etc.) so that I can quickly find events relevant to me. | High | Low | 3 | To Do |
-| **US-04** | Sort Events by Date | As a student, I want to view a chronological schedule of upcoming events so that I can see exactly what is happening on campus today and later this week. | High | Low | 3 | To Do |
-| **US-05** | View Event Details | As a student, I want to open an event page with detailed information (description, time, venue, organizer, media) so that I can decide whether to attend. | High | Low | 5 | To Do |
-| **US-06** | RSVP to Events | As a student, I want to RSVP to events so that I can secure my spot and guarantee my entry. | High | Medium | 5 | To Do |
-| **US-07** | In-App Calendar | As a student, I want events I RSVP to appear in my in-app calendar so that I can keep track of upcoming events. | Medium | Medium | 5 | To Do |
-| **US-08** | Event Notifications | As a student, I want to receive notifications about events from societies or categories I follow so that I stay updated about relevant activities. | High | Medium | 5 | To Do |
-| **US-09** | Favorite Events | As a student, I want to favorite events so that I can easily find and review them later in a dedicated tab without searching the main feed again. | High | Low | 3 | To Do |
-| **US-13** | Create Event | As a society organizer, I want to create an event by submitting details such as description, poster, schedule, and speakers so that it can be listed on the platform. | High | Medium | 5 | To Do |
-| **US-14** | Edit Event | As a society organizer, I want to edit event details so that I can update information if something changes. | High | Low | 3 | To Do |
-| **US-20** | Approve or Reject Events | As an Admin, I want to approve or reject submitted event requests so that only verified events appear on the platform. | High | Low | 3 | To Do |
-
-<br>
-
-### Project Part 4 -- Final Checkpoint
-
-| ID | Feature | User Story | Priority | Risk Level | Story Points | Status |
-|:---|:---|:---|:---|:---|:---|:---|
-| **US-03** | QR Code Attendance | As a society organizer, I want to assign QR code tickets to students and scan them at the venue so that I can quickly and accurately track actual attendance. | Medium | High | 8 | To Do |
-| **US-10** | Leave Event Reviews | As a student, I want to leave a review after attending an event so that I can share feedback with other students. | Medium | Low | 3 | To Do |
-| **US-11** | View Campus Stalls | As a student, I want to see a page showing active stalls on campus today so that I know what is happening around campus. | Medium | Medium | 5 | To Do |
-| **US-12** | Monitor Events | As an Admin, I want to monitor attendance statistics and event reviews so that I can ensure events comply with campus standards. | Medium | Medium | 5 | To Do |
-| **US-15** | View Event Analytics | As a society organizer, I want to view RSVP counts and attendance statistics so that I can measure event engagement. | Medium | Medium | 5 | To Do |
-| **US-16** | Schedule Notifications | As a society organizer, I want to schedule announcement and reminder notifications for attendees so that they are informed about the event. | Medium | Medium | 5 | To Do |
-| **US-17** | Register Campus Stall | As a society organizer, I want to register a campus stall with description, location, and timing so that students can discover it. | Medium | Medium | 5 | To Do |
-| **US-18** | Venue Booking Request | As a society organizer, I want to submit venue booking requests with required equipment so that my event can be hosted in an appropriate space. | High | High | 8 | To Do |
-| **US-19** | Manage Venues | As an Admin, I want to manage venue availability and resolve booking conflicts so that events are scheduled properly. | High | Medium | 5 | To Do |
-| **US-21** | Approve Stalls | As an Admin, I want to approve or reject stall registration requests so that campus activations are regulated. | Medium | Low | 3 | To Do |
-| **US-22** | Review PR Requests | As an Admin, I want to review PR item requests from societies so that purchases follow institutional guidelines. | Medium | Medium | 5 | To Do |
-
----
-
 ## Wireframes & Prototyping
 
 ### Interactive Figma Prototype
