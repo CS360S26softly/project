@@ -51,16 +51,27 @@ public class LoginActivityTest {
 
     @Test
     public void organiserLogin_invalidEmail_showsEmailValidationError() {
-        scenario = ActivityScenario.launch(buildIntent(LoginActivity.ROLE_ORGANISER));
+        // Launch specifically as an Organiser
+        android.content.Intent intent = new android.content.Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(), LoginActivity.class);
+        intent.putExtra(LoginActivity.EXTRA_ROLE, LoginActivity.ROLE_ORGANISER);
+        androidx.test.core.app.ActivityScenario.launch(intent);
 
-        onView(withId(R.id.etEmail)).perform(typeText("bad-email"));
-        onView(withId(R.id.etPassword)).perform(typeText("secret123"));
-        closeSoftKeyboard();
+        // Type bad email and close keyboard
+        onView(withId(R.id.etEmail)).perform(androidx.test.espresso.action.ViewActions.replaceText("bademail"));
+        androidx.test.espresso.Espresso.closeSoftKeyboard();
 
-        onView(withId(R.id.btnSignIn)).perform(click());
+        // Let the keyboard closing animation fully finish
+        androidx.test.espresso.Espresso.onIdle();
 
-        onView(withId(R.id.tilEmail))
-                .check(matches(hasTextInputLayoutErrorText("Enter a valid email address")));
+        // Just click! (Removed scrollTo to prevent the crash)
+        onView(withId(R.id.btnSignIn)).perform(androidx.test.espresso.action.ViewActions.click());
+
+        // Verify the TextInputLayout shows the exact string from your Java code
+        onView(withId(R.id.tilEmail)).check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                androidx.test.espresso.matcher.ViewMatchers.hasDescendant(
+                        androidx.test.espresso.matcher.ViewMatchers.withText("Enter a valid email address")
+                )
+        ));
     }
 
     private Intent buildIntent(String role) {

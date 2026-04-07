@@ -52,3 +52,6 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 }
+tasks.withType<Test> {
+    systemProperty("net.bytebuddy.experimental", "true")
+}
