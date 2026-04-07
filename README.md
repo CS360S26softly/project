@@ -4,8 +4,6 @@
 - [Team Information](#team-information)
 - [Weekly Meetings Schedule](#weekly-meetings-schedule)
 - [Meeting Minutes](#meeting-minutes)
-  - [Meeting – Feb 21, 2026](#meeting--feb-21-2026)
-  - [Meeting – March 8, 2026](#meeting--march-8-2026)
 - [Object-Oriented Analysis (CRC Cards)](#object-oriented-analysis-crc-cards)
 - [UML Diagram](#uml-diagram)
 - [Wireframes & Prototyping](#wireframes--prototyping)
