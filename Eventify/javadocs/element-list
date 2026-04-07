@@ -1,0 +1,15 @@
+com.softly.eventify
+com.softly.eventify.admin
+com.softly.eventify.admin.adapter
+com.softly.eventify.model
+com.softly.eventify.model.enums
+com.softly.eventify.notifications
+com.softly.eventify.organiser
+com.softly.eventify.organiser.adapter
+com.softly.eventify.service
+com.softly.eventify.student
+com.softly.eventify.student.adapter
+com.softly.eventify.student.dialog
+com.softly.eventify.student.model
+com.softly.eventify.student.util
+com.softly.eventify.view
