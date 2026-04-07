@@ -160,33 +160,55 @@ Sunday, April 5, 2026
 ### Sprint 1: System Design & Foundation
 **Focus:** Architectural planning and infrastructure setup.
 * **System Architecture:** Designing the database schema and service layers for Student, Organizer, and Admin roles.
-* **Environment Setup:** Initializing codebase and CI/CD pipelines (no coding of user stories).
+* **UI/UX Prototyping:** Mapping user journeys for event discovery, creation, and registration.
+* **Environment Setup:** Initializing repositories, branching strategies (no coding of user stories this sprint).
 
 ---
 
 ### Sprint 2: Authentication & Core Identity
-**Focus:** Establishing secure access and identity for all user roles.
-* **US-26 Student Sign Up:** Implementing the registration flow for new student accounts.
-* **US-23, US-24, US-25 Multi-Role Login:** Standardized secure login for Students, Admins, and Organizers.
-* **US-34 E-mail Verification:** Implementing magic link verification for secure onboarding.
-* **US-36 Change Password:** Enabling users to update credentials securely.
+**Focus:** Establishing secure access, identity, and onboarding for all user roles.
+* **US-26: Student Sign Up** (3 SP) - Implemented the registration flow for new student accounts.
+* **US-23: Student Login** (3 SP) - Secure login for students.
+* **US-24: Admin Login** (3 SP) - Secure login for administrators.
+* **US-25: Organizer Login** (3 SP) - Secure login for event organizers.
+* **US-34: E-mail Verification** (3 SP) - Verification flow for secure user onboarding.
+* **US-36: Change Password** (3 SP) - Enabled users to update credentials securely.
 
 ---
 
-### Sprint 3: Event Interaction & Personalization
-**Focus:** Enabling user engagement with the event ecosystem and profile customization.
-* **US-05 & US-06 Event Details & RSVP:** Functionality for students to view details and join events.
-* **US-32 Cancel Event RSVP:** Allowing students to retract interest in previously joined events.
-* **US-07 & US-29 Calendar Integration:** Exporting and adding events to personal and external calendar apps.
-* **US-09 & US-35 Favorites & Profiles:** Implementing "Favorite Events" lists and profile picture support.
+### Sprint 3: Core Event Management & Discovery
+**Focus:** Building the core loop of creating, finding, and interacting with events.
+* **US-13: Create Event** (5 SP) - Functionality for organizers to generate new events.
+* **US-14: Edit Event** (3 SP) - Allowed organizers to modify existing event details.
+* **US-01: Browse Event Feed** (5 SP) - Main feed for users to discover upcoming events.
+* **US-05: View Event Details** (5 SP) - Detailed page for specific event information and schedules.
+* **US-02: Filter Events by Category** (3 SP) - Added capability to narrow down the event feed.
+* **US-04: Sort Events by Date** (3 SP) - Enabled chronological sorting of the event feed.
+* **US-06: RSVP to Events** (5 SP) - Functionality for students to join events.
+* **US-32: Cancel Event RSVP** (3 SP) - Allowed students to retract interest in previously joined events.
 
 ---
 
-### Sprint 4: Administrative Workflow & Automation
-**Focus:** Streamlining the approval process and system-wide notifications.
-* **US-20 Approve or Reject Events:** Administrative tools for managing event submissions.
-* **US-08 & US-30 Notification Engine:** Automated alerts for students and stakeholder notifications for event approvals.
-* **US-31 Student Interest Categories:** Implementing tagging systems to categorize events based on student interests.
+### Sprint 4: Administrative Workflow, Personalization & Notifications
+**Focus:** Streamlining approvals, sending alerts, user customization, and analytics.
+* **US-20: Approve or Reject Events** (3 SP) - Administrative tools for managing event submissions.
+* **US-30: Automated Stakeholder Notifications for Event Approval** (5 SP) - Triggered alerts during the approval lifecycle.
+* **US-08: Receive Event Notifications** (5 SP) - System-wide alerts for students regarding new or updated events.
+* **US-31: Student Interest Categories** (3 SP) - Tagging systems to categorize events based on student interests.
+* **US-09: Favorite Events** (3 SP) - Implemented personalized "Favorite Events" lists.
+* **US-35: Profile Pictures** (3 SP) - Allowed users to upload and manage profile avatars.
+* **US-07: Add Event to Personal Calendar** (5 SP) - Internal feature to track personal schedules.
+* **US-29: Export In-App Calendar to External Calendar App** (3 SP) - Export capabilities to standard external calendars.
+* **US-15: View Event Analytics** (5 SP) - Data tracking and display for event organizers.
+
+---
+
+### Sprint Summary (Closed Stories)
+| Metric | Value |
+| :--- | :--- |
+| **Total Sprints** | 4 |
+| **Completed Stories** | 23 |
+| **Total Story Points** | 85 |
 
 ---
 
@@ -391,3 +413,13 @@ To ensure a smooth review, we have structured the Figma file into the following 
 * Collaborated on the GitHub integration by structuring the comprehensive Product Backlog and converting all User Stories into fully labeled, tracked issues.
 * Contributed to the Organiser Flow in Figma, assisting with layout and structural design.
 * Conducted testing and logical analysis across all Figma prototypes to ensure seamless navigation, usability, and requirement traceability.
+
+## AI Usage Disclosure
+
+During the development of this project, Artificial Intelligence tools were utilized to accelerate development and maintain system stability. Specifically, AI assistance was leveraged for:
+
+* **Codebase Merging:** Assisting with the integration of feature branches and safely resolving complex merge conflicts.
+* **Logic Debugging:** Identifying edge cases and resolving underlying logical flaws within the application's core functionality.
+* **Build Error Resolution:** Troubleshooting compilation issues and fixing environment errors to ensure a stable build and deployment pipeline.
+
+*Note: All AI-assisted code and debugging suggestions were reviewed, tested, and validated by the development team to ensure they met project standards and requirements.*
