@@ -9,7 +9,8 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp">
+        android:layout_height="56dp"
+        android:layout_marginTop="32dp">
 
         <ImageButton
             android:id="@+id/btnBack"
@@ -20,6 +21,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
             android:contentDescription="Back" />
+
     </FrameLayout>
 
     <Space
