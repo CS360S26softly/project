@@ -1,7 +1,5 @@
 package com.softly.eventify.organiser;
 
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -20,8 +18,11 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
@@ -246,35 +247,64 @@ public class CreateEventActivity extends AppCompatActivity {
     // ── Date / time pickers ───────────────────────────────────────────────────
 
     private void showDatePicker() {
-        Calendar cal  = Calendar.getInstance();
-        int year  = dateSet ? selectedYear  : cal.get(Calendar.YEAR);
-        int month = dateSet ? selectedMonth : cal.get(Calendar.MONTH);
-        int day   = dateSet ? selectedDay   : cal.get(Calendar.DAY_OF_MONTH);
+        if (getSupportFragmentManager().findFragmentByTag("DATE_PICKER") != null) {
+            return;
+        }
+        long currentSelection = MaterialDatePicker.todayInUtcMilliseconds();
+        if (dateSet) {
+            Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            cal.set(selectedYear, selectedMonth, selectedDay, 0, 0, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            currentSelection = cal.getTimeInMillis();
+        }
 
-        new DatePickerDialog(this, R.style.CustomDatePickerTheme, (view, y, m, d) -> {
-            selectedYear  = y;
-            selectedMonth = m;
-            selectedDay   = d;
+        MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Select Event Date")
+                .setSelection(currentSelection)
+                .setTheme(R.style.CustomDatePickerTheme)
+                .build();
+
+        datePicker.addOnPositiveButtonClickListener(selection -> {
+            Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            cal.setTimeInMillis(selection);
+            selectedYear  = cal.get(Calendar.YEAR);
+            selectedMonth = cal.get(Calendar.MONTH);
+            selectedDay   = cal.get(Calendar.DAY_OF_MONTH);
             dateSet = true;
-            etDate.setText(String.format("%02d/%02d/%04d", d, m + 1, y));
+            etDate.setText(String.format("%02d/%02d/%04d", selectedDay, selectedMonth + 1, selectedYear));
             tilDate.setError(null);
-        }, year, month, day).show();
+        });
+
+        datePicker.show(getSupportFragmentManager(), "DATE_PICKER");
     }
 
     private void showTimePicker() {
-        Calendar cal   = Calendar.getInstance();
-        int hour   = timeSet ? selectedHour   : cal.get(Calendar.HOUR_OF_DAY);
+        if (getSupportFragmentManager().findFragmentByTag("TIME_PICKER") != null) {
+            return;
+        }
+        Calendar cal = Calendar.getInstance();
+        int hour = timeSet ? selectedHour : cal.get(Calendar.HOUR_OF_DAY);
         int minute = timeSet ? selectedMinute : cal.get(Calendar.MINUTE);
 
-        new TimePickerDialog(this, (view, h, m) -> {
-            selectedHour   = h;
-            selectedMinute = m;
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_12H)
+                .setHour(hour)
+                .setMinute(minute)
+                .setTitleText("Select Event Time")
+                .setTheme(R.style.CustomTimePickerTheme)
+                .build();
+
+        picker.addOnPositiveButtonClickListener(v -> {
+            selectedHour   = picker.getHour();
+            selectedMinute = picker.getMinute();
             timeSet = true;
-            String amPm = h >= 12 ? "PM" : "AM";
-            int displayHour = h % 12 == 0 ? 12 : h % 12;
-            etTime.setText(String.format("%02d:%02d %s", displayHour, m, amPm));
+            String amPm = selectedHour >= 12 ? "PM" : "AM";
+            int displayHour = selectedHour % 12 == 0 ? 12 : selectedHour % 12;
+            etTime.setText(String.format("%02d:%02d %s", displayHour, selectedMinute, amPm));
             tilTime.setError(null);
-        }, hour, minute, false).show();
+        });
+
+        picker.show(getSupportFragmentManager(), "TIME_PICKER");
     }
 
     // ── Form submission ───────────────────────────────────────────────────────
