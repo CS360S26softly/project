@@ -117,19 +117,22 @@
         <!-- Export to Google Calendar -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnExportCalendar"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.MaterialComponents.Button"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_gravity="end"
-            android:layout_marginEnd="8dp"
-            android:layout_marginTop="6dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="Export to Google Calendar"
-            android:textSize="11sp"
-            android:textColor="@color/secondary_text_color"
-            app:strokeColor="@color/secondary_text_color"
-            app:cornerRadius="16dp" />
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="8dp"
+            android:text="Export to Calendar App"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="@color/dark_text"
+            app:backgroundTint="@color/secondary_color"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_calendar"
+            app:iconSize="16dp"
+            app:iconTint="@color/dark_text"
+            app:iconGravity="textStart" />
 
         <!-- Divider -->
         <View
