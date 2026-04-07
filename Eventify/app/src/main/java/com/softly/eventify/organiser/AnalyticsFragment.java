@@ -22,6 +22,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Organiser analytics fragment that visualises event performance (signups, ratings) using BarChartView.
+ */
 public class AnalyticsFragment extends Fragment {
 
     private TextView     tvTotalEvents, tvTotalRsvps, tvFillRate, tvPublished, tvPending;

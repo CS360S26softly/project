@@ -28,6 +28,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Organiser dashboard fragment showing an overview of submitted events and quick-action cards.
+ */
 public class DashboardFragment extends Fragment {
 
     private RequestItemAdapter   adapter;

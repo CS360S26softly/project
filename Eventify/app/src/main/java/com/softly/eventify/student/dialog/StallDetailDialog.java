@@ -19,6 +19,9 @@ import androidx.fragment.app.DialogFragment;
 import com.softly.eventify.R;
 import com.softly.eventify.student.model.StallItem;
 
+/**
+ * Dialog fragment displaying the full details of a stall (description, hours, location, contact).
+ */
 public class StallDetailDialog extends DialogFragment {
 
     private static final String ARG_NAME  = "name";

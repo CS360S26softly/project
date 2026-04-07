@@ -17,6 +17,9 @@ import com.softly.eventify.R;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Bottom-sheet dialog displaying the list of reviews submitted for a specific event.
+ */
 public class ReviewsListDialog extends BottomSheetDialogFragment {
 
     private static final String ARG_TITLE  = "title";

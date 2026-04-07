@@ -36,6 +36,9 @@ import com.softly.eventify.service.OrganiserAuthManager;
 
 import java.util.List;
 
+/**
+ * Organiser profile fragment supporting profile-image upload and account details editing.
+ */
 public class ProfileFragment extends Fragment {
 
     private TextView      tvAvatarInitial, tvOrgName;

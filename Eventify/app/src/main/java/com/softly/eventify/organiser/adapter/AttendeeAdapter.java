@@ -15,6 +15,9 @@ import com.softly.eventify.R;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for the attendee list; supports checkbox marking for attendance tracking.
+ */
 public class AttendeeAdapter extends RecyclerView.Adapter<AttendeeAdapter.ViewHolder> {
 
     public static class AttendeeItem {

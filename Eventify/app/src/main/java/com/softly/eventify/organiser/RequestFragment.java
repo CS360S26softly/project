@@ -12,6 +12,9 @@ import androidx.fragment.app.Fragment;
 
 import com.softly.eventify.R;
 
+/**
+ * Organiser fragment providing navigation to create a new event request via CreateEventActivity.
+ */
 public class RequestFragment extends Fragment {
 
     @Nullable

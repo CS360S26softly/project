@@ -12,6 +12,10 @@ import com.softly.eventify.R;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Custom View that renders a simple bar chart with labelled axes and a grid.
+ * Used by the organiser analytics screen to visualise event performance metrics.
+ */
 public class BarChartView extends View {
 
     public static class Entry {

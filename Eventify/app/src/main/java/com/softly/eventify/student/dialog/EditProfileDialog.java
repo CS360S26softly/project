@@ -19,6 +19,9 @@ import com.softly.eventify.R;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
 
+/**
+ * Bottom-sheet dialog for editing the student's display name and password via Firebase Auth.
+ */
 public class EditProfileDialog extends BottomSheetDialogFragment {
 
     public interface OnSaveListener { void onSaved(); }

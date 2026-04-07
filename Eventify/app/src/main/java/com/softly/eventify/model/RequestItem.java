@@ -1,5 +1,9 @@
 package com.softly.eventify.model;
 
+/**
+ * Lightweight display model for event/stall/PR request items shown in the organiser dashboard.
+ * Carries pre-formatted strings for direct adapter use; no business logic.
+ */
 public class RequestItem {
 
     public enum Type { EVENT, STALL, PR }
