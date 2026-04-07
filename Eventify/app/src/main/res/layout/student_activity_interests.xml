@@ -195,5 +195,18 @@
             app:iconTint="@color/dark_text"
             app:iconPadding="8dp" />
 
+        <!-- Skip button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSkip"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="12dp"
+            android:text="Skip for now"
+            android:textColor="@color/tertiary_text_color"
+            android:textSize="16sp"
+            app:strokeColor="@color/tertiary_text_color"
+            app:cornerRadius="27dp" />
+
     </LinearLayout>
 </ScrollView>

@@ -116,6 +116,13 @@ public class ExploreFragment extends Fragment {
             @Override public void afterTextChanged(Editable s) {}
         });
 
+        // Hide "Your Interests" chip if the user has no interests set
+        com.google.android.material.chip.Chip chipYourInterests =
+                view.findViewById(R.id.chipYourInterests);
+        if (userInterests.isEmpty()) {
+            chipYourInterests.setVisibility(View.GONE);
+        }
+
         // Filter chips
         ChipGroup chipGroup = view.findViewById(R.id.chipGroupFilter);
         chipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
