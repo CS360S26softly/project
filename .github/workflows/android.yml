@@ -22,7 +22,6 @@ jobs:
         distribution: 'temurin'
         cache: gradle
         
-    # FIX 1: Generate a dummy Firebase file so the app can compile
     - name: Create mock google-services.json
       run: |
         echo '{"project_info":{"project_number":"1","project_id":"mock","storage_bucket":"mock"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.softly.eventify"}},"oauth_client":[],"api_key":[{"current_key":"mock"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}' > app/google-services.json
@@ -34,13 +33,13 @@ jobs:
 
   ui-tests:
     name: Espresso UI Tests
-    runs-on: macos-13 # FIX 2: Forces an Intel Mac so the x86_64 emulator boots properly
+    runs-on: macos-latest # Uses GitHub's modern M1/M2 Apple Silicon servers
     defaults:
       run:
         working-directory: ./Eventify
     strategy:
       matrix:
-        api-level: [29] 
+        api-level: [33] # Modern API that works beautifully on M1 chips
     steps:
     - uses: actions/checkout@v4
     - name: Set up JDK 17
@@ -50,19 +49,20 @@ jobs:
         distribution: 'temurin'
         cache: gradle
         
-    # FIX 1: Generate a dummy Firebase file here too
     - name: Create mock google-services.json
       run: |
         echo '{"project_info":{"project_number":"1","project_id":"mock","storage_bucket":"mock"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.softly.eventify"}},"oauth_client":[],"api_key":[{"current_key":"mock"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}' > app/google-services.json
         
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
+      
     - name: Run Espresso UI Tests
       uses: reactivecircus/android-emulator-runner@v2
       with:
         api-level: ${{ matrix.api-level }}
-        target: default
-        arch: x86_64
+        target: google_apis
+        arch: arm64-v8a # Natively runs on M1 Macs! Super fast!
         profile: Nexus 6
+        disable-animations: true
         working-directory: ./Eventify
         script: ./gradlew connectedDebugAndroidTest
