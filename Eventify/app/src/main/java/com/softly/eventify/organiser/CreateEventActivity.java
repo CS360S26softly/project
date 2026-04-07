@@ -251,7 +251,7 @@ public class CreateEventActivity extends AppCompatActivity {
         int month = dateSet ? selectedMonth : cal.get(Calendar.MONTH);
         int day   = dateSet ? selectedDay   : cal.get(Calendar.DAY_OF_MONTH);
 
-        new DatePickerDialog(this, (view, y, m, d) -> {
+        new DatePickerDialog(this, R.style.CustomDatePickerTheme, (view, y, m, d) -> {
             selectedYear  = y;
             selectedMonth = m;
             selectedDay   = d;
