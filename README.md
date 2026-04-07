@@ -205,6 +205,7 @@ Sunday, March 8, 2026
 ---
 
 ## UML Diagram
+UML Diagram for Halfway Implemenation (svg, open & zoom to view).
 <p align="center">
   <img src="doc/UML_Diagram_Halfway.svg" alt="UML Diagram For Halfway Implementation">
 </p>
