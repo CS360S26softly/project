@@ -112,6 +112,48 @@ Sunday, March 8, 2026
 - [ ] Draft initial UML Class Diagram based on finalized CRC cards
 
 ---
+
+### Meeting – March 24, 2026
+
+#### Date
+Tuesday, March 24, 2026
+
+#### Attendance
+- Anas
+- Novera
+- Qasim
+- Ramiz
+- Usman
+
+---
+
+#### Key Takeaways
+- **System Design**: Defined architecture and interaction of classes & overall system design
+- **Firestore & Firebase**: Outlined integration of external firestore (for data) and firebase (for authentication)
+- **Sprint Planning**: Outlined the roles of group members in the final 2 sprints
+
+---
+
+### Meeting – April 6, 2026
+
+#### Date
+Sunday, April 5, 2026
+
+#### Attendance
+- Anas
+- Novera
+- Qasim
+- Ramiz
+- Usman
+
+---
+
+#### Key Takeaways
+- **Halfway Implementation**: Recorded workflows of updated implementation.
+- **Backlog Completion**: Finalized profile picture and linking external calendar integration in preperation for halfway release.
+- **Codebase Organization**: Agreed to split .java files into specific subdirectories i.e. model, student, organiser, admin for better organization & maintainability.
+---
+
 ## Object-Oriented Analysis (CRC Cards)
 
 ### Core Actors & Entities
