@@ -26,4 +26,19 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <style name="CustomDatePickerTheme" parent="ThemeOverlay.MaterialComponents.MaterialCalendar">
+        <item name="android:textColorPrimary">@color/primary_text_color</item>
+        <item name="colorPrimary">@color/secondary_color</item>
+        <item name="colorSurface">@color/base_color</item>
+        <item name="colorAccent">@color/secondary_text_color</item>
+        <item name="colorOnSurface">@color/primary_text_color</item>
+        <item name="android:textColorSecondary">@color/primary_text_color</item>
+        <item name="colorOnSurfaceVariant">@color/primary_text_color</item>
+    </style>
+
+    <style name="CustomTimePickerTheme" parent="ThemeOverlay.MaterialComponents.TimePicker">
+        <item name="colorPrimary">@color/secondary_color</item>
+        <item name="colorAccent">@color/secondary_color</item>
+    </style>
+
 </resources>

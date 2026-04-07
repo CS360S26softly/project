@@ -43,7 +43,7 @@
         <FrameLayout
             android:layout_width="84dp"
             android:layout_height="84dp"
-            android:background="@drawable/bg_avatar"
+            android:background="@drawable/bg_icon_circle_purple"
             android:layout_marginBottom="24dp">
 
             <ImageView
