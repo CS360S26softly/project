@@ -4,6 +4,7 @@
 - [Team Information](#team-information)
 - [Weekly Meetings Schedule](#weekly-meetings-schedule)
 - [Meeting Minutes](#meeting-minutes)
+- [Sprint Planning](#sprint-planning)
 - [Object-Oriented Analysis (CRC Cards)](#object-oriented-analysis-crc-cards)
 - [UML Diagram](#uml-diagram)
 - [Wireframes & Prototyping](#wireframes--prototyping)
@@ -107,7 +108,7 @@ Sunday, March 8, 2026
 - [x] Create GitHub Project Board and import all 24 issues 
 - [x] Organize Product Backlog into Project Parts 1, 2, and 3 
 - [x] Finalize Student and Organizer wireframes in Figma
-- [ ] Draft initial UML Class Diagram based on finalized CRC cards
+- [x] Draft initial UML Class Diagram based on finalized CRC cards
 
 ---
 
@@ -150,6 +151,52 @@ Sunday, April 5, 2026
 - **Halfway Implementation**: Recorded workflows of updated implementation.
 - **Backlog Completion**: Finalized profile picture and linking external calendar integration in preperation for halfway release.
 - **Codebase Organization**: Agreed to split .java files into specific subdirectories i.e. model, student, organiser, admin for better organization & maintainability.
+
+
+---
+
+## Sprint Planning
+
+### Sprint 1: System Design & Foundation
+**Focus:** Architectural planning and infrastructure setup.
+* **System Architecture:** Designing the database schema and service layers for Student, Organizer, and Admin roles.
+* **Environment Setup:** Initializing codebase and CI/CD pipelines (no coding of user stories).
+
+---
+
+### Sprint 2: Authentication & Core Identity
+**Focus:** Establishing secure access and identity for all user roles.
+* **US-26 Student Sign Up:** Implementing the registration flow for new student accounts.
+* **US-23, US-24, US-25 Multi-Role Login:** Standardized secure login for Students, Admins, and Organizers.
+* **US-34 E-mail Verification:** Implementing magic link verification for secure onboarding.
+* **US-36 Change Password:** Enabling users to update credentials securely.
+
+---
+
+### Sprint 3: Event Interaction & Personalization
+**Focus:** Enabling user engagement with the event ecosystem and profile customization.
+* **US-05 & US-06 Event Details & RSVP:** Functionality for students to view details and join events.
+* **US-32 Cancel Event RSVP:** Allowing students to retract interest in previously joined events.
+* **US-07 & US-29 Calendar Integration:** Exporting and adding events to personal and external calendar apps.
+* **US-09 & US-35 Favorites & Profiles:** Implementing "Favorite Events" lists and profile picture support.
+
+---
+
+### Sprint 4: Administrative Workflow & Automation
+**Focus:** Streamlining the approval process and system-wide notifications.
+* **US-20 Approve or Reject Events:** Administrative tools for managing event submissions.
+* **US-08 & US-30 Notification Engine:** Automated alerts for students and stakeholder notifications for event approvals.
+* **US-31 Student Interest Categories:** Implementing tagging systems to categorize events based on student interests.
+
+---
+
+### Sprint Summaries (Closed Stories so far)
+| Metric | Value |
+| :--- | :--- |
+| **Total Sprints** | 4 |
+| **Completed Stories** | 16 |
+| **Total Story Points** | 58 |
+
 ---
 
 ## Object-Oriented Analysis (CRC Cards)
