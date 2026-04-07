@@ -57,3 +57,6 @@ dependencies {
     // Image loading
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
+tasks.withType<Test> {
+    systemProperty("net.bytebuddy.experimental", "true")
+}
