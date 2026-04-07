@@ -35,19 +35,52 @@
                 android:paddingBottom="24dp">
 
                 <FrameLayout
-                    android:layout_width="80dp"
-                    android:layout_height="80dp"
-                    android:background="@drawable/bg_avatar">
+                    android:id="@+id/flAvatarContainer"
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackgroundBorderless">
 
-                    <TextView
-                        android:id="@+id/tvAvatarInitial"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:text="C"
-                        android:textColor="@color/primary_text_color"
-                        android:textSize="36sp"
-                        android:textStyle="bold" />
+                    <!-- Initials fallback -->
+                    <FrameLayout
+                        android:id="@+id/flAvatarFallback"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_avatar">
+
+                        <TextView
+                            android:id="@+id/tvAvatarInitial"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:textColor="@color/primary_text_color"
+                            android:textSize="36sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <!-- Profile photo (hidden until loaded) -->
+                    <ImageView
+                        android:id="@+id/ivAvatarImage"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <!-- Camera badge (bottom-end) -->
+                    <FrameLayout
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="bottom|end"
+                        android:background="@drawable/bg_hero_badge">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_camera"
+                            app:tint="@color/secondary_color" />
+                    </FrameLayout>
                 </FrameLayout>
 
                 <TextView

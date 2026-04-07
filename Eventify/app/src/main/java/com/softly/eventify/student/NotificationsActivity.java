@@ -8,10 +8,21 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
+import com.softly.eventify.model.FirestoreNotification;
+import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.adapter.NotificationAdapter;
+import com.softly.eventify.student.model.NotificationItem;
+import com.softly.eventify.student.util.NotificationPrefs;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class NotificationsActivity extends AppCompatActivity {
+
+    private NotificationAdapter adapter;
+    private ListenerRegistration listener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,16 +32,72 @@ public class NotificationsActivity extends AppCompatActivity {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
         RecyclerView rv = findViewById(R.id.rvNotifications);
-        NotificationAdapter adapter = new NotificationAdapter(this);
-        adapter.setOnNotificationClickListener(eventTitle -> {
+        adapter = new NotificationAdapter(this);
+        adapter.setOnNotificationClickListener((eventId, eventTitle) -> {
             Intent intent = new Intent(this, EventDetailActivity.class);
-            intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, eventTitle);
+            if (eventId != null) {
+                intent.putExtra(EventDetailActivity.EXTRA_EVENT_ID, eventId);
+            } else if (eventTitle != null) {
+                intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, eventTitle);
+            }
             startActivity(intent);
         });
         rv.setLayoutManager(new LinearLayoutManager(this));
-        rv.addItemDecoration(
-                new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+        rv.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
         rv.setAdapter(adapter);
-        adapter.setItems(StudentEventRepository.getNotifications());
+
+        attachListener();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (listener != null) { listener.remove(); listener = null; }
+    }
+
+    // ── Firestore ─────────────────────────────────────────────────────────────
+
+    private void attachListener() {
+        listener = FirestoreEventRepository.getInstance()
+                .listenToNotifications(new FirestoreEventRepository.OnNotificationsLoadedCallback() {
+                    @Override public void onSuccess(List<FirestoreNotification> notifications) {
+                        // Mark everything as read now that the user has opened this screen
+                        NotificationPrefs.markAllRead(NotificationsActivity.this, notifications);
+
+                        List<NotificationItem> items = toDisplayItems(notifications);
+                        adapter.setItems(items);
+                    }
+                    @Override public void onFailure(String message) {
+                        // Show nothing rather than crashing
+                    }
+                });
+    }
+
+    private List<NotificationItem> toDisplayItems(List<FirestoreNotification> notifications) {
+        List<NotificationItem> items = new ArrayList<>();
+        for (FirestoreNotification n : notifications) {
+            int iconType = iconTypeFor(n.getType());
+            String title    = n.getEventTitle() != null ? n.getEventTitle() : "Notification";
+            String subtitle = n.getMessage()    != null ? n.getMessage()    : "";
+            String date     = n.getFormattedDate();
+
+            items.add(new NotificationItem(
+                    n.getId(),
+                    iconType,
+                    title,
+                    subtitle,
+                    date,
+                    n.getEventTitle(),
+                    n.getEventId(),
+                    true   // already marked read by markAllRead() above
+            ));
+        }
+        return items;
+    }
+
+    private int iconTypeFor(String type) {
+        if ("REMINDER".equals(type))      return NotificationItem.ICON_CALENDAR;
+        if ("ANNOUNCEMENT".equals(type))  return NotificationItem.ICON_EVENT;
+        return NotificationItem.ICON_LOCATION;
     }
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="2dp">
+
+    <!-- Day number — circle background applied programmatically when selected/today -->
+    <TextView
+        android:id="@+id/tvDayNumber"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:gravity="center"
+        android:textSize="14sp"
+        android:textColor="@color/primary_text_color" />
+
+    <!-- Dot indicator for events -->
+    <View
+        android:id="@+id/viewDot"
+        android:layout_width="5dp"
+        android:layout_height="5dp"
+        android:layout_marginTop="2dp"
+        android:background="@drawable/bg_calendar_event_dot"
+        android:visibility="invisible" />
+
+</LinearLayout>

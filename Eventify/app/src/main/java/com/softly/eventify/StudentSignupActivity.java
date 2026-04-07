@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -12,8 +11,10 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -24,7 +25,6 @@ public class StudentSignupActivity extends AppCompatActivity {
     private MaterialButton btnSignUp;
     private TextView tvGoToLogin;
 
-    // Firebase Instances
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
@@ -33,7 +33,6 @@ public class StudentSignupActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_student_signup);
 
-        // Initialize Firebase
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
@@ -47,9 +46,7 @@ public class StudentSignupActivity extends AppCompatActivity {
         tvGoToLogin = findViewById(R.id.tvGoToLogin);
 
         btnSignUp.setOnClickListener(v -> handleSignup());
-
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-
         tvGoToLogin.setOnClickListener(v ->
                 startActivity(new Intent(this, StudentLoginActivity.class)));
     }
@@ -90,13 +87,25 @@ public class StudentSignupActivity extends AppCompatActivity {
             tilPassword.setError(null);
         }
 
-        if (!valid) return;
+        if (!valid) {
+            return;
+        }
 
         mAuth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        String userId = mAuth.getCurrentUser().getUid();
-                        saveUserToFirestore(userId, name, email);
+                        FirebaseUser user = mAuth.getCurrentUser();
+                        if (user != null) {
+                            user.sendEmailVerification()
+                                    .addOnCompleteListener(verifyTask -> {
+                                        if (verifyTask.isSuccessful()) {
+                                            tilPassword.setError(null);
+                                            saveUserToFirestore(user.getUid(), name, email);
+                                        } else {
+                                            tilPassword.setError("Failed to send verification email.");
+                                        }
+                                    });
+                        }
                     } else {
                         String message = task.getException() != null
                                 ? task.getException().getMessage()
@@ -112,13 +121,20 @@ public class StudentSignupActivity extends AppCompatActivity {
         user.put("name", name);
         user.put("email", email);
         user.put("role", "student");
+        user.put("interests", new ArrayList<>());
+        user.put("Interests", new ArrayList<>());
+        user.put("rsvpedEventIds", new ArrayList<>());
+        user.put("likedEventIds", new ArrayList<>());
 
         db.collection("users").document(userId)
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
                     tilEmail.setError(null);
-                    Toast.makeText(this, "Account Created Successfully!", Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(this, StudentLoginActivity.class));
+                    mAuth.signOut();
+
+                    Intent intent = new Intent(this, StudentLoginActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
                     finish();
                 })
                 .addOnFailureListener(e -> tilEmail.setError("Firestore Error: " + e.getMessage()));

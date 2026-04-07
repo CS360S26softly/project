@@ -10,17 +10,24 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
 import com.softly.eventify.R;
 import com.softly.eventify.model.enums.Category;
+import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Shown after a student registers — lets them pick at least one interest
  * category to personalise their event feed.
  *
- * Receives EXTRA_FULL_NAME and EXTRA_EMAIL from RegisterActivity.
- * After Continue, forwards to the student portal main screen.
+ * Receives EXTRA_FULL_NAME and EXTRA_EMAIL from RegisterActivity or StudentSignupActivity.
+ * After Continue, saves interests to Firestore (if uid is available) then opens the student portal.
  */
 public class InterestsActivity extends AppCompatActivity {
+
+    /** Keys forwarded from RegisterActivity / StudentSignupActivity. */
+    public static final String EXTRA_FULL_NAME = "full_name";
+    public static final String EXTRA_EMAIL     = "email";
 
     private static final int TOTAL = 7;
 
@@ -51,11 +58,9 @@ public class InterestsActivity extends AppCompatActivity {
     }
 
     private void launchStudentPortal() {
-        // Collect selected category names to pass to the student portal for "Your Interests" filter
         ChipGroup chipGroup = findViewById(R.id.chipGroupInterests);
-        ArrayList<String> selectedInterests = new ArrayList<>();
 
-        int[] chipIds = {
+        int[]      chipIds    = {
                 R.id.chipTechnology, R.id.chipArts, R.id.chipCareer,
                 R.id.chipSocialImpact, R.id.chipBusiness, R.id.chipSports, R.id.chipAcademic
         };
@@ -64,17 +69,32 @@ public class InterestsActivity extends AppCompatActivity {
                 Category.SOCIAL_IMPACT, Category.BUSINESS, Category.SPORTS, Category.ACADEMIC
         };
 
+        ArrayList<String>  selectedNames  = new ArrayList<>();
+        List<Category>     selectedCats   = new ArrayList<>();
+
         for (int i = 0; i < chipIds.length; i++) {
             com.google.android.material.chip.Chip chip = chipGroup.findViewById(chipIds[i]);
             if (chip != null && chip.isChecked()) {
-                selectedInterests.add(categories[i].name());
+                selectedNames.add(categories[i].name());
+                selectedCats.add(categories[i]);
             }
         }
 
+        // Update session interests
+        if (SessionManager.isInitialized()) {
+            // Came from StudentSignupActivity — interests were not saved yet, save them now
+            SessionManager.setInterests(selectedCats);
+            FirestoreEventRepository.getInstance()
+                    .updateStudentInterests(SessionManager.getUid(), selectedNames, null);
+        } else {
+            // Came from RegisterActivity (local-only flow) — init the local session
+            String name  = getIntent().getStringExtra(EXTRA_FULL_NAME);
+            String email = getIntent().getStringExtra(EXTRA_EMAIL);
+            SessionManager.initLocal(name != null ? name : "", email != null ? email : "", selectedCats);
+        }
+
         Intent intent = new Intent(this, MainActivity.class);
-        intent.putStringArrayListExtra(MainActivity.EXTRA_INTERESTS, selectedInterests);
-        // Pass registration data along
-        if (getIntent().getExtras() != null) intent.putExtras(getIntent().getExtras());
+        intent.putStringArrayListExtra(MainActivity.EXTRA_INTERESTS, selectedNames);
         startActivity(intent);
         finish();
     }

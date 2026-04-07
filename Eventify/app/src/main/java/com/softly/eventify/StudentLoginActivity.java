@@ -11,6 +11,12 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.student.SessionManager;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class StudentLoginActivity extends AppCompatActivity {
 
@@ -22,11 +28,11 @@ public class StudentLoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_student_login);
+        createNotificationChannel();
+        askNotificationPermission();
 
-        // 1. Initialize Firebase Auth
         mAuth = FirebaseAuth.getInstance();
 
-        // 2. Map UI elements
         tilEmail = findViewById(R.id.tilEmail);
         tilPassword = findViewById(R.id.tilPassword);
         etEmail = findViewById(R.id.etEmail);
@@ -34,16 +40,11 @@ public class StudentLoginActivity extends AppCompatActivity {
         MaterialButton btnSignIn = findViewById(R.id.btnSignIn);
         android.widget.TextView tvGoToSignup = findViewById(R.id.tvGoToSignup);
 
-        // 3. Back button
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-
-        // 4. Login Button Logic
         btnSignIn.setOnClickListener(v -> loginStudent());
 
-        // 5. Navigation to Signup
-        tvGoToSignup.setOnClickListener(v -> {
-            startActivity(new Intent(StudentLoginActivity.this, StudentSignupActivity.class));
-        });
+        tvGoToSignup.setOnClickListener(v ->
+                startActivity(new Intent(StudentLoginActivity.this, StudentSignupActivity.class)));
     }
 
     private void loginStudent() {
@@ -68,21 +69,96 @@ public class StudentLoginActivity extends AppCompatActivity {
             tilPassword.setError(null);
         }
 
-        if (!valid) return;
+        if (!valid) {
+            return;
+        }
 
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
+                        FirebaseUser user = mAuth.getCurrentUser();
                         tilPassword.setError(null);
-                        Toast.makeText(this, "Welcome to Eventify!", Toast.LENGTH_SHORT).show();
-                        startActivity(new Intent(this, com.softly.eventify.student.MainActivity.class));
-                        finish();
+
+                        if (user != null && user.isEmailVerified()) {
+                            String uid = user.getUid();
+                            loadProfileThenNavigate(uid, email);
+                        } else {
+                            tilPassword.setError(
+                                    "Please verify your email before logging in. Check your inbox or spam folder.");
+                            mAuth.signOut();
+                        }
                     } else {
                         String message = task.getException() != null
                                 ? task.getException().getMessage()
                                 : "Authentication failed. Please try again.";
-                        tilPassword.setError(message);
+                        tilPassword.setError("Login failed: " + message);
                     }
                 });
+    }
+
+    private void loadProfileThenNavigate(String uid, String email) {
+        FirestoreEventRepository.getInstance().fetchStudentProfile(uid, email,
+                new FirestoreEventRepository.OnStudentProfileLoadedCallback() {
+                    @Override
+                    public void onSuccess(String name, String fetchedEmail,
+                                          List<String> interestNames, List<String> rsvpedEventIds,
+                                          List<String> likedEventIds) {
+                        SessionManager.init(uid, name, fetchedEmail,
+                                interestNames, rsvpedEventIds, likedEventIds);
+                        Toast.makeText(StudentLoginActivity.this,
+                                "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
+                        goToMain(new ArrayList<>(interestNames != null ? interestNames : new ArrayList<>()));
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        SessionManager.init(uid, email, email, null, null, null);
+                        goToMain(new ArrayList<>());
+                    }
+                });
+    }
+
+    private void goToMain(ArrayList<String> interestNames) {
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic("all_events")
+                .addOnSuccessListener(aVoid -> android.util.Log.d("FCM",
+                        "Successfully subscribed to all_events topic!"));
+
+        Intent intent = new Intent(this, com.softly.eventify.student.MainActivity.class);
+        intent.putStringArrayListExtra(
+                com.softly.eventify.student.MainActivity.EXTRA_INTERESTS, interestNames);
+        startActivity(intent);
+        finish();
+    }
+
+    private void createNotificationChannel() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            CharSequence name = "Event Updates";
+            String description = "Notifications for new events and campus updates";
+            int importance = android.app.NotificationManager.IMPORTANCE_HIGH;
+
+            android.app.NotificationChannel channel =
+                    new android.app.NotificationChannel("eventify_alerts", name, importance);
+            channel.setDescription(description);
+
+            android.app.NotificationManager notificationManager =
+                    getSystemService(android.app.NotificationManager.class);
+            if (notificationManager != null) {
+                notificationManager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    private void askNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                androidx.core.app.ActivityCompat.requestPermissions(
+                        this,
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                        101
+                );
+            }
+        }
     }
 }

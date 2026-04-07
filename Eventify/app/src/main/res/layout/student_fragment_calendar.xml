@@ -8,55 +8,198 @@
 
     <include layout="@layout/student_layout_header" />
 
-    <!-- Tab row -->
-    <LinearLayout
+    <!-- Search bar (matches Explore page style) -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilSearch"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp">
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp"
+        android:hint="Search events…"
+        app:hintTextColor="@color/tertiary_text_color"
+        app:boxStrokeColor="@color/input_stroke_color"
+        app:boxBackgroundColor="@android:color/transparent"
+        app:boxCornerRadiusTopStart="24dp"
+        app:boxCornerRadiusTopEnd="24dp"
+        app:boxCornerRadiusBottomStart="24dp"
+        app:boxCornerRadiusBottomEnd="24dp"
+        app:startIconDrawable="@drawable/ic_search"
+        app:startIconTint="@color/tertiary_text_color">
 
-        <TextView
-            android:id="@+id/tabUpcoming"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="Upcoming"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="@color/primary_text_color" />
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/primary_text_color"
+            android:textColorHint="@color/tertiary_text_color"
+            android:inputType="text"
+            android:imeOptions="actionSearch" />
+    </com.google.android.material.textfield.TextInputLayout>
 
-        <TextView
-            android:id="@+id/tabFinished"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="Finished"
-            android:textSize="14sp"
-            android:textColor="@color/tertiary_text_color" />
-    </LinearLayout>
-
-    <!-- Tab indicator (1dp line beneath active tab) -->
-    <View
-        android:id="@+id/tabIndicator"
-        android:layout_width="0dp"
-        android:layout_height="2dp"
-        android:background="@color/secondary_color"
-        android:layout_marginStart="16dp" />
-
-    <!-- Event list -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvCalendar"
+    <!-- Calendar section (hidden during search) -->
+    <LinearLayout
+        android:id="@+id/layoutCalendar"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp"
-        android:clipToPadding="false"
-        android:overScrollMode="never" />
+        android:orientation="vertical">
+
+        <!-- Month navigation -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <ImageButton
+                android:id="@+id/btnPrevMonth"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_chevron_left"
+                app:tint="@color/primary_text_color"
+                android:contentDescription="Previous month" />
+
+            <TextView
+                android:id="@+id/tvMonthYear"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/primary_text_color"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnNextMonth"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="@color/primary_text_color"
+                android:contentDescription="Next month" />
+
+        </LinearLayout>
+
+        <!-- Day-of-week labels: Sun Mon Tue Wed Thu Fri Sat -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <TextView style="@style/CalDayLabel" android:text="Su" />
+            <TextView style="@style/CalDayLabel" android:text="Mo" />
+            <TextView style="@style/CalDayLabel" android:text="Tu" />
+            <TextView style="@style/CalDayLabel" android:text="We" />
+            <TextView style="@style/CalDayLabel" android:text="Th" />
+            <TextView style="@style/CalDayLabel" android:text="Fr" />
+            <TextView style="@style/CalDayLabel" android:text="Sa" />
+
+        </LinearLayout>
+
+        <!-- Calendar grid (7 columns) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvCalendarGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:overScrollMode="never"
+            android:nestedScrollingEnabled="false" />
+
+        <!-- Export to Google Calendar -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExportCalendar"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_gravity="end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="8dp"
+            android:text="Export to Calendar App"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="@color/dark_text"
+            app:backgroundTint="@color/secondary_color"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_calendar"
+            app:iconSize="16dp"
+            app:iconTint="@color/dark_text"
+            app:iconGravity="textStart" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@color/primary_color" />
+
+        <!-- Selected day label -->
+        <TextView
+            android:id="@+id/tvSelectedDayLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:textColor="@color/secondary_text_color"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Events for selected day -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDayEvents"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never" />
+
+    </LinearLayout>
+
+    <!-- Search results section (shown during search, hidden otherwise) -->
+    <LinearLayout
+        android:id="@+id/layoutSearchResults"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvSearchResultsLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:textColor="@color/secondary_text_color"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvSearchResults"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never" />
+
+    </LinearLayout>
 
 </LinearLayout>
