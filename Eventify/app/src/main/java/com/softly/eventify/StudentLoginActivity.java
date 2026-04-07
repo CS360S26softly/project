@@ -106,6 +106,18 @@ public class StudentLoginActivity extends AppCompatActivity {
                     android.util.Log.d("FCM", "Successfully subscribed to all_events topic!");
                 });
 
+        String uid = com.softly.eventify.student.SessionManager.getUid();
+        boolean onboardingDone = getSharedPreferences("eventify_prefs", MODE_PRIVATE)
+                .getBoolean("onboarding_done_" + uid, false);
+
+        if ((interestNames == null || interestNames.isEmpty()) && !onboardingDone) {
+            // First login — send them to the interests screen
+            Intent intent = new Intent(this, com.softly.eventify.student.InterestsActivity.class);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
         Intent intent = new Intent(this, com.softly.eventify.student.MainActivity.class);
         intent.putStringArrayListExtra(
                 com.softly.eventify.student.MainActivity.EXTRA_INTERESTS, interestNames);
