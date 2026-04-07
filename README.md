@@ -313,7 +313,7 @@ To ensure a smooth review, we have structured the Figma file into the following 
 | *Figure 7: Admin governance portal (US-12, US-19)* | *Figure 8: PR request oversight and budget approval (US-22)* |
 
 
-## Contribution Statements
+## Contribution Statements - Project Part 2
 
 **Qasim:**
 * Primarily worked on the Student Flow in Figma, creating and refining frames and adding interactions to simulate the user journey.
