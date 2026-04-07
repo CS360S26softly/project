@@ -4,6 +4,10 @@ import com.softly.eventify.model.enums.Department;
 
 import java.util.UUID;
 
+/**
+ * Domain model representing an event organiser account.
+ * Stores credentials and profile data; Firebase Auth handles authentication at runtime.
+ */
 public class Organiser {
 
     private final UUID id;

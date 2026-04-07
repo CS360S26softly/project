@@ -35,6 +35,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Organiser activity for creating new events with date/time pickers, image upload, and Firestore persistence.
+ */
 public class CreateEventActivity extends AppCompatActivity {
 
     public static final String EXTRA_EVENT_ID = "extra_event_id";

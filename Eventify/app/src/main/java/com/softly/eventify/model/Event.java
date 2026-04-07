@@ -10,6 +10,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Core domain model for a campus event, constructed via the Builder pattern.
+ * Manages sign-ups, attendance marking, reviews, and recalculates the average rating in-memory.
+ * Outstanding issue: this model is not persisted directly — use {@link FirestoreEvent} for Firestore I/O.
+ */
 public class Event {
 
     private final UUID id;

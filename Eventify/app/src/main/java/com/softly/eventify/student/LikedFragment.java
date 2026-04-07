@@ -31,6 +31,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Student fragment displaying the events the user has liked, backed by a real-time Firestore listener.
+ */
 public class LikedFragment extends Fragment {
 
     private EventCardAdapter adapter;

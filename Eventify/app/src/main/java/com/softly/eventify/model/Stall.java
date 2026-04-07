@@ -3,6 +3,10 @@ package com.softly.eventify.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/**
+ * Domain model for a vendor/club stall associated with an event day.
+ * Provides helpers to check active hours and compute duration.
+ */
 public class Stall {
 
     private final UUID id;

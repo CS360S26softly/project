@@ -36,6 +36,9 @@ import com.softly.eventify.student.dialog.EditProfileDialog;
 
 import java.util.List;
 
+/**
+ * Student profile fragment showing account details, interests, and providing logout and edit dialogs.
+ */
 public class ProfileFragment extends Fragment {
 
     private ActivityResultLauncher<String> imagePickerLauncher;

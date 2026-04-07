@@ -15,6 +15,9 @@ import com.softly.eventify.student.model.StallItem;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for stall cards on the Happening Today screen; opens StallDetailDialog on tap.
+ */
 public class StallAdapter extends RecyclerView.Adapter<StallAdapter.ViewHolder> {
 
     public interface OnStallClickListener {

@@ -13,6 +13,9 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.softly.eventify.R;
 
+/**
+ * Organiser portal host activity with bottom-navigation between Dashboard, Requests, Analytics, and Profile.
+ */
 public class MainActivity extends AppCompatActivity {
 
     private static final int NAV_HOME      = 0;

@@ -13,6 +13,9 @@ import androidx.annotation.Nullable;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.softly.eventify.R;
 
+/**
+ * Bottom-sheet dialog for submitting a star-rated review for an attended event.
+ */
 public class ReviewDialog extends BottomSheetDialogFragment {
 
     private int selectedRating = 0;

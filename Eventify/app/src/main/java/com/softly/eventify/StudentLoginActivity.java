@@ -18,6 +18,11 @@ import com.softly.eventify.student.SessionManager;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Student login screen backed by Firebase Auth.
+ * On success, fetches the Firestore profile, initialises {@link com.softly.eventify.student.SessionManager},
+ * and routes first-time users to {@link com.softly.eventify.student.InterestsActivity}.
+ */
 public class StudentLoginActivity extends AppCompatActivity {
 
     private TextInputEditText etEmail, etPassword;

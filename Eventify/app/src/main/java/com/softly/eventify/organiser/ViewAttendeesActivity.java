@@ -21,6 +21,9 @@ import com.softly.eventify.service.FirestoreEventRepository;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Organiser activity for viewing the RSVP list of an event and marking attendees as present.
+ */
 public class ViewAttendeesActivity extends AppCompatActivity {
 
     public static final String EXTRA_EVENT_ID    = "extra_event_id";

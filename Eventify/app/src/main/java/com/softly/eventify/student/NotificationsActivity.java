@@ -19,6 +19,9 @@ import com.softly.eventify.student.util.NotificationPrefs;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Student activity listing all in-app notifications; marks items as read via SharedPreferences.
+ */
 public class NotificationsActivity extends AppCompatActivity {
 
     private NotificationAdapter adapter;

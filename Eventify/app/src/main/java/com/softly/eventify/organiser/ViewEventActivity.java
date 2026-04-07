@@ -26,6 +26,9 @@ import com.softly.eventify.service.FirestoreEventRepository;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Organiser activity displaying full event details with edit functionality and approval-status badge.
+ */
 public class ViewEventActivity extends AppCompatActivity {
 
     public static final String EXTRA_EVENT_ID = "extra_event_id";

@@ -13,6 +13,9 @@ import com.softly.eventify.R;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for displaying student review rows in the organiser reviews screen.
+ */
 public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder> {
 
     public static class ReviewItem {

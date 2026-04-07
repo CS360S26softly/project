@@ -22,6 +22,10 @@ import com.softly.eventify.service.FirestoreEventRepository;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Admin event-requests list with Pending and Approved tabs.
+ * Subscribes to a real-time Firestore listener and opens AdminEventDetailActivity on tap.
+ */
 public class AdminEventRequestsActivity extends AppCompatActivity {
 
     private TabLayout tabLayout;

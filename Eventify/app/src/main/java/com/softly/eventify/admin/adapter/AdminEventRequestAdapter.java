@@ -19,6 +19,9 @@ import com.softly.eventify.model.FirestoreEvent;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for the admin event-request list; delegates click events to the host activity.
+ */
 public class AdminEventRequestAdapter extends RecyclerView.Adapter<AdminEventRequestAdapter.ViewHolder> {
 
     public interface OnItemClickListener {

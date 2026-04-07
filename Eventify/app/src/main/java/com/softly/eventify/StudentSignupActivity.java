@@ -19,6 +19,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Student registration screen using Firebase Auth and Firestore.
+ * Creates the user account, sends a verification email, saves the profile document,
+ * then redirects the user back to login.
+ */
 public class StudentSignupActivity extends AppCompatActivity {
 
     private TextInputLayout   tilName, tilEmail, tilPassword, tilConfirmPassword;

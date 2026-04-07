@@ -60,3 +60,33 @@ dependencies {
 tasks.withType<Test> {
     systemProperty("net.bytebuddy.experimental", "true")
 }
+
+// Generates Javadoc for project sources only.
+// Run with:  ./gradlew generateJavadoc
+// Output:    app/build/docs/generateJavadoc/
+//
+// DO NOT use Android Studio's "Tools > Generate Javadoc" menu — it includes
+// Android SDK sources (android-36/) and library source jars, both of which contain
+// internal proto imports that are not shipped in the public SDK and cause compile errors.
+tasks.register<Javadoc>("generateJavadoc") {
+    // Build first so R.class and other generated classes exist on disk.
+    dependsOn("assembleDebug")
+
+    // Only scan the project's own hand-written Java files.
+    source = fileTree("src/main/java")
+
+    // Classpath: android.jar (platform types) + compiled project classes (provides R, BuildConfig)
+    // + all compile-time library JARs (resolves AndroidX / Firebase types).
+    classpath = files(android.bootClasspath) +
+            fileTree("${layout.buildDirectory.get()}/intermediates/javac/debug/compileDebugJavaWithJavac/classes") +
+            configurations.getByName("debugCompileClasspath")
+
+    (options as StandardJavadocDocletOptions).apply {
+        // -Xdoclint:none suppresses HTML/tag lint; errors=false means missing symbols are warnings.
+        addStringOption("Xdoclint:none", "-quiet")
+        encoding = "UTF-8"
+    }
+
+    // Never abort the build over Javadoc warnings.
+    isFailOnError = false
+}

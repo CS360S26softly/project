@@ -11,6 +11,9 @@ import androidx.fragment.app.Fragment;
 
 import com.softly.eventify.R;
 
+/**
+ * Admin portal host activity with bottom-navigation between Dashboard, Daily, and Profile tabs.
+ */
 public class MainActivity extends AppCompatActivity {
 
     private FrameLayout navDashboardPill, navDailyPill, navProfilePill;

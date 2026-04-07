@@ -12,6 +12,9 @@ import androidx.fragment.app.Fragment;
 
 import com.softly.eventify.R;
 
+/**
+ * Admin dashboard fragment; provides a navigation entry point to event-request management.
+ */
 public class DashboardFragment extends Fragment {
 
     @Nullable

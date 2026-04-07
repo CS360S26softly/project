@@ -28,6 +28,9 @@ import com.softly.eventify.service.OrganiserAuthManager;
 
 import java.util.List;
 
+/**
+ * Admin profile fragment supporting profile-image upload and basic account editing.
+ */
 public class ProfileFragment extends Fragment {
 
     private TextView        tvAvatarInitial, tvAdminName;

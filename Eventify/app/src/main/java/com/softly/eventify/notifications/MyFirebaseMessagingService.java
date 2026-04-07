@@ -10,6 +10,10 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 import com.softly.eventify.R;
 
+/**
+ * Firebase Cloud Messaging receiver; handles incoming push notifications and displays
+ * them as system alerts via the "eventify_alerts" notification channel.
+ */
 public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
     @Override

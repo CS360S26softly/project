@@ -23,6 +23,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Admin screen for reviewing a single event's full details.
+ * Provides approve, reject, and complete actions that update Firestore event status.
+ */
 public class AdminEventDetailActivity extends AppCompatActivity {
 
     public static final String EXTRA_EVENT_ID = "event_id";

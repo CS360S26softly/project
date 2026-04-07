@@ -27,6 +27,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Admin fragment showing events scheduled for today, populated via a real-time Firestore listener.
+ */
 public class DailyFragment extends Fragment {
 
     private TextView  tvDateLabel, tvDateSub, tvEmpty;

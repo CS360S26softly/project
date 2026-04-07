@@ -5,6 +5,10 @@ import com.softly.eventify.model.enums.EventStatus;
 
 import java.util.UUID;
 
+/**
+ * Domain model representing an admin account with event-moderation capabilities.
+ * Exposes approve/reject/finish actions, each guarded by EventStatus preconditions.
+ */
 public class Admin {
 
     private final UUID id;

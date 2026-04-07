@@ -3,6 +3,10 @@ package com.softly.eventify.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/**
+ * Domain model for an in-app notification linked to a specific event.
+ * Tracks read/unread state; transitions are one-way (unread → read).
+ */
 public class Notification {
 
     public enum Status { READ, UNREAD }
@@ -13,6 +17,13 @@ public class Notification {
     private final LocalDateTime time;
     private Status status;
 
+    /**
+     * Creates a new unread notification.
+     *
+     * @param notificationText body text shown to the student
+     * @param event            the event this notification relates to
+     * @param time             when the notification was generated
+     */
     public Notification(String notificationText, Event event, LocalDateTime time) {
         this.id = UUID.randomUUID();
         this.notificationText = notificationText;

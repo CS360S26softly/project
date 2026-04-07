@@ -20,6 +20,9 @@ import com.softly.eventify.student.SessionManager;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Bottom-sheet dialog for editing a student's event category interests; persists changes to Firestore.
+ */
 public class EditInterestsDialog extends BottomSheetDialogFragment {
 
     public interface OnSaveListener { void onSave(List<Category> selected); }

@@ -19,6 +19,9 @@ import com.softly.eventify.model.RequestItem;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for displaying RequestItem rows in the organiser dashboard event list.
+ */
 public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.ViewHolder> {
 
     public interface OnItemClickListener {

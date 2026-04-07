@@ -16,6 +16,9 @@ import com.softly.eventify.organiser.adapter.ReviewAdapter;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Organiser activity listing student reviews for a specific event along with a summary rating bar.
+ */
 public class ViewReviewsActivity extends AppCompatActivity {
 
     public static final String EXTRA_TITLE    = "extra_title";
