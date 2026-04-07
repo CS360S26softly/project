@@ -102,12 +102,12 @@ public class LoginActivity extends AppCompatActivity {
 
         switch (currentRole) {
             case ROLE_STUDENT:
-                icon.setImageResource(R.drawable.ic_person);
+                icon.setImageResource(R.drawable.ic_school);
                 title.setText(R.string.login_title_student);
                 subtitle.setText(R.string.login_subtitle_student);
                 break;
             case ROLE_ADMIN:
-                icon.setImageResource(R.drawable.ic_domain);
+                icon.setImageResource(R.drawable.ic_shield);
                 title.setText(R.string.login_title_admin);
                 subtitle.setText(R.string.login_subtitle_admin);
                 break;
