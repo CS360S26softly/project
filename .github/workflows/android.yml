@@ -33,13 +33,10 @@ jobs:
 
   ui-tests:
     name: Espresso UI Tests
-    runs-on: macos-latest # Uses GitHub's modern M1/M2 Apple Silicon servers
+    runs-on: ubuntu-latest # Bypasses all Apple server restrictions
     defaults:
       run:
         working-directory: ./Eventify
-    strategy:
-      matrix:
-        api-level: [33] # Modern API that works beautifully on M1 chips
     steps:
     - uses: actions/checkout@v4
     - name: Set up JDK 17
@@ -59,9 +56,9 @@ jobs:
     - name: Run Espresso UI Tests
       uses: reactivecircus/android-emulator-runner@v2
       with:
-        api-level: ${{ matrix.api-level }}
-        target: google_apis
-        arch: arm64-v8a # Natively runs on M1 Macs! Super fast!
+        api-level: 30
+        target: google_atd # The ultra-lightweight headless Android OS
+        arch: x86
         profile: Nexus 6
         disable-animations: true
         working-directory: ./Eventify
