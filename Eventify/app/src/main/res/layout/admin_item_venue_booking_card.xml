@@ -119,6 +119,31 @@
 
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/rowDateTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="6dp"
+                android:src="@drawable/ic_clock"
+                app:tint="@color/tertiary_text_color" />
+
+            <TextView
+                android:id="@+id/tvDateTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/secondary_text_color"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
         <!-- Requested venue row — ConstraintLayout lets the strikethrough span only icon+text -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"

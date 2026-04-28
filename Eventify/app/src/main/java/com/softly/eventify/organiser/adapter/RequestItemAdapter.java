@@ -89,19 +89,17 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
         h.tvDate.setText(item.getDate());
         h.tvVenue.setText(item.getVenue());
 
-        // Alt. Venue tag + red strikethrough overlay — only for VENUE type with an alternate venue
+        // Alt. Venue tag — only for VENUE type with an alternate venue
         if (item.getType() == RequestItem.Type.VENUE
                 && item.getAlternateVenue() != null && !item.getAlternateVenue().isEmpty()) {
             h.tvAltVenueTag.setVisibility(View.VISIBLE);
-            h.strikeDate.setVisibility(View.VISIBLE);
-            h.tvDate.setTextColor(ctx.getColor(R.color.danger_red));
-            h.ivDate.setColorFilter(ctx.getColor(R.color.danger_red));
         } else {
             h.tvAltVenueTag.setVisibility(View.GONE);
-            h.strikeDate.setVisibility(View.GONE);
-            h.tvDate.setTextColor(ctx.getColor(R.color.secondary_text_color));
-            h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
         }
+
+        h.strikeDate.setVisibility(View.GONE);
+        h.tvDate.setTextColor(ctx.getColor(R.color.secondary_text_color));
+        h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
 
         // Row icons + content vary by type
         if (item.getType() == RequestItem.Type.EVENT) {
@@ -140,19 +138,19 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
                 h.tvRsvp.setVisibility(View.GONE);
             }
         } else if (item.getType() == RequestItem.Type.VENUE) {
-            // date = requested venue (location icon), venue = alternate venue if set (amber), rsvp = capacity
-            h.ivDate.setImageResource(R.drawable.ic_location);
-            // Icon colour is set to red above when alt-venue exists — don't override it here
+            // date = booking schedule, venue = approved/requested venue, rsvp = capacity
+            h.ivDate.setImageResource(R.drawable.ic_clock);
+            h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivVenue.setImageResource(R.drawable.ic_location);
+            h.ivVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setText(item.getVenue());
             if (item.getAlternateVenue() != null && !item.getAlternateVenue().isEmpty()) {
-                h.ivVenue.setImageResource(R.drawable.ic_location);
                 h.ivVenue.setColorFilter(ctx.getColor(R.color.alert_amber));
-                h.ivVenue.setVisibility(View.VISIBLE);
-                h.tvVenue.setVisibility(View.VISIBLE);
-                h.tvVenue.setText(item.getAlternateVenue());
                 h.tvVenue.setTextColor(ctx.getColor(R.color.alert_amber));
             } else {
-                h.ivVenue.setVisibility(View.GONE);
-                h.tvVenue.setVisibility(View.GONE);
+                h.ivVenue.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+                h.tvVenue.setTextColor(ctx.getColor(R.color.secondary_text_color));
             }
             h.ivRsvp.setImageResource(R.drawable.ic_people);
             h.ivRsvp.setColorFilter(ctx.getColor(R.color.tertiary_text_color));

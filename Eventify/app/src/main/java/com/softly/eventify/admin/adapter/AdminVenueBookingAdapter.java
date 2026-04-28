@@ -62,6 +62,14 @@ public class AdminVenueBookingAdapter extends RecyclerView.Adapter<AdminVenueBoo
             h.rowLinkedEvent.setVisibility(View.GONE);
         }
 
+        String schedule = b.getFormattedSchedule();
+        if (schedule.isEmpty()) {
+            h.rowDateTime.setVisibility(View.GONE);
+        } else {
+            h.rowDateTime.setVisibility(View.VISIBLE);
+            h.tvDateTime.setText(schedule);
+        }
+
         h.tvRequestedVenue.setText(b.getRequestedVenue() != null ? b.getRequestedVenue() : "—");
         h.tvCapacity.setText(b.getRequestedCapacity() + " capacity");
 
@@ -94,8 +102,8 @@ public class AdminVenueBookingAdapter extends RecyclerView.Adapter<AdminVenueBoo
     @Override public int getItemCount() { return items.size(); }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView     tvTitle, tvAltVenueTag, tvStatusBadge, tvOrganiser, tvLinkedEvent, tvRequestedVenue, tvAlternateVenue, tvCapacity;
-        LinearLayout rowLinkedEvent, rowAlternateVenue;
+        TextView     tvTitle, tvAltVenueTag, tvStatusBadge, tvOrganiser, tvLinkedEvent, tvDateTime, tvRequestedVenue, tvAlternateVenue, tvCapacity;
+        LinearLayout rowLinkedEvent, rowDateTime, rowAlternateVenue;
         android.view.View strikeRequestedVenue;
         android.widget.ImageView ivRequestedVenueIcon;
 
@@ -107,6 +115,8 @@ public class AdminVenueBookingAdapter extends RecyclerView.Adapter<AdminVenueBoo
             tvOrganiser           = v.findViewById(R.id.tvOrganiser);
             tvLinkedEvent         = v.findViewById(R.id.tvLinkedEvent);
             rowLinkedEvent        = v.findViewById(R.id.rowLinkedEvent);
+            tvDateTime            = v.findViewById(R.id.tvDateTime);
+            rowDateTime           = v.findViewById(R.id.rowDateTime);
             tvRequestedVenue      = v.findViewById(R.id.tvRequestedVenue);
             tvAlternateVenue      = v.findViewById(R.id.tvAlternateVenue);
             tvCapacity            = v.findViewById(R.id.tvCapacity);

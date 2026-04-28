@@ -1,5 +1,10 @@
 package com.softly.eventify.model;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 /**
  * Firestore POJO for a venue booking request in the "venue_bookings" collection.
  *
@@ -13,6 +18,9 @@ public class FirestoreVenueBooking {
     private String id;
     private String title;
     private String description;
+    private long   bookingDateEpoch;
+    private int    startTimeMinutes;
+    private int    endTimeMinutes;
     private String requestedVenue;
     private int    requestedCapacity;
 
@@ -39,6 +47,9 @@ public class FirestoreVenueBooking {
     public String getId()                { return id; }
     public String getTitle()             { return title; }
     public String getDescription()       { return description; }
+    public long   getBookingDateEpoch()  { return bookingDateEpoch; }
+    public int    getStartTimeMinutes()  { return startTimeMinutes; }
+    public int    getEndTimeMinutes()    { return endTimeMinutes; }
     public String getRequestedVenue()    { return requestedVenue; }
     public int    getRequestedCapacity() { return requestedCapacity; }
     public String getAlternateVenue()    { return alternateVenue; }
@@ -57,6 +68,9 @@ public class FirestoreVenueBooking {
     public void setId(String id)                              { this.id = id; }
     public void setTitle(String title)                        { this.title = title; }
     public void setDescription(String description)            { this.description = description; }
+    public void setBookingDateEpoch(long bookingDateEpoch)    { this.bookingDateEpoch = bookingDateEpoch; }
+    public void setStartTimeMinutes(int startTimeMinutes)     { this.startTimeMinutes = startTimeMinutes; }
+    public void setEndTimeMinutes(int endTimeMinutes)         { this.endTimeMinutes = endTimeMinutes; }
     public void setRequestedVenue(String v)                   { this.requestedVenue = v; }
     public void setRequestedCapacity(int c)                   { this.requestedCapacity = c; }
     public void setAlternateVenue(String v)                   { this.alternateVenue = v; }
@@ -100,6 +114,28 @@ public class FirestoreVenueBooking {
         return (alternateCapacity > 0) ? alternateCapacity : requestedCapacity;
     }
 
+    public String getFormattedBookingDate() {
+        if (bookingDateEpoch <= 0) return "";
+        LocalDateTime dt = Instant.ofEpochMilli(bookingDateEpoch)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDateTime();
+        return dt.format(DateTimeFormatter.ofPattern("MMM d, yyyy"));
+    }
+
+    public String getFormattedTimeRange() {
+        if (startTimeMinutes < 0 || endTimeMinutes < 0) return "";
+        if (startTimeMinutes == 0 && endTimeMinutes == 0) return "";
+        return formatMinutes(startTimeMinutes) + " - " + formatMinutes(endTimeMinutes);
+    }
+
+    public String getFormattedSchedule() {
+        String date = getFormattedBookingDate();
+        String time = getFormattedTimeRange();
+        if (date.isEmpty()) return time;
+        if (time.isEmpty()) return date;
+        return date + " - " + time;
+    }
+
     /** Converts to the lightweight RequestItem used by the organiser dashboard. */
     public RequestItem toRequestItem() {
         RequestItem.Status itemStatus;
@@ -109,7 +145,7 @@ public class FirestoreVenueBooking {
             itemStatus = RequestItem.Status.PENDING;
         }
 
-        // date row   → requested venue
+        // date row   → booking date and time
         // venue row  → alternate venue (if any) — drives "Alt. Venue" display in adapter
         // rsvp/extra → capacity
         return new RequestItem(
@@ -117,12 +153,21 @@ public class FirestoreVenueBooking {
                 RequestItem.Type.VENUE,
                 itemStatus,
                 title != null ? title : "",
-                requestedVenue != null ? requestedVenue : "",
-                hasAlternateVenue() ? alternateVenue : "",
+                getFormattedSchedule(),
+                getApprovedVenue() != null ? getApprovedVenue() : "",
                 getApprovedCapacity(), -1,
                 null,
                 null,
                 hasAlternateVenue() ? alternateVenue : null
         );
+    }
+
+    private String formatMinutes(int totalMinutes) {
+        int normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+        int hour = normalized / 60;
+        int minute = normalized % 60;
+        int displayHour = hour % 12 == 0 ? 12 : hour % 12;
+        String amPm = hour < 12 ? "AM" : "PM";
+        return String.format(java.util.Locale.getDefault(), "%d:%02d %s", displayHour, minute, amPm);
     }
 }

@@ -40,5 +40,4 @@
         <item name="colorPrimary">@color/secondary_color</item>
         <item name="colorAccent">@color/secondary_color</item>
     </style>
-
 </resources>

@@ -24,7 +24,7 @@ public class OrganiserVenueDetailActivity extends AppCompatActivity {
     public static final String EXTRA_BOOKING_ID = "booking_id";
 
     private TextView         tvStatusBadge, tvAltVenueTag;
-    private TextView         tvTitle, tvDescription;
+    private TextView         tvTitle, tvDescription, tvDate, tvTime;
     private TextView         tvRequestedVenue, tvCapacity;
     private TextView         tvAlternateVenue, tvAlternateCapacity;
     private TextView         tvLinkedEvent, tvMultimedia;
@@ -61,6 +61,8 @@ public class OrganiserVenueDetailActivity extends AppCompatActivity {
         tvAltVenueTag      = findViewById(R.id.tvAltVenueTag);
         tvTitle            = findViewById(R.id.tvTitle);
         tvDescription      = findViewById(R.id.tvDescription);
+        tvDate             = findViewById(R.id.tvDate);
+        tvTime             = findViewById(R.id.tvTime);
         tvRequestedVenue   = findViewById(R.id.tvRequestedVenue);
         tvCapacity         = findViewById(R.id.tvCapacity);
         tvAlternateVenue   = findViewById(R.id.tvAlternateVenue);
@@ -82,6 +84,8 @@ public class OrganiserVenueDetailActivity extends AppCompatActivity {
 
         tvTitle.setText(b.getTitle() != null ? b.getTitle() : "—");
         tvDescription.setText(b.getDescription() != null ? b.getDescription() : "—");
+        tvDate.setText(!b.getFormattedBookingDate().isEmpty() ? b.getFormattedBookingDate() : "—");
+        tvTime.setText(!b.getFormattedTimeRange().isEmpty() ? b.getFormattedTimeRange() : "—");
         tvRequestedVenue.setText(b.getRequestedVenue() != null ? b.getRequestedVenue() : "—");
         tvCapacity.setText(String.valueOf(b.getApprovedCapacity()));
         tvLinkedEvent.setText(b.getLinkedEventDisplayTitle());

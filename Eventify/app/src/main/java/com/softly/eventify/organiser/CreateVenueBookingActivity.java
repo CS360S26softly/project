@@ -1,5 +1,7 @@
 package com.softly.eventify.organiser;
 
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.ArrayAdapter;
@@ -18,6 +20,7 @@ import com.softly.eventify.model.FirestoreVenueBooking;
 import com.softly.eventify.service.FirestoreEventRepository;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +35,8 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
 
     private static final String GENERAL_LABEL = "General (no specific event)";
 
-    private TextInputLayout      tilTitle, tilDescription, tilVenue, tilCapacity;
-    private TextInputEditText    etTitle, etDescription, etVenue, etCapacity;
+    private TextInputLayout      tilTitle, tilDescription, tilDate, tilStartTime, tilEndTime, tilVenue, tilCapacity;
+    private TextInputEditText    etTitle, etDescription, etDate, etStartTime, etEndTime, etVenue, etCapacity;
     private AutoCompleteTextView actvLinkedEvent;
     private SwitchMaterial       switchMultimedia;
     private MaterialButton       btnSubmit, btnCancel;
@@ -43,6 +46,9 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
 
     private boolean editMode  = false;
     private String  bookingId = null;
+    private long    selectedDateEpoch = 0L;
+    private int     selectedStartMinutes = -1;
+    private int     selectedEndMinutes = -1;
 
     private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
 
@@ -66,11 +72,17 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
     private void bindViews() {
         tilTitle       = findViewById(R.id.tilTitle);
         tilDescription = findViewById(R.id.tilDescription);
+        tilDate        = findViewById(R.id.tilDate);
+        tilStartTime   = findViewById(R.id.tilStartTime);
+        tilEndTime     = findViewById(R.id.tilEndTime);
         tilVenue       = findViewById(R.id.tilVenue);
         tilCapacity    = findViewById(R.id.tilCapacity);
 
         etTitle       = findViewById(R.id.etTitle);
         etDescription = findViewById(R.id.etDescription);
+        etDate        = findViewById(R.id.etDate);
+        etStartTime   = findViewById(R.id.etStartTime);
+        etEndTime     = findViewById(R.id.etEndTime);
         etVenue       = findViewById(R.id.etVenue);
         etCapacity    = findViewById(R.id.etCapacity);
 
@@ -84,6 +96,12 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         btnCancel.setOnClickListener(v -> finish());
         btnSubmit.setOnClickListener(v -> submitBooking());
+        etDate.setOnClickListener(v -> showDatePicker());
+        etStartTime.setOnClickListener(v -> showTimePicker(true));
+        etEndTime.setOnClickListener(v -> showTimePicker(false));
+        tilDate.setEndIconOnClickListener(v -> showDatePicker());
+        tilStartTime.setEndIconOnClickListener(v -> showTimePicker(true));
+        tilEndTime.setEndIconOnClickListener(v -> showTimePicker(false));
     }
 
     private void loadApprovedEvents() {
@@ -144,6 +162,12 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
     private void prefillForm(FirestoreVenueBooking b) {
         etTitle.setText(b.getTitle());
         etDescription.setText(b.getDescription());
+        selectedDateEpoch = b.getBookingDateEpoch();
+        selectedStartMinutes = b.getStartTimeMinutes();
+        selectedEndMinutes = b.getEndTimeMinutes();
+        etDate.setText(b.getFormattedBookingDate());
+        etStartTime.setText(formatMinutes(selectedStartMinutes));
+        etEndTime.setText(formatMinutes(selectedEndMinutes));
         etVenue.setText(b.getRequestedVenue());
         etCapacity.setText(String.valueOf(b.getRequestedCapacity()));
         switchMultimedia.setChecked(b.isMultimediaRequired());
@@ -183,6 +207,9 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
         Map<String, Object> data = new HashMap<>();
         data.put("title",              getText(etTitle));
         data.put("description",        getText(etDescription));
+        data.put("bookingDateEpoch",   selectedDateEpoch);
+        data.put("startTimeMinutes",   selectedStartMinutes);
+        data.put("endTimeMinutes",     selectedEndMinutes);
         data.put("requestedVenue",     getText(etVenue));
         data.put("requestedCapacity",  capacity);
         data.put("linkedEventId",      linkedEventId);
@@ -239,6 +266,24 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
             valid = false;
         } else { tilVenue.setError(null); }
 
+        if (selectedDateEpoch <= 0) {
+            tilDate.setError("Date is required");
+            valid = false;
+        } else { tilDate.setError(null); }
+
+        if (selectedStartMinutes < 0) {
+            tilStartTime.setError("Start time is required");
+            valid = false;
+        } else { tilStartTime.setError(null); }
+
+        if (selectedEndMinutes < 0) {
+            tilEndTime.setError("End time is required");
+            valid = false;
+        } else if (selectedStartMinutes >= 0 && selectedEndMinutes <= selectedStartMinutes) {
+            tilEndTime.setError("End time must be after start time");
+            valid = false;
+        } else { tilEndTime.setError(null); }
+
         String capStr = getText(etCapacity);
         if (TextUtils.isEmpty(capStr)) {
             tilCapacity.setError("Capacity is required");
@@ -261,5 +306,76 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
 
     private String getText(TextInputEditText et) {
         return et.getText() != null ? et.getText().toString().trim() : "";
+    }
+
+private void showDatePicker() {
+        Calendar calendar = Calendar.getInstance();
+        if (selectedDateEpoch > 0) {
+            calendar.setTimeInMillis(selectedDateEpoch);
+        }
+
+        DatePickerDialog dialog = new DatePickerDialog(
+                this,
+                R.style.CustomDatePickerTheme, // <--- ADD YOUR CUSTOM THEME HERE
+                (view, year, month, dayOfMonth) -> {
+                    Calendar picked = Calendar.getInstance();
+                    picked.set(Calendar.YEAR, year);
+                    picked.set(Calendar.MONTH, month);
+                    picked.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+                    picked.set(Calendar.HOUR_OF_DAY, 0);
+                    picked.set(Calendar.MINUTE, 0);
+                    picked.set(Calendar.SECOND, 0);
+                    picked.set(Calendar.MILLISECOND, 0);
+                    selectedDateEpoch = picked.getTimeInMillis();
+                    etDate.setText(formatDateEpoch(selectedDateEpoch));
+                    tilDate.setError(null);
+                },
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+        );
+        dialog.show();
+    }
+
+
+    private void showTimePicker(boolean isStartTime) {
+        int initialMinutes = isStartTime ? selectedStartMinutes : selectedEndMinutes;
+        int initialHour = initialMinutes >= 0 ? initialMinutes / 60 : 9;
+        int initialMinute = initialMinutes >= 0 ? initialMinutes % 60 : 0;
+
+        TimePickerDialog dialog = new TimePickerDialog(
+                this,
+                (view, hourOfDay, minute) -> {
+                    int totalMinutes = (hourOfDay * 60) + minute;
+                    if (isStartTime) {
+                        selectedStartMinutes = totalMinutes;
+                        etStartTime.setText(formatMinutes(totalMinutes));
+                        tilStartTime.setError(null);
+                    } else {
+                        selectedEndMinutes = totalMinutes;
+                        etEndTime.setText(formatMinutes(totalMinutes));
+                        tilEndTime.setError(null);
+                    }
+                },
+                initialHour,
+                initialMinute,
+                false
+        );
+        dialog.show();
+    }
+
+    private String formatDateEpoch(long dateEpoch) {
+        FirestoreVenueBooking booking = new FirestoreVenueBooking();
+        booking.setBookingDateEpoch(dateEpoch);
+        return booking.getFormattedBookingDate();
+    }
+
+    private String formatMinutes(int totalMinutes) {
+        if (totalMinutes < 0) return "";
+        int hour = totalMinutes / 60;
+        int minute = totalMinutes % 60;
+        int displayHour = hour % 12 == 0 ? 12 : hour % 12;
+        String amPm = hour < 12 ? "AM" : "PM";
+        return String.format(java.util.Locale.getDefault(), "%d:%02d %s", displayHour, minute, amPm);
     }
 }
