@@ -93,6 +93,15 @@
             android:name=".organiser.OrganiserPRDetailActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".organiser.CreateVenueBookingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".organiser.OrganiserVenueDetailActivity"
+            android:exported="false" />
+
         <!-- ═══════════════════════════════════════════════════════
              STUDENT PORTAL
              ═══════════════════════════════════════════════════════ -->
@@ -143,6 +152,14 @@
 
         <activity
             android:name=".admin.AdminPRDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".admin.AdminVenueBookingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".admin.AdminVenueDetailActivity"
             android:exported="false" />
 
         <service

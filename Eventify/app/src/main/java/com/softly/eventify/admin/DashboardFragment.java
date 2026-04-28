@@ -32,5 +32,8 @@ public class DashboardFragment extends Fragment {
 
         view.findViewById(R.id.cardPRRequests).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AdminPRRequestsActivity.class)));
+
+        view.findViewById(R.id.cardVenues).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AdminVenueBookingsActivity.class)));
     }
 }

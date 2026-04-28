@@ -1,0 +1,265 @@
+package com.softly.eventify.organiser;
+
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.softly.eventify.R;
+import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.model.FirestoreVenueBooking;
+import com.softly.eventify.service.FirestoreEventRepository;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Organiser activity for submitting or editing a venue booking request.
+ * Supports linking to an approved upcoming event and optional multimedia requirement.
+ */
+public class CreateVenueBookingActivity extends AppCompatActivity {
+
+    public static final String EXTRA_BOOKING_ID = "extra_booking_id";
+
+    private static final String GENERAL_LABEL = "General (no specific event)";
+
+    private TextInputLayout      tilTitle, tilDescription, tilVenue, tilCapacity;
+    private TextInputEditText    etTitle, etDescription, etVenue, etCapacity;
+    private AutoCompleteTextView actvLinkedEvent;
+    private SwitchMaterial       switchMultimedia;
+    private MaterialButton       btnSubmit, btnCancel;
+
+    private final List<String> eventIds    = new ArrayList<>();
+    private final List<String> eventTitles = new ArrayList<>();
+
+    private boolean editMode  = false;
+    private String  bookingId = null;
+
+    private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.organiser_activity_create_venue_booking);
+
+        bindViews();
+        setupButtons();
+        loadApprovedEvents();
+
+        bookingId = getIntent().getStringExtra(EXTRA_BOOKING_ID);
+        editMode  = bookingId != null;
+
+        if (editMode) {
+            loadBookingForEditing();
+        }
+    }
+
+    private void bindViews() {
+        tilTitle       = findViewById(R.id.tilTitle);
+        tilDescription = findViewById(R.id.tilDescription);
+        tilVenue       = findViewById(R.id.tilVenue);
+        tilCapacity    = findViewById(R.id.tilCapacity);
+
+        etTitle       = findViewById(R.id.etTitle);
+        etDescription = findViewById(R.id.etDescription);
+        etVenue       = findViewById(R.id.etVenue);
+        etCapacity    = findViewById(R.id.etCapacity);
+
+        actvLinkedEvent  = findViewById(R.id.actvLinkedEvent);
+        switchMultimedia = findViewById(R.id.switchMultimedia);
+        btnSubmit        = findViewById(R.id.btnSubmit);
+        btnCancel        = findViewById(R.id.btnCancel);
+    }
+
+    private void setupButtons() {
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        btnCancel.setOnClickListener(v -> finish());
+        btnSubmit.setOnClickListener(v -> submitBooking());
+    }
+
+    private void loadApprovedEvents() {
+        repository.getAllEvents(new FirestoreEventRepository.OnEventsLoadedCallback() {
+            @Override
+            public void onSuccess(List<FirestoreEvent> events) {
+                eventIds.clear();
+                eventTitles.clear();
+                eventIds.add("");
+                eventTitles.add(GENERAL_LABEL);
+
+                long now = System.currentTimeMillis();
+                for (FirestoreEvent e : events) {
+                    if ("APPROVED".equalsIgnoreCase(e.getStatus()) && e.getDateEpoch() > now) {
+                        eventIds.add(e.getId());
+                        eventTitles.add(e.getTitle() != null ? e.getTitle() : "Untitled Event");
+                    }
+                }
+
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                        CreateVenueBookingActivity.this,
+                        R.layout.list_item_dropdown,
+                        eventTitles);
+                actvLinkedEvent.setAdapter(adapter);
+
+                if (!editMode) {
+                    actvLinkedEvent.setText(GENERAL_LABEL, false);
+                }
+            }
+
+            @Override
+            public void onFailure(String message) {
+                eventIds.add("");
+                eventTitles.add(GENERAL_LABEL);
+                actvLinkedEvent.setText(GENERAL_LABEL, false);
+            }
+        });
+    }
+
+    private void loadBookingForEditing() {
+        btnSubmit.setEnabled(false);
+        btnSubmit.setText("Save Changes");
+
+        repository.getVenueBookingById(bookingId,
+                new FirestoreEventRepository.OnVenueBookingLoadedCallback() {
+                    @Override public void onSuccess(FirestoreVenueBooking booking) {
+                        prefillForm(booking);
+                        btnSubmit.setEnabled(true);
+                    }
+                    @Override public void onFailure(String message) {
+                        Toast.makeText(CreateVenueBookingActivity.this,
+                                "Failed to load booking.", Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+                });
+    }
+
+    private void prefillForm(FirestoreVenueBooking b) {
+        etTitle.setText(b.getTitle());
+        etDescription.setText(b.getDescription());
+        etVenue.setText(b.getRequestedVenue());
+        etCapacity.setText(String.valueOf(b.getRequestedCapacity()));
+        switchMultimedia.setChecked(b.isMultimediaRequired());
+
+        actvLinkedEvent.post(() -> {
+            if (b.hasLinkedEvent()) {
+                int idx = eventIds.indexOf(b.getLinkedEventId());
+                if (idx >= 0) {
+                    actvLinkedEvent.setText(eventTitles.get(idx), false);
+                } else {
+                    actvLinkedEvent.setText(
+                            b.getLinkedEventTitle() != null ? b.getLinkedEventTitle() : GENERAL_LABEL,
+                            false);
+                }
+            } else {
+                actvLinkedEvent.setText(GENERAL_LABEL, false);
+            }
+        });
+    }
+
+    private void submitBooking() {
+        if (!validateForm()) return;
+
+        btnSubmit.setEnabled(false);
+
+        int capacity = 0;
+        try { capacity = Integer.parseInt(getText(etCapacity)); } catch (NumberFormatException ignored) {}
+
+        String selectedTitle = actvLinkedEvent.getText() != null
+                ? actvLinkedEvent.getText().toString().trim() : "";
+        int idx = eventTitles.indexOf(selectedTitle);
+        String linkedEventId    = (idx > 0) ? eventIds.get(idx) : "";
+        String linkedEventTitle = (idx > 0) ? eventTitles.get(idx) : "General";
+
+        OrganiserSession session = OrganiserSession.getInstance();
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("title",              getText(etTitle));
+        data.put("description",        getText(etDescription));
+        data.put("requestedVenue",     getText(etVenue));
+        data.put("requestedCapacity",  capacity);
+        data.put("linkedEventId",      linkedEventId);
+        data.put("linkedEventTitle",   linkedEventTitle);
+        data.put("multimediaRequired", switchMultimedia.isChecked());
+        data.put("organiserUid",       session.getUid());
+        data.put("organiserEmail",     session.getEmail());
+        data.put("organiserName",      session.getUsername());
+
+        if (editMode) {
+            data.put("status", "PENDING");
+            repository.updateVenueBooking(bookingId, data,
+                    new FirestoreEventRepository.OnWriteCallback() {
+                        @Override public void onSuccess(String id) {
+                            Toast.makeText(CreateVenueBookingActivity.this,
+                                    "Venue booking updated.", Toast.LENGTH_SHORT).show();
+                            finish();
+                        }
+                        @Override public void onFailure(String message) {
+                            btnSubmit.setEnabled(true);
+                            Toast.makeText(CreateVenueBookingActivity.this,
+                                    "Failed to update: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+        } else {
+            data.put("status",    "PENDING");
+            data.put("createdAt", System.currentTimeMillis());
+            repository.createVenueBooking(data,
+                    new FirestoreEventRepository.OnWriteCallback() {
+                        @Override public void onSuccess(String id) {
+                            Toast.makeText(CreateVenueBookingActivity.this,
+                                    "Venue booking submitted for approval!", Toast.LENGTH_SHORT).show();
+                            finish();
+                        }
+                        @Override public void onFailure(String message) {
+                            btnSubmit.setEnabled(true);
+                            Toast.makeText(CreateVenueBookingActivity.this,
+                                    "Failed to submit: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+        }
+    }
+
+    private boolean validateForm() {
+        boolean valid = true;
+
+        if (TextUtils.isEmpty(getText(etTitle))) {
+            tilTitle.setError("Title is required");
+            valid = false;
+        } else { tilTitle.setError(null); }
+
+        if (TextUtils.isEmpty(getText(etVenue))) {
+            tilVenue.setError("Venue is required");
+            valid = false;
+        } else { tilVenue.setError(null); }
+
+        String capStr = getText(etCapacity);
+        if (TextUtils.isEmpty(capStr)) {
+            tilCapacity.setError("Capacity is required");
+            valid = false;
+        } else {
+            try {
+                int cap = Integer.parseInt(capStr);
+                if (cap <= 0) {
+                    tilCapacity.setError("Capacity must be greater than 0");
+                    valid = false;
+                } else { tilCapacity.setError(null); }
+            } catch (NumberFormatException e) {
+                tilCapacity.setError("Enter a valid number");
+                valid = false;
+            }
+        }
+
+        return valid;
+    }
+
+    private String getText(TextInputEditText et) {
+        return et.getText() != null ? et.getText().toString().trim() : "";
+    }
+}

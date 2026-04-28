@@ -87,7 +87,7 @@ public class AdminPRDetailActivity extends AppCompatActivity {
         statusBg.setColor(statusColor(status));
         tvStatusBadge.setBackground(statusBg);
         tvStatusBadge.setTextColor(ContextCompat.getColor(this,
-                "REJECTED".equalsIgnoreCase(status) ? R.color.white : R.color.dark_text));
+                R.color.dark_text));
 
         tvPurpose.setText(pr.getPurpose() != null ? pr.getPurpose() : "—");
         tvRequestedItems.setText(pr.getRequestedItemsForDisplay());

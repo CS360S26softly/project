@@ -134,7 +134,7 @@ public class ViewPRRequestsActivity extends AppCompatActivity {
             bg.setColor(statusColor(ctx, status));
             h.tvStatusBadge.setBackground(bg);
             h.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx,
-                    "REJECTED".equalsIgnoreCase(status) ? R.color.white : R.color.dark_text));
+                    R.color.dark_text));
 
             // Only PENDING items are clickable (for editing)
             h.itemView.setOnClickListener("PENDING".equalsIgnoreCase(status) && clickListener != null

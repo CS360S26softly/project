@@ -20,6 +20,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.FirestorePRRequest;
+import com.softly.eventify.model.FirestoreVenueBooking;
 import com.softly.eventify.model.RequestItem;
 import com.softly.eventify.model.RequestItem.Status;
 import com.softly.eventify.organiser.adapter.RequestItemAdapter;
@@ -44,13 +45,16 @@ public class DashboardFragment extends Fragment {
     private boolean isCurrentTab = true;
 
     // Live data from Firestore
-    private final List<FirestoreEvent>    currentEvents = new ArrayList<>();
-    private final List<FirestoreEvent>    pastEvents    = new ArrayList<>();
-    private final List<FirestorePRRequest> currentPRs   = new ArrayList<>();
-    private final List<FirestorePRRequest> pastPRs      = new ArrayList<>();
+    private final List<FirestoreEvent>        currentEvents   = new ArrayList<>();
+    private final List<FirestoreEvent>        pastEvents      = new ArrayList<>();
+    private final List<FirestorePRRequest>    currentPRs      = new ArrayList<>();
+    private final List<FirestorePRRequest>    pastPRs         = new ArrayList<>();
+    private final List<FirestoreVenueBooking> currentVenues   = new ArrayList<>();
+    private final List<FirestoreVenueBooking> pastVenues      = new ArrayList<>();
 
     private ListenerRegistration eventListener;
     private ListenerRegistration prListener;
+    private ListenerRegistration venueListener;
 
     private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
 
@@ -90,10 +94,9 @@ public class DashboardFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        // Re-subscribe every time the fragment (or its host activity) becomes visible.
-        // This ensures updated data is fetched after returning from CreatePRRequestActivity.
         subscribeToEvents();
         subscribeToPRs();
+        subscribeToVenues();
     }
 
     @Override
@@ -101,6 +104,7 @@ public class DashboardFragment extends Fragment {
         super.onStop();
         if (eventListener != null) { eventListener.remove(); eventListener = null; }
         if (prListener    != null) { prListener.remove();    prListener    = null; }
+        if (venueListener != null) { venueListener.remove(); venueListener = null; }
     }
 
     @Override
@@ -108,6 +112,7 @@ public class DashboardFragment extends Fragment {
         super.onDestroyView();
         if (eventListener != null) { eventListener.remove(); eventListener = null; }
         if (prListener    != null) { prListener.remove();    prListener    = null; }
+        if (venueListener != null) { venueListener.remove(); venueListener = null; }
     }
 
     // ── Firestore subscriptions ────────────────────────────────────────────────
@@ -164,6 +169,34 @@ public class DashboardFragment extends Fragment {
                 });
     }
 
+    private void subscribeToVenues() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        venueListener = repository.listenToOrganiserVenueBookings(uid,
+                new FirestoreEventRepository.OnVenueBookingsLoadedCallback() {
+                    @Override
+                    public void onSuccess(List<FirestoreVenueBooking> bookings) {
+                        if (!isAdded()) return;
+                        currentVenues.clear();
+                        pastVenues.clear();
+                        for (FirestoreVenueBooking b : bookings) {
+                            // All venue bookings (including rejected) appear on the Current tab
+                            // so the Rejected chip filter works. Rejected also appear on Past tab.
+                            currentVenues.add(b);
+                            String s = b.getStatus() != null ? b.getStatus() : "PENDING";
+                            if ("REJECTED".equalsIgnoreCase(s)) pastVenues.add(b);
+                        }
+                        refreshList(null);
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        // Venues unavailable — other items still show fine
+                    }
+                });
+    }
+
     // ── RecyclerView ──────────────────────────────────────────────────────────
 
     private void setupRecyclerView() {
@@ -178,14 +211,22 @@ public class DashboardFragment extends Fragment {
                 startActivity(intent);
             } else if (item.getType() == RequestItem.Type.PR) {
                 if (item.getStatus() == Status.PENDING) {
-                    // Pending PRs → open edit form
                     Intent intent = new Intent(requireContext(), CreatePRRequestActivity.class);
                     intent.putExtra(CreatePRRequestActivity.EXTRA_PR_ID, item.getId());
                     startActivity(intent);
                 } else {
-                    // Approved / Rejected PRs → read-only detail view
                     Intent intent = new Intent(requireContext(), OrganiserPRDetailActivity.class);
                     intent.putExtra(OrganiserPRDetailActivity.EXTRA_PR_ID, item.getId());
+                    startActivity(intent);
+                }
+            } else if (item.getType() == RequestItem.Type.VENUE) {
+                if (item.getStatus() == Status.PENDING) {
+                    Intent intent = new Intent(requireContext(), CreateVenueBookingActivity.class);
+                    intent.putExtra(CreateVenueBookingActivity.EXTRA_BOOKING_ID, item.getId());
+                    startActivity(intent);
+                } else {
+                    Intent intent = new Intent(requireContext(), OrganiserVenueDetailActivity.class);
+                    intent.putExtra(OrganiserVenueDetailActivity.EXTRA_BOOKING_ID, item.getId());
                     startActivity(intent);
                 }
             }
@@ -253,6 +294,14 @@ public class DashboardFragment extends Fragment {
         for (FirestorePRRequest pr : prSource) {
             if (statusFilter == null || statusFilter.name().equals(pr.getStatus())) {
                 items.add(pr.toRequestItem());
+            }
+        }
+
+        // Venue bookings
+        List<FirestoreVenueBooking> venueSource = isCurrentTab ? currentVenues : pastVenues;
+        for (FirestoreVenueBooking b : venueSource) {
+            if (statusFilter == null || statusFilter.name().equals(b.getStatus())) {
+                items.add(b.toRequestItem());
             }
         }
 

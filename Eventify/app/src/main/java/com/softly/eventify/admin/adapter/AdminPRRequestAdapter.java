@@ -64,7 +64,7 @@ public class AdminPRRequestAdapter extends RecyclerView.Adapter<AdminPRRequestAd
         bg.setColor(statusColor(ctx, status));
         h.tvStatusBadge.setBackground(bg);
         h.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx,
-                "REJECTED".equalsIgnoreCase(status) ? R.color.white : R.color.dark_text));
+                R.color.dark_text));
 
         // PR Number row — visible only for approved PRs with an assigned number
         String prNumber = pr.getPrNumber();

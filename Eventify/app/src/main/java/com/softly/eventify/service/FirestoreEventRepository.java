@@ -30,6 +30,7 @@ public class FirestoreEventRepository {
     private static final String COL_ORGANISERS               = "organisers";
     private static final String COL_NOTIFICATIONS            = "notifications";
     private static final String COL_PR_REQUESTS              = "pr_requests";
+    private static final String COL_VENUE_BOOKINGS           = "venue_bookings";
     private static final String COL_ORGANISER_NOTIFICATIONS  = "organiser_notifications";
 
     // ── Callback interfaces ───────────────────────────────────────────────────
@@ -702,6 +703,81 @@ public class FirestoreEventRepository {
                             req.setId(doc.getId());
                             list.add(req);
                         }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    // ── Venue Bookings ────────────────────────────────────────────────────────
+
+    public interface OnVenueBookingsLoadedCallback {
+        void onSuccess(List<com.softly.eventify.model.FirestoreVenueBooking> bookings);
+        void onFailure(String message);
+    }
+
+    public interface OnVenueBookingLoadedCallback {
+        void onSuccess(com.softly.eventify.model.FirestoreVenueBooking booking);
+        void onFailure(String message);
+    }
+
+    public void createVenueBooking(Map<String, Object> data, OnWriteCallback callback) {
+        db.collection(COL_VENUE_BOOKINGS)
+                .add(data)
+                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    public void updateVenueBooking(String id, Map<String, Object> updates, OnWriteCallback callback) {
+        db.collection(COL_VENUE_BOOKINGS).document(id)
+                .update(updates)
+                .addOnSuccessListener(v -> callback.onSuccess(id))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    public void getVenueBookingById(String id, OnVenueBookingLoadedCallback callback) {
+        db.collection(COL_VENUE_BOOKINGS).document(id)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!snapshot.exists()) { callback.onFailure("Not found."); return; }
+                    com.softly.eventify.model.FirestoreVenueBooking b =
+                            snapshot.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                    if (b != null) b.setId(snapshot.getId());
+                    callback.onSuccess(b);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Real-time listener for ALL venue bookings — admin portal, newest first. */
+    public ListenerRegistration listenToAllVenueBookings(OnVenueBookingsLoadedCallback callback) {
+        return db.collection(COL_VENUE_BOOKINGS)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<com.softly.eventify.model.FirestoreVenueBooking> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        com.softly.eventify.model.FirestoreVenueBooking b =
+                                doc.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                        if (b != null) { b.setId(doc.getId()); list.add(b); }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    /** Real-time listener for a specific organiser's venue bookings, newest first. */
+    public ListenerRegistration listenToOrganiserVenueBookings(String organiserUid,
+                                                                OnVenueBookingsLoadedCallback callback) {
+        return db.collection(COL_VENUE_BOOKINGS)
+                .whereEqualTo("organiserUid", organiserUid)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<com.softly.eventify.model.FirestoreVenueBooking> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        com.softly.eventify.model.FirestoreVenueBooking b =
+                                doc.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                        if (b != null) { b.setId(doc.getId()); list.add(b); }
                     }
                     callback.onSuccess(list);
                 });

@@ -74,7 +74,7 @@ public class OrganiserPRDetailActivity extends AppCompatActivity {
         bg.setColor(statusColor(status));
         tvStatusBadge.setBackground(bg);
         tvStatusBadge.setTextColor(ContextCompat.getColor(this,
-                "REJECTED".equalsIgnoreCase(status) ? R.color.white : R.color.dark_text));
+                R.color.dark_text));
 
         // PR Number card — shown only when approved and a PR number exists
         if ("APPROVED".equalsIgnoreCase(status)
