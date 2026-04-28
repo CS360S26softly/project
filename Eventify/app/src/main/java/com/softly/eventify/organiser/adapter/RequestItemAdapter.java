@@ -88,7 +88,36 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
         h.tvTitle.setText(item.getTitle());
         h.tvDate.setText(item.getDate());
         h.tvVenue.setText(item.getVenue());
-        h.tvRsvp.setText(ctx.getString(R.string.label_rsvps, item.getSignups(), item.getCapacity()));
+
+        // RSVP row: events show RSVPs; approved PRs with a number show the PR number; others hidden
+        if (item.getType() == RequestItem.Type.EVENT) {
+            h.ivRsvp.setImageResource(R.drawable.ic_people);
+            h.ivRsvp.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setText(ctx.getString(R.string.label_rsvps, item.getSignups(), item.getCapacity()));
+            h.tvRsvp.setTextColor(ctx.getColor(R.color.secondary_text_color));
+        } else if (item.getType() == RequestItem.Type.PR
+                && item.getPrNumber() != null && !item.getPrNumber().isEmpty()) {
+            h.ivRsvp.setImageResource(R.drawable.ic_check_circle);
+            h.ivRsvp.setColorFilter(ctx.getColor(R.color.success_green));
+            h.ivRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setText("PR# " + item.getPrNumber());
+            h.tvRsvp.setTextColor(ctx.getColor(R.color.success_green));
+        } else {
+            h.ivRsvp.setVisibility(View.GONE);
+            h.tvRsvp.setVisibility(View.GONE);
+        }
+
+        // For PR cards: swap the date-row icon to currency and venue-row icon to calendar
+        if (item.getType() == RequestItem.Type.PR) {
+            h.ivDate.setImageResource(R.drawable.ic_currency);
+            h.ivVenue.setImageResource(R.drawable.ic_calendar);
+        } else {
+            h.ivDate.setImageResource(R.drawable.ic_calendar);
+            h.ivVenue.setImageResource(R.drawable.ic_location);
+        }
     }
 
     @Override
@@ -139,7 +168,7 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        ImageView ivEventThumbnail, ivTypeIcon;
+        ImageView ivEventThumbnail, ivTypeIcon, ivDate, ivVenue, ivRsvp;
         TextView tvTypeBadge, tvStatusBadge, tvTitle, tvDate, tvVenue, tvRsvp;
         FrameLayout iconContainer;
 
@@ -154,6 +183,9 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
             tvRsvp        = itemView.findViewById(R.id.tvRsvp);
             ivTypeIcon    = itemView.findViewById(R.id.ivTypeIcon);
             iconContainer = itemView.findViewById(R.id.iconContainer);
+            ivDate        = itemView.findViewById(R.id.ivDate);
+            ivVenue       = itemView.findViewById(R.id.ivVenue);
+            ivRsvp        = itemView.findViewById(R.id.ivRsvp);
         }
     }
 }

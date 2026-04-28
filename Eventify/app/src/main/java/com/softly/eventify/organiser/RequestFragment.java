@@ -13,7 +13,7 @@ import androidx.fragment.app.Fragment;
 import com.softly.eventify.R;
 
 /**
- * Organiser fragment providing navigation to create a new event request via CreateEventActivity.
+ * Organiser fragment providing navigation to create event requests and PR requests.
  */
 public class RequestFragment extends Fragment {
 
@@ -29,10 +29,18 @@ public class RequestFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        View bellBtn = view.findViewById(R.id.btnHeaderNotification);
+        if (bellBtn != null) {
+            bellBtn.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), OrganiserNotificationsActivity.class)));
+        }
+
         view.findViewById(R.id.cardEventRequest).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CreateEventActivity.class)));
 
-        // Stall and PR cards are visually disabled in the layout (alpha=0.45, clickable=false).
-        // No click listeners attached — they will be wired up in a future release.
+        view.findViewById(R.id.cardPrRequest).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CreatePRRequestActivity.class)));
+
+        // Stall card remains visually disabled — wired up in a future release.
     }
 }

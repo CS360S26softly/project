@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Rupee/currency symbol (simplified) -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M6,3h12v2H6zM6,7h8c1.1,0 2,0.9 2,2s-0.9,2 -2,2H6v2h5l4,5h-2.5l-3.5,-4.3V18H7v-5H6v-2h1v-2H6z" />
+</vector>
