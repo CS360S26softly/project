@@ -248,17 +248,12 @@ public class ExploreFragment extends Fragment {
         });
 
         List<EventCardItem> cards = new ArrayList<>();
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, yyyy - hh:mm a");
         events = sorted;
         for (FirestoreEvent e : events) {
             Category cat = parseCategory(e.getCategory());
             String catLabel = formatCategory(e.getCategory());
-            String dateTime = "";
-            if (e.getDateEpoch() > 0) {
-                LocalDateTime ldt = Instant.ofEpochMilli(e.getDateEpoch())
-                        .atZone(ZoneId.systemDefault()).toLocalDateTime();
-                dateTime = ldt.format(fmt);
-            }
+            String dateTime = e.getFormattedDate();
+            
             boolean almostFull = e.getCapacity() > 0
                     && e.getSignupsCount() >= (int)(e.getCapacity() * 0.85);
             String statusLabel = almostFull ? "Almost Full" : null;
