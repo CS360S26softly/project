@@ -121,8 +121,6 @@
     <string name="stall_requests_title">Stall Requests</string>
     <string name="hint_stall_name">Stall Name</string>
     <string name="hint_organization_name">Organisation / Society Name (optional)</string>
-    <string name="hint_start_time">Start Time</string>
-    <string name="hint_end_time">End Time</string>
     <string name="btn_approve">Approve</string>
     <string name="btn_reject">Reject</string>
     <string name="btn_cancel_stall">Cancel Stall</string>
