@@ -20,45 +20,47 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.FirestorePRRequest;
+import com.softly.eventify.model.FirestoreStall;
 import com.softly.eventify.model.FirestoreVenueBooking;
 import com.softly.eventify.model.RequestItem;
 import com.softly.eventify.model.RequestItem.Status;
 import com.softly.eventify.organiser.adapter.RequestItemAdapter;
 import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.service.FirestoreStallRepository;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
- * Organiser dashboard fragment showing submitted events and PR requests.
+ * Organiser dashboard fragment showing submitted event, stall, PR, and venue requests.
  */
 public class DashboardFragment extends Fragment {
 
-    private RequestItemAdapter   adapter;
-    private TabLayout            tabLayout;
-    private View                 scrollChipsCurrent, scrollChipsPast;
-    private ChipGroup            chipGroupCurrent, chipGroupPast;
-    private RecyclerView         recyclerView;
-    private TextView             tvEmpty;
+    private RequestItemAdapter adapter;
+    private TabLayout          tabLayout;
+    private View               scrollChipsCurrent, scrollChipsPast;
+    private ChipGroup          chipGroupCurrent, chipGroupPast;
+    private RecyclerView       recyclerView;
+    private TextView           tvEmpty;
 
     private boolean isCurrentTab = true;
 
-    // Live data from Firestore
-    private final List<FirestoreEvent>        currentEvents   = new ArrayList<>();
-    private final List<FirestoreEvent>        pastEvents      = new ArrayList<>();
-    private final List<FirestorePRRequest>    currentPRs      = new ArrayList<>();
-    private final List<FirestorePRRequest>    pastPRs         = new ArrayList<>();
-    private final List<FirestoreVenueBooking> currentVenues   = new ArrayList<>();
-    private final List<FirestoreVenueBooking> pastVenues      = new ArrayList<>();
+    private final List<FirestoreEvent>        currentEvents = new ArrayList<>();
+    private final List<FirestoreEvent>        pastEvents    = new ArrayList<>();
+    private final List<FirestoreStall>        currentStalls = new ArrayList<>();
+    private final List<FirestoreStall>        pastStalls    = new ArrayList<>();
+    private final List<FirestorePRRequest>    currentPRs    = new ArrayList<>();
+    private final List<FirestorePRRequest>    pastPRs       = new ArrayList<>();
+    private final List<FirestoreVenueBooking> currentVenues = new ArrayList<>();
+    private final List<FirestoreVenueBooking> pastVenues    = new ArrayList<>();
 
     private ListenerRegistration eventListener;
+    private ListenerRegistration stallListener;
     private ListenerRegistration prListener;
     private ListenerRegistration venueListener;
 
-    private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
-
-    // ── Lifecycle ─────────────────────────────────────────────────────────────
+    private final FirestoreEventRepository repository      = FirestoreEventRepository.getInstance();
+    private final FirestoreStallRepository stallRepository = FirestoreStallRepository.getInstance();
 
     @Nullable
     @Override
@@ -95,6 +97,7 @@ public class DashboardFragment extends Fragment {
     public void onStart() {
         super.onStart();
         subscribeToEvents();
+        subscribeToStalls();
         subscribeToPRs();
         subscribeToVenues();
     }
@@ -102,20 +105,21 @@ public class DashboardFragment extends Fragment {
     @Override
     public void onStop() {
         super.onStop();
-        if (eventListener != null) { eventListener.remove(); eventListener = null; }
-        if (prListener    != null) { prListener.remove();    prListener    = null; }
-        if (venueListener != null) { venueListener.remove(); venueListener = null; }
+        removeListeners();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        removeListeners();
+    }
+
+    private void removeListeners() {
         if (eventListener != null) { eventListener.remove(); eventListener = null; }
+        if (stallListener != null) { stallListener.remove(); stallListener = null; }
         if (prListener    != null) { prListener.remove();    prListener    = null; }
         if (venueListener != null) { venueListener.remove(); venueListener = null; }
     }
-
-    // ── Firestore subscriptions ────────────────────────────────────────────────
 
     private void subscribeToEvents() {
         String uid = OrganiserSession.getInstance().getUid();
@@ -143,6 +147,31 @@ public class DashboardFragment extends Fragment {
                 });
     }
 
+    private void subscribeToStalls() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        stallListener = stallRepository.listenToOrganiserStalls(uid,
+                new FirestoreStallRepository.OnStallsLoadedCallback() {
+                    @Override
+                    public void onSuccess(List<FirestoreStall> stalls) {
+                        if (!isAdded()) return;
+                        currentStalls.clear();
+                        pastStalls.clear();
+                        for (FirestoreStall s : stalls) {
+                            if (s.isCurrentStall()) currentStalls.add(s);
+                            else                    pastStalls.add(s);
+                        }
+                        refreshList(null);
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        // Stall load failure is non-fatal; other request types can still render.
+                    }
+                });
+    }
+
     private void subscribeToPRs() {
         String uid = OrganiserSession.getInstance().getUid();
         if (uid == null) return;
@@ -157,14 +186,14 @@ public class DashboardFragment extends Fragment {
                         for (FirestorePRRequest pr : prs) {
                             String s = pr.getStatus() != null ? pr.getStatus() : "PENDING";
                             if ("REJECTED".equalsIgnoreCase(s)) pastPRs.add(pr);
-                            else                                 currentPRs.add(pr);
+                            else                                currentPRs.add(pr);
                         }
                         refreshList(null);
                     }
 
                     @Override
                     public void onFailure(String message) {
-                        // PRs unavailable — events still show fine
+                        // PRs unavailable; other request types can still render.
                     }
                 });
     }
@@ -181,8 +210,6 @@ public class DashboardFragment extends Fragment {
                         currentVenues.clear();
                         pastVenues.clear();
                         for (FirestoreVenueBooking b : bookings) {
-                            // All venue bookings (including rejected) appear on the Current tab
-                            // so the Rejected chip filter works. Rejected also appear on Past tab.
                             currentVenues.add(b);
                             String s = b.getStatus() != null ? b.getStatus() : "PENDING";
                             if ("REJECTED".equalsIgnoreCase(s)) pastVenues.add(b);
@@ -192,12 +219,10 @@ public class DashboardFragment extends Fragment {
 
                     @Override
                     public void onFailure(String message) {
-                        // Venues unavailable — other items still show fine
+                        // Venues unavailable; other request types can still render.
                     }
                 });
     }
-
-    // ── RecyclerView ──────────────────────────────────────────────────────────
 
     private void setupRecyclerView() {
         adapter = new RequestItemAdapter();
@@ -205,9 +230,14 @@ public class DashboardFragment extends Fragment {
         recyclerView.setAdapter(adapter);
         adapter.setOnItemClickListener(item -> {
             if (item.getId() == null) return;
+
             if (item.getType() == RequestItem.Type.EVENT) {
                 Intent intent = new Intent(requireContext(), ViewEventActivity.class);
                 intent.putExtra(ViewEventActivity.EXTRA_EVENT_ID, item.getId());
+                startActivity(intent);
+            } else if (item.getType() == RequestItem.Type.STALL) {
+                Intent intent = new Intent(requireContext(), ViewStallActivity.class);
+                intent.putExtra(ViewStallActivity.EXTRA_STALL_ID, item.getId());
                 startActivity(intent);
             } else if (item.getType() == RequestItem.Type.PR) {
                 if (item.getStatus() == Status.PENDING) {
@@ -233,8 +263,6 @@ public class DashboardFragment extends Fragment {
         });
     }
 
-    // ── Tabs ──────────────────────────────────────────────────────────────────
-
     private void setupTabs() {
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -251,8 +279,6 @@ public class DashboardFragment extends Fragment {
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
     }
-
-    // ── Chips ─────────────────────────────────────────────────────────────────
 
     private void setupChips() {
         chipGroupCurrent.setOnCheckedStateChangeListener((group, checkedIds) -> {
@@ -276,33 +302,23 @@ public class DashboardFragment extends Fragment {
         });
     }
 
-    // ── Refresh ───────────────────────────────────────────────────────────────
-
     private void refreshList(@Nullable Status statusFilter) {
         List<RequestItem> items = new ArrayList<>();
 
-        // Events
-        List<FirestoreEvent> eventSource = isCurrentTab ? currentEvents : pastEvents;
-        for (FirestoreEvent e : eventSource) {
-            if (statusFilter == null || statusFilter.name().equals(e.getStatus())) {
-                items.add(e.toRequestItem());
-            }
+        for (FirestoreEvent e : isCurrentTab ? currentEvents : pastEvents) {
+            if (matchesStatus(e.getStatus(), statusFilter)) items.add(e.toRequestItem());
         }
 
-        // PRs
-        List<FirestorePRRequest> prSource = isCurrentTab ? currentPRs : pastPRs;
-        for (FirestorePRRequest pr : prSource) {
-            if (statusFilter == null || statusFilter.name().equals(pr.getStatus())) {
-                items.add(pr.toRequestItem());
-            }
+        for (FirestoreStall s : isCurrentTab ? currentStalls : pastStalls) {
+            if (matchesStatus(s.getStatus(), statusFilter)) items.add(s.toRequestItem());
         }
 
-        // Venue bookings
-        List<FirestoreVenueBooking> venueSource = isCurrentTab ? currentVenues : pastVenues;
-        for (FirestoreVenueBooking b : venueSource) {
-            if (statusFilter == null || statusFilter.name().equals(b.getStatus())) {
-                items.add(b.toRequestItem());
-            }
+        for (FirestorePRRequest pr : isCurrentTab ? currentPRs : pastPRs) {
+            if (matchesStatus(pr.getStatus(), statusFilter)) items.add(pr.toRequestItem());
+        }
+
+        for (FirestoreVenueBooking b : isCurrentTab ? currentVenues : pastVenues) {
+            if (matchesStatus(b.getStatus(), statusFilter)) items.add(b.toRequestItem());
         }
 
         adapter.updateData(items);
@@ -311,6 +327,10 @@ public class DashboardFragment extends Fragment {
         tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
         tvEmpty.setText(isCurrentTab ? R.string.empty_current : R.string.empty_past);
+    }
+
+    private boolean matchesStatus(@Nullable String status, @Nullable Status statusFilter) {
+        return statusFilter == null || statusFilter.name().equalsIgnoreCase(status);
     }
 
     private void showError() {

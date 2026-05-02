@@ -76,7 +76,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Stall Request card (disabled — coming soon) -->
+    <!-- Stall Request card -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardStallRequest"
         android:layout_width="match_parent"
@@ -84,13 +84,13 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="12dp"
-        android:clickable="false"
-        android:focusable="false"
-        android:alpha="0.45"
+        android:clickable="true"
+        android:focusable="true"
         app:cardBackgroundColor="@color/primary_color"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        app:strokeWidth="0dp"
+        app:rippleColor="@color/secondary_color">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -112,29 +112,15 @@
                     app:tint="@color/secondary_color" />
             </FrameLayout>
 
-            <LinearLayout
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="16dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/request_stall"
-                    android:textColor="@color/primary_text_color"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Coming Soon"
-                    android:textColor="@color/tertiary_text_color"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                android:text="@string/request_stall"
+                android:textColor="@color/primary_text_color"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <ImageView
                 android:layout_width="20dp"

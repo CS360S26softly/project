@@ -36,7 +36,7 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Tabs: Pending / All -->
+    <!-- Tabs: Current / Past -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
@@ -52,12 +52,12 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Pending (0)" />
+            android:text="@string/tab_current_requests" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="All (0)" />
+            android:text="@string/tab_past_requests" />
     </com.google.android.material.tabs.TabLayout>
 
     <!-- Empty state -->

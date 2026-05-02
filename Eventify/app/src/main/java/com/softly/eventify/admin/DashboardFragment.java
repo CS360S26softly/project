@@ -30,6 +30,9 @@ public class DashboardFragment extends Fragment {
         view.findViewById(R.id.cardEvents).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AdminEventRequestsActivity.class)));
 
+        view.findViewById(R.id.cardStalls).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AdminStallRequestsActivity.class)));
+
         view.findViewById(R.id.cardPRRequests).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AdminPRRequestsActivity.class)));
 
