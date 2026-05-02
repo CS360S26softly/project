@@ -5,22 +5,18 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.adapter.EventCardAdapter;
 import com.softly.eventify.student.model.EventCardItem;
-import com.softly.eventify.student.util.NotificationPrefs;
 import com.softly.eventify.model.enums.Category;
 
 import java.time.Instant;
@@ -37,7 +33,6 @@ import java.util.Set;
 public class LikedFragment extends Fragment {
 
     private EventCardAdapter adapter;
-    private ListenerRegistration notifListener;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -50,33 +45,8 @@ public class LikedFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Filled heart to show "liked" state
-        android.widget.ImageButton btnBookmark = view.findViewById(R.id.btnBookmark);
-        btnBookmark.setImageResource(R.drawable.ic_favorite);
-        btnBookmark.setColorFilter(
-                ContextCompat.getColor(requireContext(), R.color.secondary_color));
-        btnBookmark.setOnClickListener(v ->
+        view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 requireActivity().getSupportFragmentManager().popBackStack());
-
-        view.findViewById(R.id.btnNotification).setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), NotificationsActivity.class)));
-
-        // Live unread notification badge
-        TextView tvNotifBadge = view.findViewById(R.id.tvNotifBadge);
-        notifListener = FirestoreEventRepository.getInstance()
-                .listenToNotifications(new FirestoreEventRepository.OnNotificationsLoadedCallback() {
-                    @Override public void onSuccess(
-                            List<com.softly.eventify.model.FirestoreNotification> notifications) {
-                        if (getContext() == null) return;
-                        int unread = NotificationPrefs.countUnread(requireContext(), notifications);
-                        if (tvNotifBadge != null) {
-                            tvNotifBadge.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
-                            if (unread > 0)
-                                tvNotifBadge.setText(unread > 99 ? "99+" : String.valueOf(unread));
-                        }
-                    }
-                    @Override public void onFailure(String message) {}
-                });
 
         RecyclerView rv = view.findViewById(R.id.rvLiked);
         adapter = new EventCardAdapter(requireContext());
@@ -95,11 +65,6 @@ public class LikedFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         loadLikedEvents();
-    }
-
-    @Override public void onDestroyView() {
-        super.onDestroyView();
-        if (notifListener != null) { notifListener.remove(); notifListener = null; }
     }
 
     // ── Data loading ──────────────────────────────────────────────────────────

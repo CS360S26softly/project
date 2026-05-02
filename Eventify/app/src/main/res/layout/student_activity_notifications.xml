@@ -10,9 +10,9 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
+        android:layout_marginTop="32dp"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
-        android:paddingTop="8dp"
         android:background="@color/base_color">
 
         <ImageButton
@@ -32,7 +32,7 @@
             android:layout_centerInParent="true"
             android:text="Notifications"
             android:textColor="@color/primary_text_color"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
     </RelativeLayout>
 
