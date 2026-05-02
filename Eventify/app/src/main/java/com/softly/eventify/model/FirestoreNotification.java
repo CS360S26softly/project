@@ -18,6 +18,7 @@ public class FirestoreNotification {
     private String message;      // Notification body text
     private String organiserName;
     private String type;         // "ANNOUNCEMENT" | "REMINDER" | "UPDATE"
+    private String sourceType;   // optional domain marker, e.g. "EVENT" | "STALL"
     private long   sentAt;       // epoch ms
 
     /** Required no-arg constructor for Firestore SDK. */
@@ -31,6 +32,7 @@ public class FirestoreNotification {
     public String getMessage()       { return message; }
     public String getOrganiserName() { return organiserName; }
     public String getType()          { return type; }
+    public String getSourceType()    { return sourceType; }
     public long   getSentAt()        { return sentAt; }
 
     // ── Setters ──────────────────────────────────────────────────────────────
@@ -41,6 +43,7 @@ public class FirestoreNotification {
     public void setMessage(String message)           { this.message = message; }
     public void setOrganiserName(String name)        { this.organiserName = name; }
     public void setType(String type)                 { this.type = type; }
+    public void setSourceType(String sourceType)     { this.sourceType = sourceType; }
     public void setSentAt(long sentAt)               { this.sentAt = sentAt; }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

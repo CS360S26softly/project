@@ -19,6 +19,7 @@ import java.util.List;
  * RecyclerView adapter for stall cards on the Happening Today screen; opens StallDetailDialog on tap.
  */
 public class StallAdapter extends RecyclerView.Adapter<StallAdapter.ViewHolder> {
+    private static final int DESCRIPTION_PREVIEW_LIMIT = 90;
 
     public interface OnStallClickListener {
         void onStallClicked(StallItem stall);
@@ -50,8 +51,7 @@ public class StallAdapter extends RecyclerView.Adapter<StallAdapter.ViewHolder> 
     public void onBindViewHolder(@NonNull ViewHolder vh, int position) {
         StallItem item = items.get(position);
         vh.tvName.setText(item.stallName);
-        vh.tvOrg.setText(item.organizationName);
-        vh.tvDesc.setText(item.description);
+        vh.tvDesc.setText(preview(item.description));
         vh.tvLocation.setText(item.location);
         vh.tvHours.setText(item.hours);
 
@@ -62,12 +62,18 @@ public class StallAdapter extends RecyclerView.Adapter<StallAdapter.ViewHolder> 
 
     @Override public int getItemCount() { return items.size(); }
 
+    private String preview(String text) {
+        if (text == null) return "";
+        String compact = text.trim().replaceAll("\\s+", " ");
+        if (compact.length() <= DESCRIPTION_PREVIEW_LIMIT) return compact;
+        return compact.substring(0, DESCRIPTION_PREVIEW_LIMIT).trim() + "...";
+    }
+
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvName, tvOrg, tvDesc, tvLocation, tvHours;
+        TextView tvName, tvDesc, tvLocation, tvHours;
         ViewHolder(@NonNull View v) {
             super(v);
             tvName     = v.findViewById(R.id.tvStallName);
-            tvOrg      = v.findViewById(R.id.tvOrgBadge);
             tvDesc     = v.findViewById(R.id.tvDescription);
             tvLocation = v.findViewById(R.id.tvLocation);
             tvHours    = v.findViewById(R.id.tvHours);

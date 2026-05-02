@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/primary_color"
+    android:background="@drawable/bg_dialog_rounded"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
     android:paddingTop="20dp"
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="12dp">
+        android:layout_marginBottom="6dp">
 
         <TextView
             android:id="@+id/tvStallName"
@@ -37,20 +37,6 @@
             android:contentDescription="Close"
             app:tint="@color/tertiary_text_color" />
     </LinearLayout>
-
-    <!-- Organization badge -->
-    <TextView
-        android:id="@+id/tvOrgName"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:textColor="@color/dark_text"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="14dp" />
 
     <!-- Description -->
     <TextView

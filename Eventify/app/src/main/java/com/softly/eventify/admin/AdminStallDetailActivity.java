@@ -105,8 +105,7 @@ public class AdminStallDetailActivity extends AppCompatActivity {
         String status = stall.getStatus() != null ? stall.getStatus() : "PENDING";
 
         tvTypeBadge.setText("Stall Request");
-        tvOrgBadge.setText(stall.getOrganizationName() != null && !stall.getOrganizationName().isEmpty()
-                ? stall.getOrganizationName() : "Organisation");
+        tvOrgBadge.setVisibility(View.GONE);
         tvTitle.setText(stall.getStallName() != null ? stall.getStallName() : "");
         tvDate.setText(stall.getFormattedDate());
         tvTime.setText(stall.getFormattedHours());
@@ -195,7 +194,8 @@ public class AdminStallDetailActivity extends AppCompatActivity {
         studentNotif.put("eventTitle", stallName);
         studentNotif.put("message", "\"" + stallName + "\" stall is now live!");
         studentNotif.put("organiserName", stall.getOrganiserName() != null ? stall.getOrganiserName() : "");
-        studentNotif.put("type", "STALL");
+        studentNotif.put("type", "ANNOUNCEMENT");
+        studentNotif.put("sourceType", "STALL");
         studentNotif.put("sentAt", System.currentTimeMillis());
         FirestoreEventRepository.getInstance().sendNotification(studentNotif,
                 new FirestoreEventRepository.OnWriteCallback() {

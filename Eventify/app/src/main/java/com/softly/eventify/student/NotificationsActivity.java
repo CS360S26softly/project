@@ -76,7 +76,7 @@ public class NotificationsActivity extends AppCompatActivity {
     private List<NotificationItem> toDisplayItems(List<FirestoreNotification> notifications) {
         List<NotificationItem> items = new ArrayList<>();
         for (FirestoreNotification n : notifications) {
-            int iconType = iconTypeFor(n.getType());
+            int iconType = iconTypeFor(n.getType(), n.getSourceType());
             String title    = n.getEventTitle() != null ? n.getEventTitle() : "Notification";
             String subtitle = n.getMessage()    != null ? n.getMessage()    : "";
             String date     = n.getFormattedDate();
@@ -95,7 +95,8 @@ public class NotificationsActivity extends AppCompatActivity {
         return items;
     }
 
-    private int iconTypeFor(String type) {
+    private int iconTypeFor(String type, String sourceType) {
+        if ("STALL".equals(sourceType))   return NotificationItem.ICON_LOCATION;
         if ("REMINDER".equals(type))      return NotificationItem.ICON_CALENDAR;
         if ("ANNOUNCEMENT".equals(type))  return NotificationItem.ICON_EVENT;
         return NotificationItem.ICON_LOCATION;

@@ -202,7 +202,8 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
         studentNotif.put("eventTitle",    stallName);
         studentNotif.put("message",       "\"" + stallName + "\" stall is now live!");
         studentNotif.put("organiserName", stall.getOrganiserName() != null ? stall.getOrganiserName() : "");
-        studentNotif.put("type",          "STALL");
+        studentNotif.put("type",          "ANNOUNCEMENT");
+        studentNotif.put("sourceType",    "STALL");
         studentNotif.put("sentAt",        System.currentTimeMillis());
         FirestoreEventRepository.getInstance().sendNotification(studentNotif, new FirestoreEventRepository.OnWriteCallback() {
             @Override public void onSuccess(String documentId) {}

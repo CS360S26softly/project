@@ -132,14 +132,12 @@ public class StudentEventRepository {
         return Arrays.asList(
                 new StallItem(
                         "Food Fest 2026",
-                        "LUMS Culinary Society",
                         "Selling assorted baked goods and drinks. Require 2 tables and 4 chairs.",
                         "REDC Courtyard",
                         "11:00 - 16:00"
                 ),
                 new StallItem(
                         "SPADES Merch Stand",
-                        "SPADES",
                         "Selling society merch including t-shirts, mugs, and stickers. Require 1 table.",
                         "Academic Block Entrance",
                         "10:00 - 17:00"

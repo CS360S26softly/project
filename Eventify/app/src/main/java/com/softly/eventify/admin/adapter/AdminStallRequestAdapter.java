@@ -69,8 +69,7 @@ public class AdminStallRequestAdapter extends RecyclerView.Adapter<AdminStallReq
 
         holder.tvStallName.setText(stall.getStallName() != null ? stall.getStallName() : "Untitled Stall");
 
-        String orgName = stall.getOrganizationName();
-        holder.tvOrgBadge.setText(orgName != null && !orgName.isEmpty() ? orgName : "—");
+        holder.tvOrgBadge.setVisibility(View.GONE);
 
         // Date
         holder.tvDate.setText(stall.getFormattedDate());

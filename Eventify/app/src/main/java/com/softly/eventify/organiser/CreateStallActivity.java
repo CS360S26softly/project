@@ -29,9 +29,9 @@ public class CreateStallActivity extends AppCompatActivity {
 
     // ── Views ─────────────────────────────────────────────────────────────────
 
-    private TextInputLayout   tilStallName, tilOrganizationName, tilDescription,
+    private TextInputLayout   tilStallName, tilDescription,
                                tilDate, tilStartTime, tilEndTime, tilVenue, tilPocEmail;
-    private TextInputEditText etStallName, etOrganizationName, etDescription,
+    private TextInputEditText etStallName, etDescription,
                                etDate, etStartTime, etEndTime, etVenue, etPocEmail;
     private MaterialButton    btnSubmit;
 
@@ -62,7 +62,6 @@ public class CreateStallActivity extends AppCompatActivity {
 
     private void bindViews() {
         tilStallName        = findViewById(R.id.tilStallName);
-        tilOrganizationName = findViewById(R.id.tilOrganizationName);
         tilDescription      = findViewById(R.id.tilDescription);
         tilDate             = findViewById(R.id.tilDate);
         tilStartTime        = findViewById(R.id.tilStartTime);
@@ -71,7 +70,6 @@ public class CreateStallActivity extends AppCompatActivity {
         tilPocEmail         = findViewById(R.id.tilPocEmail);
 
         etStallName         = findViewById(R.id.etStallName);
-        etOrganizationName  = findViewById(R.id.etOrganizationName);
         etDescription       = findViewById(R.id.etDescription);
         etDate              = findViewById(R.id.etDate);
         etStartTime         = findViewById(R.id.etStartTime);
@@ -202,7 +200,6 @@ public class CreateStallActivity extends AppCompatActivity {
 
         Map<String, Object> data = new HashMap<>();
         data.put("stallName",            getText(etStallName));
-        data.put("organizationName",     getText(etOrganizationName));
         data.put("description",          getText(etDescription));
         data.put("dateEpoch",            dateEpoch);
         data.put("startTime",            startTime24);
@@ -238,7 +235,7 @@ public class CreateStallActivity extends AppCompatActivity {
         boolean valid = true;
 
         if (TextUtils.isEmpty(getText(etStallName))) {
-            tilStallName.setError("Stall name is required");
+            tilStallName.setError("Title is required");
             valid = false;
         } else { tilStallName.setError(null); }
 
