@@ -395,12 +395,30 @@ public class EventDetailActivity extends AppCompatActivity {
     }
 
     private void showQrDialog() {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("Your QR Code")
-                .setMessage("Show this at the event entrance.\n\n" +
-                        "[QR code will appear here once integrated with backend]")
-                .setPositiveButton("Close", null)
-                .show();
+        if (firestoreEventId == null || !SessionManager.isInitialized()) return;
+        String studentId = SessionManager.getUid();
+        if (studentId == null) return;
+
+        String qrContent = firestoreEventId + "|" + studentId;
+
+        try {
+            com.journeyapps.barcodescanner.BarcodeEncoder barcodeEncoder = new com.journeyapps.barcodescanner.BarcodeEncoder();
+            android.graphics.Bitmap bitmap = barcodeEncoder.encodeBitmap(qrContent, com.google.zxing.BarcodeFormat.QR_CODE, 600, 600);
+
+            android.widget.ImageView imageView = new android.widget.ImageView(this);
+            imageView.setImageBitmap(bitmap);
+            int padding = (int) (20 * getResources().getDisplayMetrics().density);
+            imageView.setPadding(padding, padding, padding, padding);
+
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Your QR Code")
+                    .setMessage("Show this at the event entrance.")
+                    .setView(imageView)
+                    .setPositiveButton("Close", null)
+                    .show();
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Failed to generate QR Code", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void setBadgeBg(TextView tv, int color) {
