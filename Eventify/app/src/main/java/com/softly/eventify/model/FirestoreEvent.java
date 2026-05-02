@@ -31,6 +31,7 @@ public class FirestoreEvent {
     private String  pointOfContactEmail;
     private double  rating;
     private int     signupsCount;
+    private int     attendeeCount;
     private String  organiserUid;
     private String  organiserEmail;
     private String  organiserName;
@@ -57,6 +58,7 @@ public class FirestoreEvent {
     public String getPointOfContactEmail()  { return pointOfContactEmail; }
     public double getRating()               { return rating; }
     public int    getSignupsCount()         { return signupsCount; }
+    public int    getAttendeeCount()        { return attendeeCount; }
     public String getOrganiserUid()         { return organiserUid; }
     public String getOrganiserEmail()       { return organiserEmail; }
     public String getOrganiserName()        { return organiserName; }
@@ -80,6 +82,7 @@ public class FirestoreEvent {
     public void setPointOfContactEmail(String pointOfContactEmail) { this.pointOfContactEmail = pointOfContactEmail; }
     public void setRating(double rating)                           { this.rating = rating; }
     public void setSignupsCount(int signupsCount)                  { this.signupsCount = signupsCount; }
+    public void setAttendeeCount(int attendeeCount)                { this.attendeeCount = attendeeCount; }
     public void setOrganiserUid(String organiserUid)               { this.organiserUid = organiserUid; }
     public void setOrganiserEmail(String organiserEmail)           { this.organiserEmail = organiserEmail; }
     public void setOrganiserName(String organiserName)             { this.organiserName = organiserName; }

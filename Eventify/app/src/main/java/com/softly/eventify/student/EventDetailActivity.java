@@ -395,12 +395,79 @@ public class EventDetailActivity extends AppCompatActivity {
     }
 
     private void showQrDialog() {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("Your QR Code")
-                .setMessage("Show this at the event entrance.\n\n" +
-                        "[QR code will appear here once integrated with backend]")
-                .setPositiveButton("Close", null)
-                .show();
+        if (firestoreEventId == null || !SessionManager.isInitialized()) return;
+        String studentId = SessionManager.getUid();
+        if (studentId == null) return;
+
+        String qrContent = firestoreEventId + "|" + studentId;
+
+        try {
+            com.google.zxing.qrcode.QRCodeWriter writer = new com.google.zxing.qrcode.QRCodeWriter();
+            com.google.zxing.common.BitMatrix bitMatrix = writer.encode(qrContent, com.google.zxing.BarcodeFormat.QR_CODE, 600, 600);
+            int width = bitMatrix.getWidth();
+            int height = bitMatrix.getHeight();
+            android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888);
+            
+            int qrColor = getColor(R.color.base_color);
+            int bgColor = android.graphics.Color.WHITE;
+            
+            for (int x = 0; x < width; x++) {
+                for (int y = 0; y < height; y++) {
+                    bitmap.setPixel(x, y, bitMatrix.get(x, y) ? qrColor : bgColor);
+                }
+            }
+
+            android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
+            layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+            layout.setGravity(android.view.Gravity.CENTER);
+            int padding = (int) (24 * getResources().getDisplayMetrics().density);
+            layout.setPadding(padding, padding, padding, padding);
+
+            android.widget.TextView tvTitle = new android.widget.TextView(this);
+            tvTitle.setText("Your Event Ticket");
+            tvTitle.setTextSize(22);
+            tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvTitle.setTextColor(getColor(R.color.primary_text_color));
+            tvTitle.setGravity(android.view.Gravity.CENTER);
+            layout.addView(tvTitle);
+
+            android.widget.TextView tvSubtitle = new android.widget.TextView(this);
+            tvSubtitle.setText("Show this QR code at the entrance");
+            tvSubtitle.setTextSize(14);
+            tvSubtitle.setTextColor(getColor(R.color.secondary_text_color));
+            tvSubtitle.setGravity(android.view.Gravity.CENTER);
+            tvSubtitle.setPadding(0, (int) (8 * getResources().getDisplayMetrics().density), 0, (int) (24 * getResources().getDisplayMetrics().density));
+            layout.addView(tvSubtitle);
+
+            android.widget.ImageView imageView = new android.widget.ImageView(this);
+            imageView.setImageBitmap(bitmap);
+            
+            android.graphics.drawable.GradientDrawable roundedWhite = new android.graphics.drawable.GradientDrawable();
+            roundedWhite.setColor(android.graphics.Color.WHITE);
+            roundedWhite.setCornerRadius(16 * getResources().getDisplayMetrics().density);
+            imageView.setBackground(roundedWhite);
+            
+            int qrPadding = (int) (12 * getResources().getDisplayMetrics().density);
+            imageView.setPadding(qrPadding, qrPadding, qrPadding, qrPadding);
+            
+            layout.addView(imageView);
+
+            android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
+            dialogBg.setColor(getColor(R.color.primary_color));
+            dialogBg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+
+            androidx.appcompat.app.AlertDialog dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setView(layout)
+                    .setPositiveButton("Close", null)
+                    .create();
+            
+            dialog.getWindow().setBackgroundDrawable(dialogBg);
+            dialog.show();
+            
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setTextColor(getColor(R.color.secondary_color));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Failed to generate QR Code", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void setBadgeBg(TextView tv, int color) {

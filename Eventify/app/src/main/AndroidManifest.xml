@@ -103,10 +103,6 @@
             android:exported="false" />
 
         <activity
-            android:name=".organiser.OrganiserNotificationsActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".organiser.OrganiserPRDetailActivity"
             android:exported="false" />
 

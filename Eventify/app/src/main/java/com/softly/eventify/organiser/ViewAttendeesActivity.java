@@ -18,6 +18,11 @@ import com.softly.eventify.R;
 import com.softly.eventify.organiser.adapter.AttendeeAdapter;
 import com.softly.eventify.service.FirestoreEventRepository;
 
+import androidx.activity.result.ActivityResultLauncher;
+import com.journeyapps.barcodescanner.ScanContract;
+import com.journeyapps.barcodescanner.ScanOptions;
+import com.journeyapps.barcodescanner.ScanIntentResult;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,12 +43,25 @@ public class ViewAttendeesActivity extends AppCompatActivity {
 
     private AttendeeAdapter adapter;
 
+    private String currentEventId;
+
+    private final ActivityResultLauncher<ScanOptions> barcodeLauncher = registerForActivityResult(
+            new ScanContract(),
+            result -> {
+                if(result.getContents() == null) {
+                    Toast.makeText(this, "Scan cancelled", Toast.LENGTH_SHORT).show();
+                } else {
+                    handleScanResult(result.getContents());
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.organiser_activity_view_attendees);
 
         String eventId  = getIntent().getStringExtra(EXTRA_EVENT_ID);
+        currentEventId = eventId;
         String title    = getIntent().getStringExtra(EXTRA_TITLE);
         String date     = getIntent().getStringExtra(EXTRA_DATE);
         String venue    = getIntent().getStringExtra(EXTRA_VENUE);
@@ -104,8 +122,51 @@ public class ViewAttendeesActivity extends AppCompatActivity {
 
         if (isCompleted) btnMarkAttendance.setVisibility(android.view.View.GONE);
 
-        btnMarkAttendance.setOnClickListener(v ->
-                Toast.makeText(this, "Attendance marked", Toast.LENGTH_SHORT).show());
+        btnMarkAttendance.setOnClickListener(v -> launchScanner());
+    }
+
+    private void launchScanner() {
+        ScanOptions options = new ScanOptions();
+        options.setPrompt("Scan attendee QR code");
+        options.setBeepEnabled(false);
+        options.setOrientationLocked(true);
+        options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
+        barcodeLauncher.launch(options);
+    }
+
+    private void handleScanResult(String payload) {
+        if (payload == null || !payload.contains("|")) {
+            Toast.makeText(this, "Invalid QR Code format", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String[] parts = payload.split("\\|");
+        if (parts.length != 2) {
+            Toast.makeText(this, "Invalid QR Code format", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String scannedEventId = parts[0];
+        String studentId = parts[1];
+
+        if (currentEventId == null || !currentEventId.equals(scannedEventId)) {
+            Toast.makeText(this, "This ticket is for a different event", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        FirestoreEventRepository.getInstance().markAttendance(currentEventId, studentId, new FirestoreEventRepository.OnOperationCallback() {
+            @Override
+            public void onSuccess() {
+                Toast.makeText(ViewAttendeesActivity.this, "Attendance marked successfully!", Toast.LENGTH_SHORT).show();
+                // Reload list to update checkbox state
+                loadAttendeesFromFirestore(currentEventId);
+            }
+
+            @Override
+            public void onFailure(String message) {
+                Toast.makeText(ViewAttendeesActivity.this, "Failed to mark attendance: " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void loadAttendeesFromFirestore(String eventId) {
@@ -119,7 +180,7 @@ public class ViewAttendeesActivity extends AppCompatActivity {
                             String rollNo = a.email.contains("@")
                                     ? a.email.split("@")[0]
                                     : a.email;
-                            items.add(new AttendeeAdapter.AttendeeItem(a.name, rollNo, false));
+                            items.add(new AttendeeAdapter.AttendeeItem(a.name, rollNo, a.attended));
                         }
                         adapter.updateData(items);
                     }

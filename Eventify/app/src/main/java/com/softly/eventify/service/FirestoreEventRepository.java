@@ -88,11 +88,16 @@ public class FirestoreEventRepository {
     }
 
     public static class AttendeeInfo {
+        public final String uid;
         public final String name;
         public final String email;
-        public AttendeeInfo(String name, String email) {
+        public final boolean attended;
+
+        public AttendeeInfo(String uid, String name, String email, boolean attended) {
+            this.uid = uid;
             this.name  = name;
             this.email = email;
+            this.attended = attended;
         }
     }
 
@@ -830,6 +835,21 @@ public class FirestoreEventRepository {
     }
 
     /**
+     * Atomically marks a student as having attended an event:
+     * adds eventId to users/{uid}.attendedEventIds and increments events/{eventId}.attendeeCount.
+     */
+    public void markAttendance(String eventId, String studentId, OnOperationCallback callback) {
+        WriteBatch batch = db.batch();
+        batch.update(db.collection("users").document(studentId),
+                "attendedEventIds", FieldValue.arrayUnion(eventId));
+        batch.update(db.collection(COL_EVENTS).document(eventId),
+                "attendeeCount", FieldValue.increment(1));
+        batch.commit()
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /**
      * Queries the users collection for students who have RSVPed to a given event.
      * Returns name + email pairs for display in the attendee list.
      */
@@ -849,7 +869,10 @@ public class FirestoreEventRepository {
                         if (email == null) email = doc.getString("Email");
                         if (email == null) email = "";
 
-                        list.add(new AttendeeInfo(name, email));
+                        List<String> attendedEventIds = (List<String>) doc.get("attendedEventIds");
+                        boolean attended = attendedEventIds != null && attendedEventIds.contains(eventId);
+
+                        list.add(new AttendeeInfo(doc.getId(), name, email, attended));
                     }
                     callback.onSuccess(list);
                 })

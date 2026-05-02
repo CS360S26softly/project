@@ -56,6 +56,9 @@ dependencies {
 
     // Image loading
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // QR Code Scanning & Generation
+    implementation(libs.zxing.android.embedded)
 }
 tasks.withType<Test> {
     systemProperty("net.bytebuddy.experimental", "true")

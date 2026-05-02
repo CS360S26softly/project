@@ -167,18 +167,18 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Mark Attendance button (hidden for completed events) -->
+        <!-- Scan QR button (hidden for completed events) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMarkAttendance"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:layout_marginBottom="16dp"
-            android:text="Mark Attendance"
+            android:text="Scan QR"
             android:textAllCaps="false"
             android:textColor="@color/secondary_text_color"
             app:strokeColor="@color/tertiary_text_color"
-            app:icon="@drawable/ic_check_circle"
+            app:icon="@drawable/ic_camera"
             app:iconTint="@color/secondary_text_color"
             app:iconSize="18dp"
             app:cornerRadius="22dp" />
