@@ -126,9 +126,13 @@ public class DailyFragment extends Fragment {
 
         for (FirestoreEvent event : allApprovedEvents) {
             if (event.getDateEpoch() <= 0) continue;
-            LocalDate eventDate = Instant.ofEpochMilli(event.getDateEpoch())
+            LocalDate startDate = Instant.ofEpochMilli(event.getDateEpoch())
                     .atZone(zone).toLocalDate();
-            if (eventDate.equals(selectedDate)) {
+            LocalDate endDate = event.getEndDateEpoch() > 0
+                    ? Instant.ofEpochMilli(event.getEndDateEpoch()).atZone(zone).toLocalDate()
+                    : startDate;
+
+            if (!selectedDate.isBefore(startDate) && !selectedDate.isAfter(endDate)) {
                 filtered.add(event);
             }
         }

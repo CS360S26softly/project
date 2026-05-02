@@ -75,11 +75,7 @@ public class AdminEventRequestAdapter extends RecyclerView.Adapter<AdminEventReq
 
         // Date formatted as "Dec 26, 2025 • 10:00 AM"
         if (event.getDateEpoch() > 0) {
-            java.time.LocalDateTime ldt = java.time.Instant.ofEpochMilli(event.getDateEpoch())
-                    .atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
-            String dateStr = ldt.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy"))
-                    + " \u2022 "
-                    + ldt.format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
+            String dateStr = event.getFormattedDate().replace("  ", " \u2022 ");
             holder.tvDate.setText(dateStr);
         } else {
             holder.tvDate.setText("");

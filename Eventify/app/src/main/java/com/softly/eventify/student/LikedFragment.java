@@ -133,14 +133,8 @@ public class LikedFragment extends Fragment {
 
     private List<EventCardItem> toCardItems(List<FirestoreEvent> events) {
         List<EventCardItem> cards = new ArrayList<>();
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, yyyy - hh:mm a");
         for (FirestoreEvent e : events) {
-            String dateTime = "";
-            if (e.getDateEpoch() > 0) {
-                LocalDateTime ldt = Instant.ofEpochMilli(e.getDateEpoch())
-                        .atZone(ZoneId.systemDefault()).toLocalDateTime();
-                dateTime = ldt.format(fmt);
-            }
+            String dateTime = e.getFormattedDate();
 
             Category cat = Category.ACADEMIC;
             try { if (e.getCategory() != null) cat = Category.valueOf(e.getCategory()); }

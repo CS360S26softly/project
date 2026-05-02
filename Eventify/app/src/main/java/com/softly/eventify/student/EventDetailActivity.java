@@ -100,17 +100,22 @@ public class EventDetailActivity extends AppCompatActivity {
     }
 
     private EventDetailItem toDetailItem(FirestoreEvent fe) {
-        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("MMMM d, yyyy");
         DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("hh:mm a");
-        DateTimeFormatter fullFmt = DateTimeFormatter.ofPattern("MMM d, yyyy - hh:mm a");
 
-        String date = "", time = "", dateTime = "";
+        String date = fe.getFormattedDateShort();
+        String dateTime = fe.getFormattedDate();
+        String time = "";
+
         if (fe.getDateEpoch() > 0) {
             LocalDateTime ldt = Instant.ofEpochMilli(fe.getDateEpoch())
                     .atZone(ZoneId.systemDefault()).toLocalDateTime();
-            date     = ldt.format(dateFmt);
-            time     = ldt.format(timeFmt);
-            dateTime = ldt.format(fullFmt);
+            time = ldt.format(timeFmt);
+            
+            if (fe.getEndDateEpoch() > fe.getDateEpoch()) {
+                LocalDateTime endDt = Instant.ofEpochMilli(fe.getEndDateEpoch())
+                        .atZone(ZoneId.systemDefault()).toLocalDateTime();
+                time += " - " + endDt.format(timeFmt);
+            }
         }
 
         boolean isCompleted = "COMPLETED".equals(fe.getStatus());

@@ -257,10 +257,16 @@ public class CalendarFragment extends Fragment {
                                     EventDetailItem item = toDetailItem(e);
                                     rsvpFlatList.add(item);
                                     if (e.getDateEpoch() <= 0) continue;
-                                    LocalDate date = Instant.ofEpochMilli(e.getDateEpoch())
+                                    LocalDate startDate = Instant.ofEpochMilli(e.getDateEpoch())
                                             .atZone(ZoneId.systemDefault()).toLocalDate();
-                                    eventsByDate.computeIfAbsent(date, k -> new ArrayList<>())
-                                            .add(item);
+                                    LocalDate endDate = e.getEndDateEpoch() > 0 
+                                            ? Instant.ofEpochMilli(e.getEndDateEpoch()).atZone(ZoneId.systemDefault()).toLocalDate()
+                                            : startDate;
+                                    
+                                    for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+                                        eventsByDate.computeIfAbsent(date, k -> new ArrayList<>())
+                                                .add(item);
+                                    }
                                 }
                                 rebuildGrid();
                             }
@@ -324,17 +330,16 @@ public class CalendarFragment extends Fragment {
     // ── Conversion ────────────────────────────────────────────────────────────
 
     private EventDetailItem toDetailItem(FirestoreEvent fe) {
-        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("MMMM d, yyyy");
         DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("hh:mm a");
-        DateTimeFormatter fullFmt = DateTimeFormatter.ofPattern("MMM d, yyyy - hh:mm a");
 
-        String date = "", time = "", dateTime = "";
+        String date = fe.getFormattedDateShort();
+        String dateTime = fe.getFormattedDate();
+        String time = "";
+
         if (fe.getDateEpoch() > 0) {
             LocalDateTime ldt = Instant.ofEpochMilli(fe.getDateEpoch())
                     .atZone(ZoneId.systemDefault()).toLocalDateTime();
-            date     = ldt.format(dateFmt);
-            time     = ldt.format(timeFmt);
-            dateTime = ldt.format(fullFmt);
+            time = ldt.format(timeFmt);
         }
 
         Category cat = Category.ACADEMIC;
@@ -396,7 +401,7 @@ public class CalendarFragment extends Fragment {
 
             for (FirestoreEvent e : rsvpEventsRaw) {
                 long start = e.getDateEpoch();
-                long end   = start > 0 ? start + 2 * 60 * 60 * 1000L : 0;
+                long end   = e.getEndDateEpoch() > 0 ? e.getEndDateEpoch() : (start > 0 ? start + 2 * 60 * 60 * 1000L : 0);
 
                 ics.append("BEGIN:VEVENT\r\n");
                 ics.append("UID:").append(e.getId()).append("@eventify\r\n");

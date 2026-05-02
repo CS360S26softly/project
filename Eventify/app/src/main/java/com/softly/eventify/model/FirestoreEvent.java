@@ -22,6 +22,7 @@ public class FirestoreEvent {
     private String  description;
     private String  venue;
     private long    dateEpoch;           // ms since epoch
+    private long    endDateEpoch;        // ms since epoch
     private int     capacity;
     private String  category;            // enum name, e.g. "TECHNOLOGY"
     private String  department;          // enum name, e.g. "CCA"
@@ -47,6 +48,7 @@ public class FirestoreEvent {
     public String getDescription()          { return description; }
     public String getVenue()                { return venue; }
     public long   getDateEpoch()            { return dateEpoch; }
+    public long   getEndDateEpoch()         { return endDateEpoch; }
     public int    getCapacity()             { return capacity; }
     public String getCategory()             { return category; }
     public String getDepartment()           { return department; }
@@ -69,6 +71,7 @@ public class FirestoreEvent {
     public void setDescription(String description)                 { this.description = description; }
     public void setVenue(String venue)                             { this.venue = venue; }
     public void setDateEpoch(long dateEpoch)                       { this.dateEpoch = dateEpoch; }
+    public void setEndDateEpoch(long endDateEpoch)                 { this.endDateEpoch = endDateEpoch; }
     public void setCapacity(int capacity)                          { this.capacity = capacity; }
     public void setCategory(String category)                       { this.category = category; }
     public void setDepartment(String department)                   { this.department = department; }
@@ -88,7 +91,8 @@ public class FirestoreEvent {
 
     /** True if the event's date is in the past. */
     public boolean isDatePassed() {
-        return dateEpoch > 0 && dateEpoch < System.currentTimeMillis();
+        long checkEpoch = endDateEpoch > 0 ? endDateEpoch : dateEpoch;
+        return checkEpoch > 0 && checkEpoch < System.currentTimeMillis();
     }
 
     /** True if this event belongs in the "current" tab (still active/pending). */
@@ -107,19 +111,41 @@ public class FirestoreEvent {
     /** Formatted date string for display, e.g. "Apr 15, 2026". */
     public String getFormattedDate() {
         if (dateEpoch <= 0) return "";
-        LocalDateTime dt = Instant.ofEpochMilli(dateEpoch)
+        LocalDateTime startDt = Instant.ofEpochMilli(dateEpoch)
                 .atZone(ZoneId.systemDefault())
                 .toLocalDateTime();
-        return dt.format(DateTimeFormatter.ofPattern("MMM d, yyyy  hh:mm a"));
+        String startStr = startDt.format(DateTimeFormatter.ofPattern("MMM d, yyyy  hh:mm a"));
+        
+        if (endDateEpoch > dateEpoch) {
+            LocalDateTime endDt = Instant.ofEpochMilli(endDateEpoch)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDateTime();
+            if (startDt.toLocalDate().isEqual(endDt.toLocalDate())) {
+                return startDt.format(DateTimeFormatter.ofPattern("MMM d, yyyy  hh:mm a")) + " - " + endDt.format(DateTimeFormatter.ofPattern("hh:mm a"));
+            } else {
+                return startStr + " - " + endDt.format(DateTimeFormatter.ofPattern("MMM d, yyyy  hh:mm a"));
+            }
+        }
+        return startStr;
     }
 
     /** Formatted short date string for display, e.g. "Apr 15, 2026". */
     public String getFormattedDateShort() {
         if (dateEpoch <= 0) return "";
-        LocalDateTime dt = Instant.ofEpochMilli(dateEpoch)
+        LocalDateTime startDt = Instant.ofEpochMilli(dateEpoch)
                 .atZone(ZoneId.systemDefault())
                 .toLocalDateTime();
-        return dt.format(DateTimeFormatter.ofPattern("MMM d, yyyy"));
+        String startStr = startDt.format(DateTimeFormatter.ofPattern("MMM d, yyyy"));
+
+        if (endDateEpoch > dateEpoch) {
+            LocalDateTime endDt = Instant.ofEpochMilli(endDateEpoch)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDateTime();
+            if (!startDt.toLocalDate().isEqual(endDt.toLocalDate())) {
+                return startStr + " - " + endDt.format(DateTimeFormatter.ofPattern("MMM d, yyyy"));
+            }
+        }
+        return startStr;
     }
 
     /** Converts this Firestore event to the lightweight RequestItem used by the dashboard adapter. */
