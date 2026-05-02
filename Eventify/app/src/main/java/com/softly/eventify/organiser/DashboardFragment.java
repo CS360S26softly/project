@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,14 +20,15 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.model.FirestoreStall;
 import com.softly.eventify.model.RequestItem;
 import com.softly.eventify.model.RequestItem.Status;
 import com.softly.eventify.organiser.adapter.RequestItemAdapter;
 import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.service.FirestoreStallRepository;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Organiser dashboard fragment showing an overview of submitted events and quick-action cards.
@@ -45,10 +47,14 @@ public class DashboardFragment extends Fragment {
     // Live data from Firestore
     private final List<FirestoreEvent> currentEvents = new ArrayList<>();
     private final List<FirestoreEvent> pastEvents    = new ArrayList<>();
+    private final List<FirestoreStall> currentStalls = new ArrayList<>();
+    private final List<FirestoreStall> pastStalls    = new ArrayList<>();
 
     private ListenerRegistration listenerRegistration;
+    private ListenerRegistration stallListenerRegistration;
 
-    private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
+    private final FirestoreEventRepository repository      = FirestoreEventRepository.getInstance();
+    private final FirestoreStallRepository stallRepository = FirestoreStallRepository.getInstance();
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -72,11 +78,18 @@ public class DashboardFragment extends Fragment {
         recyclerView       = view.findViewById(R.id.recyclerView);
         tvEmpty            = view.findViewById(R.id.tvEmpty);
 
+        ImageButton btnNotification = view.findViewById(R.id.btnHeaderNotification);
+        if (btnNotification != null) {
+            btnNotification.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), OrganiserNotificationsActivity.class)));
+        }
+
         setupRecyclerView();
         setupTabs();
         setupChips();
 
         subscribeToEvents();
+        subscribeToStalls();
     }
 
     @Override
@@ -85,6 +98,10 @@ public class DashboardFragment extends Fragment {
         if (listenerRegistration != null) {
             listenerRegistration.remove();
             listenerRegistration = null;
+        }
+        if (stallListenerRegistration != null) {
+            stallListenerRegistration.remove();
+            stallListenerRegistration = null;
         }
     }
 
@@ -128,6 +145,34 @@ public class DashboardFragment extends Fragment {
                 });
     }
 
+    private void subscribeToStalls() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        stallListenerRegistration = stallRepository.listenToOrganiserStalls(uid,
+                new FirestoreStallRepository.OnStallsLoadedCallback() {
+                    @Override
+                    public void onSuccess(List<FirestoreStall> stalls) {
+                        if (!isAdded()) return;
+                        currentStalls.clear();
+                        pastStalls.clear();
+                        for (FirestoreStall s : stalls) {
+                            if (s.isCurrentStall()) {
+                                currentStalls.add(s);
+                            } else {
+                                pastStalls.add(s);
+                            }
+                        }
+                        refreshList(null);
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        // Stall load failure is non-fatal — events still show
+                    }
+                });
+    }
+
     // ── RecyclerView ──────────────────────────────────────────────────────────
 
     private void setupRecyclerView() {
@@ -135,11 +180,16 @@ public class DashboardFragment extends Fragment {
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
         adapter.setOnItemClickListener(item -> {
-            if (item.getType() != RequestItem.Type.EVENT) return;
             if (item.getId() == null) return;
 
-            Intent intent = new Intent(requireContext(), ViewEventActivity.class);
-            intent.putExtra(ViewEventActivity.EXTRA_EVENT_ID, item.getId());
+            Intent intent;
+            if (item.getType() == RequestItem.Type.STALL) {
+                intent = new Intent(requireContext(), ViewStallActivity.class);
+                intent.putExtra(ViewStallActivity.EXTRA_STALL_ID, item.getId());
+            } else {
+                intent = new Intent(requireContext(), ViewEventActivity.class);
+                intent.putExtra(ViewEventActivity.EXTRA_EVENT_ID, item.getId());
+            }
             startActivity(intent);
         });
     }
@@ -193,19 +243,24 @@ public class DashboardFragment extends Fragment {
     // ── Refresh ───────────────────────────────────────────────────────────────
 
     private void refreshList(@Nullable Status statusFilter) {
-        List<FirestoreEvent> source = isCurrentTab ? currentEvents : pastEvents;
+        List<FirestoreEvent> eventSource = isCurrentTab ? currentEvents : pastEvents;
+        List<FirestoreStall> stallSource = isCurrentTab ? currentStalls : pastStalls;
 
-        List<RequestItem> items;
+        List<RequestItem> items = new ArrayList<>();
+
         if (statusFilter == null) {
-            items = source.stream()
-                    .map(FirestoreEvent::toRequestItem)
-                    .collect(Collectors.toList());
+            eventSource.stream().map(FirestoreEvent::toRequestItem).forEach(items::add);
+            stallSource.stream().map(FirestoreStall::toRequestItem).forEach(items::add);
         } else {
             final String statusName = statusFilter.name();
-            items = source.stream()
+            eventSource.stream()
                     .filter(e -> statusName.equals(e.getStatus()))
                     .map(FirestoreEvent::toRequestItem)
-                    .collect(Collectors.toList());
+                    .forEach(items::add);
+            stallSource.stream()
+                    .filter(s -> statusName.equals(s.getStatus()))
+                    .map(FirestoreStall::toRequestItem)
+                    .forEach(items::add);
         }
 
         adapter.updateData(items);

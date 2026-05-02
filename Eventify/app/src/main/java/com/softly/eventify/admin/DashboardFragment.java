@@ -27,8 +27,10 @@ public class DashboardFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.cardEvents).setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), AdminEventRequestsActivity.class));
-        });
+        view.findViewById(R.id.cardEvents).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AdminEventRequestsActivity.class)));
+
+        view.findViewById(R.id.cardStalls).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AdminStallRequestsActivity.class)));
     }
 }

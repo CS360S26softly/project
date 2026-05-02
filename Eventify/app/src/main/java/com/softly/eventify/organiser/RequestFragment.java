@@ -32,7 +32,7 @@ public class RequestFragment extends Fragment {
         view.findViewById(R.id.cardEventRequest).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CreateEventActivity.class)));
 
-        // Stall and PR cards are visually disabled in the layout (alpha=0.45, clickable=false).
-        // No click listeners attached — they will be wired up in a future release.
+        view.findViewById(R.id.cardStallRequest).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CreateStallActivity.class)));
     }
 }

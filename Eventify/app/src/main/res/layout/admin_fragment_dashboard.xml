@@ -107,9 +107,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginBottom="12dp"
-                android:clickable="false"
-                android:focusable="false"
-                android:alpha="0.45"
+                android:clickable="true"
+                android:focusable="true"
                 app:cardBackgroundColor="@color/primary_color"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -155,7 +154,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Coming Soon"
+                            android:text="Manage stall requests and approvals"
                             android:textColor="@color/tertiary_text_color"
                             android:textSize="14sp" />
                     </LinearLayout>
