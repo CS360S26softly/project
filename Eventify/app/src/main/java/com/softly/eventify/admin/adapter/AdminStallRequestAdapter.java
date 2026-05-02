@@ -87,6 +87,7 @@ public class AdminStallRequestAdapter extends RecyclerView.Adapter<AdminStallReq
         // Status badge
         String status = stall.getStatus() != null ? stall.getStatus() : "PENDING";
         GradientDrawable statusBg = (GradientDrawable) holder.tvStatusBadge.getBackground().mutate();
+        statusBg.setStroke(0, 0);
 
         if ("APPROVED".equalsIgnoreCase(status)) {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.success_green));
@@ -98,11 +99,11 @@ public class AdminStallRequestAdapter extends RecyclerView.Adapter<AdminStallReq
             holder.tvStatusBadge.setText("Pending");
         } else if ("REJECTED".equalsIgnoreCase(status)) {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.danger_red));
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.white));
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.dark_text));
             holder.tvStatusBadge.setText("Rejected");
         } else if ("CANCELLED".equalsIgnoreCase(status)) {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.danger_red));
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.white));
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.dark_text));
             holder.tvStatusBadge.setText("Cancelled");
         } else {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.primary_color));

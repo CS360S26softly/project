@@ -26,6 +26,7 @@ import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.service.FirestoreStallRepository;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -55,6 +56,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
 
     private ListenerRegistration listener;
     private boolean hasLoadedOnce = false;
+    private boolean updatingStatusChips = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,10 +91,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
         tabLayout.setVisibility(prMode ? View.GONE : View.VISIBLE);
         chipScroll.setVisibility(View.VISIBLE);
         if (prMode) {
-            findViewById(R.id.chipAll).setVisibility(View.GONE);
-            findViewById(R.id.chipCompleted).setVisibility(View.GONE);
-            findViewById(R.id.chipCancelled).setVisibility(View.GONE);
-            chipGroupStatus.check(R.id.chipPending);
+            chipGroupStatus.check(R.id.chipAll);
         } else {
             chipGroupStatus.check(R.id.chipAll);
             if (tabLayout.getSelectedTabPosition() != 0 && tabLayout.getTabAt(0) != null) {
@@ -109,7 +108,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
         });
 
         chipGroupStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (!checkedIds.isEmpty()) refreshList();
+            if (!updatingStatusChips && !checkedIds.isEmpty()) refreshList();
         });
     }
 
@@ -198,6 +197,8 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
                 ? allItems
                 : (selectedTabPosition() == 0 ? currentItems : pastItems);
 
+        updateStatusChips(source);
+
         Status statusFilter = selectedStatusFilter();
         List<RequestItem> filtered = new ArrayList<>();
         for (RequestItem item : source) {
@@ -211,6 +212,35 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
         tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
         tvEmpty.setText(emptyText());
+    }
+
+    private void updateStatusChips(List<RequestItem> source) {
+        EnumSet<Status> availableStatuses = EnumSet.noneOf(Status.class);
+        for (RequestItem item : source) {
+            if (item.getStatus() != null) {
+                availableStatuses.add(item.getStatus());
+            }
+        }
+
+        updatingStatusChips = true;
+
+        findViewById(R.id.chipAll).setVisibility(View.VISIBLE);
+        setChipVisible(R.id.chipPending, availableStatuses.contains(Status.PENDING));
+        setChipVisible(R.id.chipApproved, availableStatuses.contains(Status.APPROVED));
+        setChipVisible(R.id.chipRejected, availableStatuses.contains(Status.REJECTED));
+        setChipVisible(R.id.chipCompleted, availableStatuses.contains(Status.COMPLETED));
+        setChipVisible(R.id.chipCancelled, availableStatuses.contains(Status.CANCELLED));
+
+        int checkedId = chipGroupStatus.getCheckedChipId();
+        if (checkedId == View.NO_ID || findViewById(checkedId).getVisibility() != View.VISIBLE) {
+            chipGroupStatus.check(R.id.chipAll);
+        }
+
+        updatingStatusChips = false;
+    }
+
+    private void setChipVisible(int chipId, boolean visible) {
+        findViewById(chipId).setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     @Nullable

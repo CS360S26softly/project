@@ -165,8 +165,17 @@ public class FirestoreEvent {
                 venue != null ? venue : "",
                 signupsCount,
                 capacity,
-                imageUrl
+                imageUrl,
+                null,
+                null,
+                category != null ? formatEnum(category) : null
         );
+    }
+
+    private String formatEnum(String e) {
+        if (e == null) return "";
+        String s = e.toLowerCase().replace('_', ' ');
+        return s.substring(0, 1).toUpperCase() + s.substring(1);
     }
 
     /** Converts a LocalDateTime to epoch milliseconds using the system default timezone. */

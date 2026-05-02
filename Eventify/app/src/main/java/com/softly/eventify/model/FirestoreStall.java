@@ -145,6 +145,9 @@ public class FirestoreStall {
                 venue       != null ? venue     : "",
                 0,
                 0,
+                null,
+                null,
+                null,
                 null
         );
     }

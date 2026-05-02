@@ -136,7 +136,9 @@ public class FirestorePRRequest {
                 getLinkedEventDisplayTitle(),    // shown as "venue" row — displays linked event
                 -1, -1,                          // signups/capacity unused for PRs
                 null,                            // no image for PR cards
-                prNumber                         // shown as PR# row when approved
+                prNumber,                        // shown as PR# row when approved
+                null,
+                null
         );
     }
 

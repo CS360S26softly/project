@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
@@ -20,7 +21,9 @@ import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.service.FirestoreEventRepository;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Admin event-requests list split into current and past requests.
@@ -29,6 +32,7 @@ import java.util.List;
 public class AdminEventRequestsActivity extends AppCompatActivity {
 
     private TabLayout tabLayout;
+    private ChipGroup chipGroupStatus;
     private RecyclerView recyclerView;
     private TextView tvEmpty;
     private AdminEventRequestAdapter adapter;
@@ -37,6 +41,7 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
     private final List<FirestoreEvent> pastEvents    = new ArrayList<>();
 
     private ListenerRegistration eventsListener;
+    private boolean updatingStatusChips = false;
 
     private final ActivityResultLauncher<Intent> detailLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
@@ -53,6 +58,7 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
         setContentView(R.layout.admin_activity_event_requests);
 
         tabLayout    = findViewById(R.id.tabLayout);
+        chipGroupStatus = findViewById(R.id.chipGroupStatus);
         recyclerView = findViewById(R.id.recyclerView);
         tvEmpty      = findViewById(R.id.tvEmpty);
 
@@ -72,6 +78,11 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
             @Override public void onTabSelected(TabLayout.Tab tab)   { updateListForTab(tab.getPosition()); }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
+        });
+        chipGroupStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (!updatingStatusChips && !checkedIds.isEmpty()) {
+                updateListForTab(tabLayout.getSelectedTabPosition());
+            }
         });
 
         loadEvents();
@@ -103,11 +114,58 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
     }
 
     private void updateListForTab(int tabIndex) {
-        List<FirestoreEvent> listToShow = tabIndex == 0 ? currentEvents : pastEvents;
+        List<FirestoreEvent> source = tabIndex == 0 ? currentEvents : pastEvents;
+        updateStatusChips(source);
+        String statusFilter = selectedStatusFilter();
+        List<FirestoreEvent> listToShow = new ArrayList<>();
+        for (FirestoreEvent event : source) {
+            if (statusFilter == null || statusFilter.equalsIgnoreCase(event.getStatus())) {
+                listToShow.add(event);
+            }
+        }
         adapter.setEvents(listToShow);
         tvEmpty.setVisibility(listToShow.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(listToShow.isEmpty() ? View.GONE : View.VISIBLE);
         tvEmpty.setText(tabIndex == 0 ? "No current event requests found." : "No past event requests found.");
+    }
+
+    private void updateStatusChips(List<FirestoreEvent> source) {
+        Set<String> statuses = new HashSet<>();
+        for (FirestoreEvent event : source) {
+            statuses.add(normalizedStatus(event.getStatus()));
+        }
+
+        updatingStatusChips = true;
+        findViewById(R.id.chipAll).setVisibility(View.VISIBLE);
+        setChipVisible(R.id.chipPending, statuses.contains("PENDING"));
+        setChipVisible(R.id.chipApproved, statuses.contains("APPROVED"));
+        setChipVisible(R.id.chipRejected, statuses.contains("REJECTED"));
+        setChipVisible(R.id.chipCompleted, statuses.contains("COMPLETED"));
+        setChipVisible(R.id.chipCancelled, statuses.contains("CANCELLED"));
+
+        int checkedId = chipGroupStatus.getCheckedChipId();
+        if (checkedId == View.NO_ID || findViewById(checkedId).getVisibility() != View.VISIBLE) {
+            chipGroupStatus.check(R.id.chipAll);
+        }
+        updatingStatusChips = false;
+    }
+
+    private void setChipVisible(int chipId, boolean visible) {
+        findViewById(chipId).setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private String selectedStatusFilter() {
+        int checkedId = chipGroupStatus.getCheckedChipId();
+        if (checkedId == R.id.chipPending) return "PENDING";
+        if (checkedId == R.id.chipApproved) return "APPROVED";
+        if (checkedId == R.id.chipRejected) return "REJECTED";
+        if (checkedId == R.id.chipCompleted) return "COMPLETED";
+        if (checkedId == R.id.chipCancelled) return "CANCELLED";
+        return null;
+    }
+
+    private String normalizedStatus(String status) {
+        return status != null && !status.isEmpty() ? status.toUpperCase() : "PENDING";
     }
 
     private boolean isCurrentRequest(FirestoreEvent event) {

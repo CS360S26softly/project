@@ -138,7 +138,7 @@ public class ViewEventActivity extends AppCompatActivity {
         boolean isTerminal   = isCompleted || isCancelled || isRejected;
         boolean canViewList  = isCompleted || "APPROVED".equals(status);
 
-        tvTypeBadge.setText("Event");
+        tvTypeBadge.setVisibility(View.GONE);
         tvCategoryBadge.setText(formatCategory(event.getCategory()));
         tvTitle.setText(event.getTitle());
         tvDate.setText(event.getFormattedDate());

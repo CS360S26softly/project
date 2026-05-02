@@ -104,11 +104,10 @@ public class AdminEventDetailActivity extends AppCompatActivity {
         String status = event.getStatus() != null ? event.getStatus() : "PENDING";
         tvStatusBadge.setText(statusLabel(status));
         GradientDrawable statusBg = (GradientDrawable) tvStatusBadge.getBackground().mutate();
+        statusBg.setStroke(0, 0);
         statusBg.setColor(statusColor(status));
         tvStatusBadge.setBackground(statusBg);
-        tvStatusBadge.setTextColor(ContextCompat.getColor(this,
-                "REJECTED".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)
-                        ? R.color.white : R.color.dark_text));
+        tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
 
         // Text fields
         tvTitle.setText(event.getTitle() != null ? event.getTitle() : "");

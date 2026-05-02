@@ -104,7 +104,7 @@ public class AdminStallDetailActivity extends AppCompatActivity {
     private void populateViews(FirestoreStall stall) {
         String status = stall.getStatus() != null ? stall.getStatus() : "PENDING";
 
-        tvTypeBadge.setText("Stall Request");
+        tvTypeBadge.setVisibility(View.GONE);
         tvOrgBadge.setVisibility(View.GONE);
         tvTitle.setText(stall.getStallName() != null ? stall.getStallName() : "");
         tvDate.setText(stall.getFormattedDate());
@@ -115,11 +115,10 @@ public class AdminStallDetailActivity extends AppCompatActivity {
 
         tvStatusBadge.setText(statusLabel(status));
         GradientDrawable statusBg = (GradientDrawable) tvStatusBadge.getBackground().mutate();
+        statusBg.setStroke(0, 0);
         statusBg.setColor(getColor(statusColor(status)));
         tvStatusBadge.setBackground(statusBg);
-        tvStatusBadge.setTextColor(getColor(
-                "REJECTED".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)
-                        ? R.color.white : R.color.dark_text));
+        tvStatusBadge.setTextColor(getColor(R.color.dark_text));
 
         configureActions(status);
     }

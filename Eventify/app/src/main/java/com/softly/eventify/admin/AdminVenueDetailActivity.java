@@ -91,6 +91,7 @@ public class AdminVenueDetailActivity extends AppCompatActivity {
         String status = b.getStatus() != null ? b.getStatus() : "PENDING";
         tvStatusBadge.setText(statusLabel(status));
         GradientDrawable statusBg = (GradientDrawable) tvStatusBadge.getBackground().mutate();
+        statusBg.setStroke(0, 0);
         statusBg.setColor(statusColor(status));
         tvStatusBadge.setBackground(statusBg);
         tvStatusBadge.setTextColor(ContextCompat.getColor(this,
