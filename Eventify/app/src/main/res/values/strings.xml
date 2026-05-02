@@ -84,8 +84,10 @@
     <!-- =====================================================================
          STUDENT EXPLORE (student_fragment_explore.xml / ExploreFragment)
          ===================================================================== -->
-    <string name="today_card_title">What\'s Happening Today?</string>
-    <string name="today_card_subtitle">Tap to see some stalls on campus</string>
+    <string name="today_card_title">What\'s Happening on Campus?</string>
+    <string name="today_card_subtitle">Tap to see stalls around campus</string>
+    <string name="stalls_tab_today">Today</string>
+    <string name="stalls_tab_upcoming">Upcoming</string>
     <string name="hint_search_events">Search events...</string>
     <string name="filter_your_interests">Your Interests</string>
 
@@ -119,8 +121,7 @@
     <!-- Create Stall screen -->
     <string name="stall_registration">Stall Registration</string>
     <string name="stall_requests_title">Stall Requests</string>
-    <string name="hint_stall_name">Stall Name</string>
-    <string name="hint_organization_name">Organisation / Society Name (optional)</string>
+    <string name="hint_stall_name">Title</string>
     <string name="btn_approve">Approve</string>
     <string name="btn_reject">Reject</string>
     <string name="btn_cancel_stall">Cancel Stall</string>

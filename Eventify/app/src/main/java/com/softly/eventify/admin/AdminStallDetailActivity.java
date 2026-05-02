@@ -104,9 +104,8 @@ public class AdminStallDetailActivity extends AppCompatActivity {
     private void populateViews(FirestoreStall stall) {
         String status = stall.getStatus() != null ? stall.getStatus() : "PENDING";
 
-        tvTypeBadge.setText("Stall Request");
-        tvOrgBadge.setText(stall.getOrganizationName() != null && !stall.getOrganizationName().isEmpty()
-                ? stall.getOrganizationName() : "Organisation");
+        tvTypeBadge.setVisibility(View.GONE);
+        tvOrgBadge.setVisibility(View.GONE);
         tvTitle.setText(stall.getStallName() != null ? stall.getStallName() : "");
         tvDate.setText(stall.getFormattedDate());
         tvTime.setText(stall.getFormattedHours());
@@ -116,11 +115,10 @@ public class AdminStallDetailActivity extends AppCompatActivity {
 
         tvStatusBadge.setText(statusLabel(status));
         GradientDrawable statusBg = (GradientDrawable) tvStatusBadge.getBackground().mutate();
+        statusBg.setStroke(0, 0);
         statusBg.setColor(getColor(statusColor(status)));
         tvStatusBadge.setBackground(statusBg);
-        tvStatusBadge.setTextColor(getColor(
-                "REJECTED".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)
-                        ? R.color.white : R.color.dark_text));
+        tvStatusBadge.setTextColor(getColor(R.color.dark_text));
 
         configureActions(status);
     }
@@ -195,7 +193,8 @@ public class AdminStallDetailActivity extends AppCompatActivity {
         studentNotif.put("eventTitle", stallName);
         studentNotif.put("message", "\"" + stallName + "\" stall is now live!");
         studentNotif.put("organiserName", stall.getOrganiserName() != null ? stall.getOrganiserName() : "");
-        studentNotif.put("type", "STALL");
+        studentNotif.put("type", "ANNOUNCEMENT");
+        studentNotif.put("sourceType", "STALL");
         studentNotif.put("sentAt", System.currentTimeMillis());
         FirestoreEventRepository.getInstance().sendNotification(studentNotif,
                 new FirestoreEventRepository.OnWriteCallback() {

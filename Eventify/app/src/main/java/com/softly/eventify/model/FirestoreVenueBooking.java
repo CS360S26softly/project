@@ -158,7 +158,8 @@ public class FirestoreVenueBooking {
                 getApprovedCapacity(), -1,
                 null,
                 null,
-                hasAlternateVenue() ? alternateVenue : null
+                hasAlternateVenue() ? alternateVenue : null,
+                null
         );
     }
 

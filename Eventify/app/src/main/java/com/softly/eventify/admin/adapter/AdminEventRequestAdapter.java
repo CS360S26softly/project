@@ -87,6 +87,7 @@ public class AdminEventRequestAdapter extends RecyclerView.Adapter<AdminEventReq
 
         String status = event.getStatus() != null ? event.getStatus() : "PENDING";
         GradientDrawable statusBg = (GradientDrawable) holder.tvStatusBadge.getBackground().mutate();
+        statusBg.setStroke(0, 0);
 
         if ("APPROVED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status)) {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.success_green));
@@ -98,7 +99,7 @@ public class AdminEventRequestAdapter extends RecyclerView.Adapter<AdminEventReq
             holder.tvStatusBadge.setText("Pending");
         } else if ("REJECTED".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)) {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.danger_red));
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.white));
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.dark_text));
             holder.tvStatusBadge.setText("CANCELLED".equalsIgnoreCase(status) ? "Cancelled" : "Rejected");
         } else {
             statusBg.setColor(ContextCompat.getColor(ctx, R.color.primary_color));

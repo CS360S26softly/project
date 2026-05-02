@@ -97,9 +97,8 @@ public class ViewStallActivity extends AppCompatActivity {
     private void populateViews(FirestoreStall stall) {
         String status = stall.getStatus() != null ? stall.getStatus() : "PENDING";
 
-        tvTypeBadge.setText("Stall");
-        tvOrgBadge.setText(stall.getOrganizationName() != null && !stall.getOrganizationName().isEmpty()
-                ? stall.getOrganizationName() : "Organisation");
+        tvTypeBadge.setVisibility(View.GONE);
+        tvOrgBadge.setVisibility(View.GONE);
         tvTitle.setText(stall.getStallName() != null ? stall.getStallName() : "");
         tvDate.setText(stall.getFormattedDate());
         tvTime.setText(stall.getFormattedHours());

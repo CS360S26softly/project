@@ -45,7 +45,7 @@
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
-                android:text="Nevermind"
+                android:text="Reject"
                 android:textColor="@color/tertiary_text_color"
                 android:textAllCaps="false"
                 android:textSize="14sp"

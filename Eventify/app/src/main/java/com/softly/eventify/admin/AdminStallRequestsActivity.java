@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
@@ -26,8 +27,10 @@ import com.softly.eventify.service.FirestoreStallRepository;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Admin stall-requests list with Current and Past request tabs.
@@ -36,6 +39,7 @@ import java.util.Map;
 public class AdminStallRequestsActivity extends AppCompatActivity {
 
     private TabLayout              tabLayout;
+    private ChipGroup              chipGroupStatus;
     private RecyclerView           recyclerView;
     private TextView               tvEmpty;
     private AdminStallRequestAdapter adapter;
@@ -44,6 +48,7 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
     private final List<FirestoreStall> pastStalls    = new ArrayList<>();
 
     private ListenerRegistration stallsListener;
+    private boolean updatingStatusChips = false;
 
     private final FirestoreStallRepository repository = FirestoreStallRepository.getInstance();
     private final ActivityResultLauncher<android.content.Intent> detailLauncher =
@@ -56,6 +61,7 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
         setContentView(R.layout.admin_activity_stall_requests);
 
         tabLayout    = findViewById(R.id.tabLayout);
+        chipGroupStatus = findViewById(R.id.chipGroupStatus);
         recyclerView = findViewById(R.id.recyclerView);
         tvEmpty      = findViewById(R.id.tvEmpty);
 
@@ -99,6 +105,11 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
+        chipGroupStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (!updatingStatusChips && !checkedIds.isEmpty()) {
+                updateListForTab(tabLayout.getSelectedTabPosition());
+            }
+        });
 
         loadStalls();
     }
@@ -128,11 +139,56 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
     }
 
     private void updateListForTab(int tabIndex) {
-        List<FirestoreStall> listToShow = tabIndex == 0 ? currentStalls : pastStalls;
+        List<FirestoreStall> source = tabIndex == 0 ? currentStalls : pastStalls;
+        updateStatusChips(source);
+        String statusFilter = selectedStatusFilter();
+        List<FirestoreStall> listToShow = new ArrayList<>();
+        for (FirestoreStall stall : source) {
+            if (statusFilter == null || statusFilter.equalsIgnoreCase(stall.getStatus())) {
+                listToShow.add(stall);
+            }
+        }
         adapter.setStalls(listToShow);
         tvEmpty.setVisibility(listToShow.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(listToShow.isEmpty() ? View.GONE : View.VISIBLE);
         tvEmpty.setText(tabIndex == 0 ? "No current stall requests found." : "No past stall requests found.");
+    }
+
+    private void updateStatusChips(List<FirestoreStall> source) {
+        Set<String> statuses = new HashSet<>();
+        for (FirestoreStall stall : source) {
+            statuses.add(normalizedStatus(stall.getStatus()));
+        }
+
+        updatingStatusChips = true;
+        findViewById(R.id.chipAll).setVisibility(View.VISIBLE);
+        setChipVisible(R.id.chipPending, statuses.contains("PENDING"));
+        setChipVisible(R.id.chipApproved, statuses.contains("APPROVED"));
+        setChipVisible(R.id.chipRejected, statuses.contains("REJECTED"));
+        setChipVisible(R.id.chipCancelled, statuses.contains("CANCELLED"));
+
+        int checkedId = chipGroupStatus.getCheckedChipId();
+        if (checkedId == View.NO_ID || findViewById(checkedId).getVisibility() != View.VISIBLE) {
+            chipGroupStatus.check(R.id.chipAll);
+        }
+        updatingStatusChips = false;
+    }
+
+    private void setChipVisible(int chipId, boolean visible) {
+        findViewById(chipId).setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private String selectedStatusFilter() {
+        int checkedId = chipGroupStatus.getCheckedChipId();
+        if (checkedId == R.id.chipPending) return "PENDING";
+        if (checkedId == R.id.chipApproved) return "APPROVED";
+        if (checkedId == R.id.chipRejected) return "REJECTED";
+        if (checkedId == R.id.chipCancelled) return "CANCELLED";
+        return null;
+    }
+
+    private String normalizedStatus(String status) {
+        return status != null && !status.isEmpty() ? status.toUpperCase() : "PENDING";
     }
 
     private boolean isCurrentRequest(FirestoreStall stall) {
@@ -202,7 +258,8 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
         studentNotif.put("eventTitle",    stallName);
         studentNotif.put("message",       "\"" + stallName + "\" stall is now live!");
         studentNotif.put("organiserName", stall.getOrganiserName() != null ? stall.getOrganiserName() : "");
-        studentNotif.put("type",          "STALL");
+        studentNotif.put("type",          "ANNOUNCEMENT");
+        studentNotif.put("sourceType",    "STALL");
         studentNotif.put("sentAt",        System.currentTimeMillis());
         FirestoreEventRepository.getInstance().sendNotification(studentNotif, new FirestoreEventRepository.OnWriteCallback() {
             @Override public void onSuccess(String documentId) {}

@@ -77,6 +77,7 @@ public class AdminVenueBookingAdapter extends RecyclerView.Adapter<AdminVenueBoo
         String status = b.getStatus() != null ? b.getStatus() : "PENDING";
         h.tvStatusBadge.setText(statusLabel(status));
         GradientDrawable bg = (GradientDrawable) h.tvStatusBadge.getBackground().mutate();
+        bg.setStroke(0, 0);
         bg.setColor(statusColor(ctx, status));
         h.tvStatusBadge.setBackground(bg);
         h.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx,

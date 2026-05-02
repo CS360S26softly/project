@@ -70,8 +70,14 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
             Glide.with(ctx).clear(h.ivEventThumbnail);
         }
 
-        // Type badge
-        h.tvTypeBadge.setText(typeLabelFor(item.getType()));
+        // Type badge - show category for events, hide for others as they are in dedicated pages
+        if (item.getType() == RequestItem.Type.EVENT) {
+            String category = item.getCategory();
+            h.tvTypeBadge.setText(category != null && !category.isEmpty() ? category : "Event");
+            h.tvTypeBadge.setVisibility(View.VISIBLE);
+        } else {
+            h.tvTypeBadge.setVisibility(View.GONE);
+        }
 
         // Status badge – colored rounded background
         h.tvStatusBadge.setText(statusLabelFor(item.getStatus()));

@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreStall;
@@ -22,19 +23,24 @@ import com.softly.eventify.student.dialog.StallDetailDialog;
 import com.softly.eventify.student.model.StallItem;
 
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Student fragment showing approved stalls happening today, sourced from Firestore.
+ * Student fragment showing approved campus stalls, filterable by today and upcoming.
  */
 public class HappeningTodayFragment extends Fragment {
 
     private StallAdapter         adapter;
+    private TabLayout            tabLayout;
     private TextView             tvEmpty;
     private ListenerRegistration stallsListener;
+    private final List<FirestoreStall> approvedStalls = new ArrayList<>();
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -53,6 +59,12 @@ public class HappeningTodayFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvDate)).setText(today);
 
         tvEmpty = view.findViewById(R.id.tvEmpty);
+        tabLayout = view.findViewById(R.id.tabLayout);
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(TabLayout.Tab tab) { showSelectedTab(); }
+            @Override public void onTabUnselected(TabLayout.Tab tab) {}
+            @Override public void onTabReselected(TabLayout.Tab tab) {}
+        });
 
         // Stalls RecyclerView
         RecyclerView rv = view.findViewById(R.id.rvStalls);
@@ -70,28 +82,20 @@ public class HappeningTodayFragment extends Fragment {
                 startActivity(new Intent(requireContext(), NotificationsActivity.class)));
 
         // Subscribe to live stall data
-        loadTodayStalls();
+        loadStalls();
     }
 
-    private void loadTodayStalls() {
+    private void loadStalls() {
         stallsListener = FirestoreStallRepository.getInstance()
                 .listenToApprovedStalls(new FirestoreStallRepository.OnStallsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestoreStall> stalls) {
                         if (getView() == null) return;
 
-                        // Filter to today's stalls client-side
-                        List<StallItem> items = new ArrayList<>();
-                        for (FirestoreStall stall : stalls) {
-                            if (stall.isTodayStall()) {
-                                items.add(toStallItem(stall));
-                            }
-                        }
-
-                        adapter.setItems(items);
-                        if (tvEmpty != null) {
-                            tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
-                        }
+                        approvedStalls.clear();
+                        approvedStalls.addAll(stalls);
+                        approvedStalls.sort((a, b) -> Long.compare(a.getDateEpoch(), b.getDateEpoch()));
+                        showSelectedTab();
                     }
 
                     @Override
@@ -101,18 +105,43 @@ public class HappeningTodayFragment extends Fragment {
                 });
     }
 
+    private void showSelectedTab() {
+        if (adapter == null) return;
+
+        boolean upcoming = tabLayout != null && tabLayout.getSelectedTabPosition() == 1;
+        List<StallItem> items = new ArrayList<>();
+        for (FirestoreStall stall : approvedStalls) {
+            if (upcoming ? isUpcomingStall(stall) : stall.isTodayStall()) {
+                items.add(toStallItem(stall, upcoming));
+            }
+        }
+
+        adapter.setItems(items);
+        if (tvEmpty != null) {
+            tvEmpty.setText(upcoming ? "No upcoming stalls found" : "No stalls happening today");
+            tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private boolean isUpcomingStall(FirestoreStall stall) {
+        if (stall.getDateEpoch() <= 0) return false;
+        LocalDate stallDate = Instant.ofEpochMilli(stall.getDateEpoch())
+                .atZone(ZoneId.systemDefault()).toLocalDate();
+        return stallDate.isAfter(LocalDate.now(ZoneId.systemDefault()));
+    }
+
     /** Maps a Firestore stall document to the lightweight StallItem used by StallAdapter. */
-    private StallItem toStallItem(FirestoreStall stall) {
-        String orgName = stall.getOrganizationName();
-        if (orgName == null || orgName.isEmpty()) orgName = stall.getOrganiserName();
-        if (orgName == null) orgName = "";
+    private StallItem toStallItem(FirestoreStall stall, boolean includeDate) {
+        String hours = stall.getFormattedHours();
+        if (includeDate) {
+            hours = stall.getFormattedDate() + " - " + hours;
+        }
 
         return new StallItem(
                 stall.getStallName()    != null ? stall.getStallName()    : "",
-                orgName,
                 stall.getDescription()  != null ? stall.getDescription()  : "",
                 stall.getVenue()        != null ? stall.getVenue()        : "",
-                stall.getFormattedHours()
+                hours
         );
     }
 

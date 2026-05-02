@@ -61,6 +61,7 @@ public class AdminPRRequestAdapter extends RecyclerView.Adapter<AdminPRRequestAd
         String status = pr.getStatus() != null ? pr.getStatus() : "PENDING";
         h.tvStatusBadge.setText(statusLabel(status));
         GradientDrawable bg = (GradientDrawable) h.tvStatusBadge.getBackground().mutate();
+        bg.setStroke(0, 0);
         bg.setColor(statusColor(ctx, status));
         h.tvStatusBadge.setBackground(bg);
         h.tvStatusBadge.setTextColor(ContextCompat.getColor(ctx,
