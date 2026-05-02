@@ -74,6 +74,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".organiser.OrganiserRequestListActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".organiser.ViewEventActivity"
             android:exported="false" />
 
