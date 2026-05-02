@@ -45,9 +45,9 @@ public class CreateEventActivity extends AppCompatActivity {
     // ── Views ─────────────────────────────────────────────────────────────────
 
     private TextInputLayout   tilEventTitle, tilDescription, tilDate, tilTime,
-                               tilVenue, tilCapacity, tilPocEmail;
+                               tilEndDate, tilEndTime, tilVenue, tilCapacity, tilPocEmail;
     private TextInputEditText etEventTitle, etDescription, etDate, etTime,
-                               etVenue, etCapacity, etPocEmail;
+                               etEndDate, etEndTime, etVenue, etCapacity, etPocEmail;
     private AutoCompleteTextView actvCategory, actvDepartment,
                                   actvFirstReminder, actvSecondReminder;
     private MaterialButton btnSubmit, btnChooseImage, btnRemoveImage;
@@ -69,6 +69,11 @@ public class CreateEventActivity extends AppCompatActivity {
     private int  selectedHour, selectedMinute;
     private boolean dateSet = false;
     private boolean timeSet = false;
+
+    private int  endYear, endMonth, endDay;
+    private int  endHour, endMinute;
+    private boolean endDateSet = false;
+    private boolean endTimeSet = false;
 
     private boolean editMode  = false;
     private String  eventId   = null;
@@ -119,6 +124,8 @@ public class CreateEventActivity extends AppCompatActivity {
         tilDescription   = findViewById(R.id.tilDescription);
         tilDate          = findViewById(R.id.tilDate);
         tilTime          = findViewById(R.id.tilTime);
+        tilEndDate       = findViewById(R.id.tilEndDate);
+        tilEndTime       = findViewById(R.id.tilEndTime);
         tilVenue         = findViewById(R.id.tilVenue);
         tilCapacity      = findViewById(R.id.tilCapacity);
         tilPocEmail      = findViewById(R.id.tilPocEmail);
@@ -127,6 +134,8 @@ public class CreateEventActivity extends AppCompatActivity {
         etDescription    = findViewById(R.id.etDescription);
         etDate           = findViewById(R.id.etDate);
         etTime           = findViewById(R.id.etTime);
+        etEndDate        = findViewById(R.id.etEndDate);
+        etEndTime        = findViewById(R.id.etEndTime);
         etVenue          = findViewById(R.id.etVenue);
         etCapacity       = findViewById(R.id.etCapacity);
         etPocEmail       = findViewById(R.id.etPocEmail);
@@ -158,6 +167,10 @@ public class CreateEventActivity extends AppCompatActivity {
         etTime.setOnClickListener(v -> showTimePicker());
         tilDate.setStartIconOnClickListener(v -> showDatePicker());
         tilTime.setStartIconOnClickListener(v -> showTimePicker());
+        etEndDate.setOnClickListener(v -> showEndDatePicker());
+        etEndTime.setOnClickListener(v -> showEndTimePicker());
+        tilEndDate.setStartIconOnClickListener(v -> showEndDatePicker());
+        tilEndTime.setStartIconOnClickListener(v -> showEndTimePicker());
     }
 
     private void setupButtons() {
@@ -242,6 +255,21 @@ public class CreateEventActivity extends AppCompatActivity {
             etTime.setText(String.format("%02d:%02d %s", displayHour, selectedMinute, amPm));
         }
 
+        if (event.getEndDateEpoch() > 0) {
+            LocalDateTime endDt = FirestoreEvent.fromEpochMillis(event.getEndDateEpoch());
+            endYear   = endDt.getYear();
+            endMonth  = endDt.getMonthValue() - 1;
+            endDay    = endDt.getDayOfMonth();
+            endHour   = endDt.getHour();
+            endMinute = endDt.getMinute();
+            endDateSet = true;
+            endTimeSet = true;
+            etEndDate.setText(String.format("%02d/%02d/%04d", endDay, endMonth + 1, endYear));
+            String amPm = endHour >= 12 ? "PM" : "AM";
+            int displayHour = endHour % 12 == 0 ? 12 : endHour % 12;
+            etEndTime.setText(String.format("%02d:%02d %s", displayHour, endMinute, amPm));
+        }
+
         originalVenue      = event.getVenue();
         originalDateEpoch  = event.getDateEpoch();
         originalStatus     = event.getStatus() != null ? event.getStatus() : "PENDING";
@@ -308,6 +336,67 @@ public class CreateEventActivity extends AppCompatActivity {
         });
 
         picker.show(getSupportFragmentManager(), "TIME_PICKER");
+    }
+
+    private void showEndDatePicker() {
+        if (getSupportFragmentManager().findFragmentByTag("END_DATE_PICKER") != null) {
+            return;
+        }
+        long currentSelection = MaterialDatePicker.todayInUtcMilliseconds();
+        if (endDateSet) {
+            Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            cal.set(endYear, endMonth, endDay, 0, 0, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            currentSelection = cal.getTimeInMillis();
+        }
+
+        MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Select End Date")
+                .setSelection(currentSelection)
+                .setTheme(R.style.CustomDatePickerTheme)
+                .build();
+
+        datePicker.addOnPositiveButtonClickListener(selection -> {
+            Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            cal.setTimeInMillis(selection);
+            endYear  = cal.get(Calendar.YEAR);
+            endMonth = cal.get(Calendar.MONTH);
+            endDay   = cal.get(Calendar.DAY_OF_MONTH);
+            endDateSet = true;
+            etEndDate.setText(String.format("%02d/%02d/%04d", endDay, endMonth + 1, endYear));
+            tilEndDate.setError(null);
+        });
+
+        datePicker.show(getSupportFragmentManager(), "END_DATE_PICKER");
+    }
+
+    private void showEndTimePicker() {
+        if (getSupportFragmentManager().findFragmentByTag("END_TIME_PICKER") != null) {
+            return;
+        }
+        Calendar cal = Calendar.getInstance();
+        int hour = endTimeSet ? endHour : cal.get(Calendar.HOUR_OF_DAY);
+        int minute = endTimeSet ? endMinute : cal.get(Calendar.MINUTE);
+
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_12H)
+                .setHour(hour)
+                .setMinute(minute)
+                .setTitleText("Select End Time")
+                .setTheme(R.style.CustomTimePickerTheme)
+                .build();
+
+        picker.addOnPositiveButtonClickListener(v -> {
+            endHour   = picker.getHour();
+            endMinute = picker.getMinute();
+            endTimeSet = true;
+            String amPm = endHour >= 12 ? "PM" : "AM";
+            int displayHour = endHour % 12 == 0 ? 12 : endHour % 12;
+            etEndTime.setText(String.format("%02d:%02d %s", displayHour, endMinute, amPm));
+            tilEndTime.setError(null);
+        });
+
+        picker.show(getSupportFragmentManager(), "END_TIME_PICKER");
     }
 
     // ── Form submission ───────────────────────────────────────────────────────
@@ -392,6 +481,7 @@ public class CreateEventActivity extends AppCompatActivity {
     private void doSaveEvent(LocalDateTime eventDateTime, String venue, String status,
                              @Nullable String imageUrl) {
         long dateEpoch = FirestoreEvent.toEpochMillis(eventDateTime);
+        long endDateEpoch = FirestoreEvent.toEpochMillis(buildEndEventDateTime());
 
         LocalDateTime firstReminder  = computeReminder(eventDateTime, actvFirstReminder.getText().toString());
         LocalDateTime secondReminder = computeReminder(eventDateTime, actvSecondReminder.getText().toString());
@@ -403,6 +493,7 @@ public class CreateEventActivity extends AppCompatActivity {
         data.put("description",         getText(etDescription));
         data.put("venue",               venue);
         data.put("dateEpoch",           dateEpoch);
+        data.put("endDateEpoch",        endDateEpoch);
         data.put("capacity",            Integer.parseInt(getText(etCapacity)));
         data.put("category",            categoryFromDisplay(actvCategory.getText().toString()));
         data.put("department",          actvDepartment.getText().toString().trim());
@@ -470,14 +561,35 @@ public class CreateEventActivity extends AppCompatActivity {
         } else { tilDescription.setError(null); }
 
         if (!dateSet) {
-            tilDate.setError("Please select a date");
+            tilDate.setError("Please select a start date");
             valid = false;
         } else { tilDate.setError(null); }
 
         if (!timeSet) {
-            tilTime.setError("Please select a time");
+            tilTime.setError("Please select a start time");
             valid = false;
         } else { tilTime.setError(null); }
+
+        if (!endDateSet) {
+            tilEndDate.setError("Please select an end date");
+            valid = false;
+        } else { tilEndDate.setError(null); }
+
+        if (!endTimeSet) {
+            tilEndTime.setError("Please select an end time");
+            valid = false;
+        } else { tilEndTime.setError(null); }
+
+        if (dateSet && timeSet && endDateSet && endTimeSet) {
+            LocalDateTime start = buildEventDateTime();
+            LocalDateTime end = buildEndEventDateTime();
+            if (!end.isAfter(start)) {
+                tilEndTime.setError("End time must be after start time");
+                valid = false;
+            } else {
+                tilEndTime.setError(null);
+            }
+        }
 
         if (TextUtils.isEmpty(getText(etVenue))) {
             tilVenue.setError("Venue is required");
@@ -528,6 +640,13 @@ public class CreateEventActivity extends AppCompatActivity {
         return LocalDateTime.of(
                 selectedYear, selectedMonth + 1, selectedDay,
                 selectedHour, selectedMinute
+        );
+    }
+
+    private LocalDateTime buildEndEventDateTime() {
+        return LocalDateTime.of(
+                endYear, endMonth + 1, endDay,
+                endHour, endMinute
         );
     }
 
