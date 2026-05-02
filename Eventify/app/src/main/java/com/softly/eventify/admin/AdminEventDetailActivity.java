@@ -120,10 +120,17 @@ public class AdminEventDetailActivity extends AppCompatActivity {
 
         // Date / time
         if (event.getDateEpoch() > 0) {
-            LocalDateTime ldt = Instant.ofEpochMilli(event.getDateEpoch())
+            LocalDateTime startDt = Instant.ofEpochMilli(event.getDateEpoch())
                     .atZone(ZoneId.systemDefault()).toLocalDateTime();
-            tvDate.setText(ldt.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")));
-            tvTime.setText(ldt.format(DateTimeFormatter.ofPattern("hh:mm a")));
+            tvDate.setText(event.getFormattedDateShort());
+            
+            String timeStr = startDt.format(DateTimeFormatter.ofPattern("hh:mm a"));
+            if (event.getEndDateEpoch() > event.getDateEpoch()) {
+                LocalDateTime endDt = Instant.ofEpochMilli(event.getEndDateEpoch())
+                        .atZone(ZoneId.systemDefault()).toLocalDateTime();
+                timeStr += " - " + endDt.format(DateTimeFormatter.ofPattern("hh:mm a"));
+            }
+            tvTime.setText(timeStr);
         } else {
             tvDate.setText("—");
             tvTime.setText("—");
