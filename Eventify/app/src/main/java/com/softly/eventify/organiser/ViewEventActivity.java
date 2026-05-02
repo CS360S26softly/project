@@ -3,9 +3,8 @@ package com.softly.eventify.organiser;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.text.InputType;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -58,7 +57,7 @@ public class ViewEventActivity extends AppCompatActivity {
     private RatingBar        ratingBar;
     private MaterialCardView cardAttendees, cardReviews;
     private MaterialButton   btnViewList, btnViewReviews, btnEditEvent, btnCancelEvent,
-                              btnSendNotification;
+                              btnSendReminder;
     private TextView         tvReviewRating;
 
     @Override
@@ -108,7 +107,7 @@ public class ViewEventActivity extends AppCompatActivity {
         llActionButtons  = findViewById(R.id.llActionButtons);
         btnEditEvent         = findViewById(R.id.btnEditEvent);
         btnCancelEvent       = findViewById(R.id.btnCancelEvent);
-        btnSendNotification  = findViewById(R.id.btnSendNotification);
+        btnSendReminder      = findViewById(R.id.btnSendReminder);
     }
 
     // ── Load from Firestore ───────────────────────────────────────────────────
@@ -230,8 +229,16 @@ public class ViewEventActivity extends AppCompatActivity {
 
         btnCancelEvent.setOnClickListener(v -> showCancelConfirmation());
 
-        btnSendNotification.setOnClickListener(v ->
-                showSendNotificationDialog(event.getTitle(), event.getOrganiserName()));
+        // Reminder button — only for APPROVED events with fewer than 2 reminders sent
+        int remindersSent = event.getRemindersSent();
+        if ("APPROVED".equals(status) && remindersSent < 2) {
+            btnSendReminder.setVisibility(View.VISIBLE);
+            btnSendReminder.setText(remindersSent == 0 ? "Send 1st Reminder" : "Send 2nd Reminder");
+            btnSendReminder.setOnClickListener(v ->
+                    showSendReminderConfirmation(event.getTitle(), event.getOrganiserName(), remindersSent));
+        } else {
+            btnSendReminder.setVisibility(View.GONE);
+        }
     }
 
     // ── Cancel event ──────────────────────────────────────────────────────────
@@ -262,52 +269,63 @@ public class ViewEventActivity extends AppCompatActivity {
                 });
     }
 
-    // ── Send notification ─────────────────────────────────────────────────────
+    // ── Send reminder ─────────────────────────────────────────────────────────
 
-    private void showSendNotificationDialog(String eventTitle, String organiserName) {
-        EditText input = new EditText(this);
-        input.setHint("Enter notification message…");
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setMinLines(2);
-        int padding = (int)(16 * getResources().getDisplayMetrics().density);
-        input.setPadding(padding, padding, padding, padding);
+    private void showSendReminderConfirmation(String eventTitle, String organiserName, int remindersSent) {
+        String label = remindersSent == 0 ? "1st" : "2nd";
 
-        new AlertDialog.Builder(this)
-                .setTitle("Send Notification")
-                .setMessage("This will be visible to all students in the Eventify app.")
-                .setView(input)
-                .setPositiveButton("Send", (dialog, which) -> {
-                    String message = input.getText().toString().trim();
-                    if (message.isEmpty()) {
-                        Toast.makeText(this, "Please enter a message.", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    sendNotification(eventTitle, organiserName, message);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        View dialogView = LayoutInflater.from(this)
+                .inflate(R.layout.organiser_dialog_send_reminder, null);
+        ((TextView) dialogView.findViewById(R.id.tvDialogTitle))
+                .setText("Send " + label + " Reminder");
+        ((TextView) dialogView.findViewById(R.id.tvDialogMessage))
+                .setText("This will send a reminder notification about \""
+                        + eventTitle + "\" to all students. This cannot be undone.");
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        dialogView.findViewById(R.id.btnCancelReminder).setOnClickListener(v -> dialog.dismiss());
+        dialogView.findViewById(R.id.btnConfirmSend).setOnClickListener(v -> {
+            dialog.dismiss();
+            sendReminder(eventTitle, organiserName, remindersSent);
+        });
+
+        dialog.show();
     }
 
-    private void sendNotification(String eventTitle, String organiserName, String message) {
+    private void sendReminder(String eventTitle, String organiserName, int remindersSent) {
+        btnSendReminder.setEnabled(false);
+        String label = remindersSent == 0 ? "1st Reminder" : "2nd Reminder";
+        String title = eventTitle != null ? eventTitle : "";
+
         Map<String, Object> data = new HashMap<>();
-        data.put("eventId",      eventId);
-        data.put("eventTitle",   eventTitle != null ? eventTitle : "");
-        data.put("message",      message);
+        data.put("eventId",       eventId);
+        data.put("eventTitle",    title);
+        data.put("message",       "Reminder: Last chance to catch \"" + title + "\"!");
         data.put("organiserName", organiserName != null ? organiserName
                 : OrganiserSession.getInstance().getUsername());
-        data.put("type",         "ANNOUNCEMENT");
-        data.put("sentAt",       System.currentTimeMillis());
+        data.put("type",          "REMINDER");
+        data.put("sentAt",        System.currentTimeMillis());
 
-        repository.sendNotification(data, new FirestoreEventRepository.OnWriteCallback() {
-            @Override public void onSuccess(String documentId) {
-                Toast.makeText(ViewEventActivity.this,
-                        "Notification sent!", Toast.LENGTH_SHORT).show();
-            }
-            @Override public void onFailure(String message) {
-                Toast.makeText(ViewEventActivity.this,
-                        "Failed to send notification.", Toast.LENGTH_SHORT).show();
-            }
-        });
+        repository.sendReminderNotification(eventId, data,
+                new FirestoreEventRepository.OnOperationCallback() {
+                    @Override public void onSuccess() {
+                        Toast.makeText(ViewEventActivity.this,
+                                label + " sent!", Toast.LENGTH_SHORT).show();
+                        loadEvent();
+                    }
+                    @Override public void onFailure(String message) {
+                        btnSendReminder.setEnabled(true);
+                        Toast.makeText(ViewEventActivity.this,
+                                "Failed to send reminder.", Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
