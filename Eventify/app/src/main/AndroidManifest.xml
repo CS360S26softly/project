@@ -65,7 +65,24 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".organiser.CreateStallActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".organiser.OrganiserNotificationsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".organiser.OrganiserRequestListActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".organiser.ViewEventActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".organiser.ViewStallActivity"
             android:exported="false" />
 
         <activity
@@ -143,6 +160,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".admin.AdminStallRequestsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".admin.AdminEventDetailActivity"
             android:exported="false" />
 
@@ -160,6 +182,10 @@
 
         <activity
             android:name=".admin.AdminVenueDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".admin.AdminStallDetailActivity"
             android:exported="false" />
 
         <service

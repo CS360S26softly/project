@@ -366,25 +366,32 @@ public class EventDetailActivity extends AppCompatActivity {
 
     private void syncAddToCalendar(long epochMs) {
         if (event == null || firestoreEventId == null) return;
-        long calEventId = CalendarSyncHelper.addEvent(
-                this,
-                event.title,
-                event.description + "\nOrganised by " + event.organizer,
-                event.venue,
-                epochMs);
-        if (calEventId >= 0) {
-            CalendarPrefs.save(this, firestoreEventId, calEventId);
-            Toast.makeText(this, "Added to Google Calendar", Toast.LENGTH_SHORT).show();
-        }
+        final String title   = event.title;
+        final String desc    = event.description + "\nOrganised by " + event.organizer;
+        final String venue   = event.venue;
+        final String eventId = firestoreEventId;
+        new Thread(() -> {
+            long calEventId = CalendarSyncHelper.addEvent(this, title, desc, venue, epochMs);
+            runOnUiThread(() -> {
+                if (calEventId >= 0) {
+                    CalendarPrefs.save(EventDetailActivity.this, eventId, calEventId);
+                    Toast.makeText(EventDetailActivity.this,
+                            "Added to Google Calendar", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
     }
 
     private void removeFromCalendar() {
         if (firestoreEventId == null) return;
         long calEventId = CalendarPrefs.get(this, firestoreEventId);
-        if (calEventId >= 0) {
-            CalendarSyncHelper.removeEvent(this, calEventId);
-            CalendarPrefs.remove(this, firestoreEventId);
-        }
+        if (calEventId < 0) return;
+        final long   calId   = calEventId;
+        final String eventId = firestoreEventId;
+        new Thread(() -> {
+            CalendarSyncHelper.removeEvent(EventDetailActivity.this, calId);
+            runOnUiThread(() -> CalendarPrefs.remove(EventDetailActivity.this, eventId));
+        }).start();
     }
 
     private void showQrDialog() {

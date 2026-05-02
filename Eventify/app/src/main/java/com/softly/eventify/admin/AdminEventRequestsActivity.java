@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Admin event-requests list with Pending and Approved tabs.
+ * Admin event-requests list split into current and past requests.
  * Subscribes to a real-time Firestore listener and opens AdminEventDetailActivity on tap.
  */
 public class AdminEventRequestsActivity extends AppCompatActivity {
@@ -33,8 +33,8 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
     private TextView tvEmpty;
     private AdminEventRequestAdapter adapter;
 
-    private final List<FirestoreEvent> allEvents     = new ArrayList<>();
-    private final List<FirestoreEvent> pendingEvents = new ArrayList<>();
+    private final List<FirestoreEvent> currentEvents = new ArrayList<>();
+    private final List<FirestoreEvent> pastEvents    = new ArrayList<>();
 
     private ListenerRegistration eventsListener;
 
@@ -82,16 +82,14 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
                 .listenToAllEvents(new FirestoreEventRepository.OnEventsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestoreEvent> events) {
-                        allEvents.clear();
-                        pendingEvents.clear();
+                        currentEvents.clear();
+                        pastEvents.clear();
                         for (FirestoreEvent event : events) {
-                            allEvents.add(event);
-                            if ("PENDING".equalsIgnoreCase(event.getStatus())) {
-                                pendingEvents.add(event);
-                            }
+                            if (isCurrentRequest(event)) currentEvents.add(event);
+                            else                         pastEvents.add(event);
                         }
-                        tabLayout.getTabAt(0).setText("Pending (" + pendingEvents.size() + ")");
-                        tabLayout.getTabAt(1).setText("All Events (" + allEvents.size() + ")");
+                        tabLayout.getTabAt(0).setText("Current Requests (" + currentEvents.size() + ")");
+                        tabLayout.getTabAt(1).setText("Past Requests (" + pastEvents.size() + ")");
                         updateListForTab(tabLayout.getSelectedTabPosition());
                     }
 
@@ -105,10 +103,16 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
     }
 
     private void updateListForTab(int tabIndex) {
-        List<FirestoreEvent> listToShow = tabIndex == 0 ? pendingEvents : allEvents;
+        List<FirestoreEvent> listToShow = tabIndex == 0 ? currentEvents : pastEvents;
         adapter.setEvents(listToShow);
         tvEmpty.setVisibility(listToShow.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(listToShow.isEmpty() ? View.GONE : View.VISIBLE);
+        tvEmpty.setText(tabIndex == 0 ? "No current event requests found." : "No past event requests found.");
+    }
+
+    private boolean isCurrentRequest(FirestoreEvent event) {
+        long eventDate = event.getDateEpoch();
+        return eventDate <= 0 || eventDate >= System.currentTimeMillis();
     }
 
     @Override

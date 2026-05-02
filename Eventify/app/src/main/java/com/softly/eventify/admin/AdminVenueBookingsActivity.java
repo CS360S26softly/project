@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Admin screen listing all venue booking requests with Pending and All tabs.
+ * Admin screen listing venue booking requests split into current and past requests.
  */
 public class AdminVenueBookingsActivity extends AppCompatActivity {
 
@@ -32,8 +32,8 @@ public class AdminVenueBookingsActivity extends AppCompatActivity {
     private TextView                tvEmpty;
     private AdminVenueBookingAdapter adapter;
 
-    private final List<FirestoreVenueBooking> allBookings     = new ArrayList<>();
-    private final List<FirestoreVenueBooking> pendingBookings = new ArrayList<>();
+    private final List<FirestoreVenueBooking> currentBookings = new ArrayList<>();
+    private final List<FirestoreVenueBooking> pastBookings    = new ArrayList<>();
 
     private ListenerRegistration venueListener;
 
@@ -75,16 +75,14 @@ public class AdminVenueBookingsActivity extends AppCompatActivity {
                 .listenToAllVenueBookings(new FirestoreEventRepository.OnVenueBookingsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestoreVenueBooking> bookings) {
-                        allBookings.clear();
-                        pendingBookings.clear();
+                        currentBookings.clear();
+                        pastBookings.clear();
                         for (FirestoreVenueBooking b : bookings) {
-                            allBookings.add(b);
-                            if ("PENDING".equalsIgnoreCase(b.getStatus())) {
-                                pendingBookings.add(b);
-                            }
+                            if (isCurrentRequest(b)) currentBookings.add(b);
+                            else                     pastBookings.add(b);
                         }
-                        tabLayout.getTabAt(0).setText("Pending (" + pendingBookings.size() + ")");
-                        tabLayout.getTabAt(1).setText("All (" + allBookings.size() + ")");
+                        tabLayout.getTabAt(0).setText("Current Requests (" + currentBookings.size() + ")");
+                        tabLayout.getTabAt(1).setText("Past Requests (" + pastBookings.size() + ")");
                         updateListForTab(tabLayout.getSelectedTabPosition());
                     }
 
@@ -98,10 +96,16 @@ public class AdminVenueBookingsActivity extends AppCompatActivity {
     }
 
     private void updateListForTab(int tabIndex) {
-        List<FirestoreVenueBooking> list = tabIndex == 0 ? pendingBookings : allBookings;
+        List<FirestoreVenueBooking> list = tabIndex == 0 ? currentBookings : pastBookings;
         adapter.setItems(list);
         tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
+        tvEmpty.setText(tabIndex == 0 ? "No current venue booking requests found." : "No past venue booking requests found.");
+    }
+
+    private boolean isCurrentRequest(FirestoreVenueBooking booking) {
+        long bookingDate = booking.getBookingDateEpoch();
+        return bookingDate <= 0 || bookingDate >= System.currentTimeMillis();
     }
 
     @Override

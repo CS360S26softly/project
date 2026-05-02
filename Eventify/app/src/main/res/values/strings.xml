@@ -116,6 +116,15 @@
     <string name="request_pr">PR Request</string>
     <string name="coming_soon">Coming soon</string>
 
+    <!-- Create Stall screen -->
+    <string name="stall_registration">Stall Registration</string>
+    <string name="stall_requests_title">Stall Requests</string>
+    <string name="hint_stall_name">Stall Name</string>
+    <string name="hint_organization_name">Organisation / Society Name (optional)</string>
+    <string name="btn_approve">Approve</string>
+    <string name="btn_reject">Reject</string>
+    <string name="btn_cancel_stall">Cancel Stall</string>
+
     <!-- Create Event screen -->
     <string name="event_registration">Event Registration</string>
     <string name="fill_in_details">Fill in the details below</string>

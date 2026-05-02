@@ -38,12 +38,13 @@ public class RequestFragment extends Fragment {
         view.findViewById(R.id.cardEventRequest).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CreateEventActivity.class)));
 
+        view.findViewById(R.id.cardStallRequest).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CreateStallActivity.class)));
+
         view.findViewById(R.id.cardPrRequest).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CreatePRRequestActivity.class)));
 
         view.findViewById(R.id.cardVenueRequest).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CreateVenueBookingActivity.class)));
-
-        // Stall card remains visually disabled — wired up in a future release.
     }
 }

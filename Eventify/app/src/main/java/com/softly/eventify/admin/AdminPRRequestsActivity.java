@@ -12,7 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.chip.ChipGroup;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.admin.adapter.AdminPRRequestAdapter;
@@ -23,17 +23,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Admin screen listing all PR requests with Pending and All tabs.
+ * Admin screen listing PR requests with a status selector.
  */
 public class AdminPRRequestsActivity extends AppCompatActivity {
 
-    private TabLayout           tabLayout;
+    private ChipGroup           chipGroupStatus;
     private RecyclerView        recyclerView;
     private TextView            tvEmpty;
     private AdminPRRequestAdapter adapter;
 
-    private final List<FirestorePRRequest> allRequests     = new ArrayList<>();
     private final List<FirestorePRRequest> pendingRequests = new ArrayList<>();
+    private final List<FirestorePRRequest> approvedRequests = new ArrayList<>();
+    private final List<FirestorePRRequest> rejectedRequests = new ArrayList<>();
 
     private ListenerRegistration prListener;
 
@@ -46,9 +47,9 @@ public class AdminPRRequestsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.admin_activity_pr_requests);
 
-        tabLayout    = findViewById(R.id.tabLayout);
-        recyclerView = findViewById(R.id.recyclerView);
-        tvEmpty      = findViewById(R.id.tvEmpty);
+        chipGroupStatus = findViewById(R.id.chipGroupStatus);
+        recyclerView    = findViewById(R.id.recyclerView);
+        tvEmpty         = findViewById(R.id.tvEmpty);
 
         ((ImageButton) findViewById(R.id.btnBack)).setOnClickListener(v -> finish());
 
@@ -61,10 +62,8 @@ public class AdminPRRequestsActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
 
-        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override public void onTabSelected(TabLayout.Tab tab)   { updateListForTab(tab.getPosition()); }
-            @Override public void onTabUnselected(TabLayout.Tab tab) {}
-            @Override public void onTabReselected(TabLayout.Tab tab) {}
+        chipGroupStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (!checkedIds.isEmpty()) updateListForStatus(checkedIds.get(0));
         });
 
         loadPRRequests();
@@ -75,17 +74,16 @@ public class AdminPRRequestsActivity extends AppCompatActivity {
                 .listenToAllPRRequests(new FirestoreEventRepository.OnPRRequestsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestorePRRequest> requests) {
-                        allRequests.clear();
                         pendingRequests.clear();
+                        approvedRequests.clear();
+                        rejectedRequests.clear();
                         for (FirestorePRRequest pr : requests) {
-                            allRequests.add(pr);
-                            if ("PENDING".equalsIgnoreCase(pr.getStatus())) {
-                                pendingRequests.add(pr);
-                            }
+                            String status = pr.getStatus() != null ? pr.getStatus() : "PENDING";
+                            if ("APPROVED".equalsIgnoreCase(status))      approvedRequests.add(pr);
+                            else if ("REJECTED".equalsIgnoreCase(status)) rejectedRequests.add(pr);
+                            else                                          pendingRequests.add(pr);
                         }
-                        tabLayout.getTabAt(0).setText("Pending (" + pendingRequests.size() + ")");
-                        tabLayout.getTabAt(1).setText("All (" + allRequests.size() + ")");
-                        updateListForTab(tabLayout.getSelectedTabPosition());
+                        updateListForStatus(chipGroupStatus.getCheckedChipId());
                     }
 
                     @Override
@@ -97,11 +95,23 @@ public class AdminPRRequestsActivity extends AppCompatActivity {
                 });
     }
 
-    private void updateListForTab(int tabIndex) {
-        List<FirestorePRRequest> list = tabIndex == 0 ? pendingRequests : allRequests;
+    private void updateListForStatus(int checkedId) {
+        List<FirestorePRRequest> list;
+        String emptyMessage;
+        if (checkedId == R.id.chipApproved) {
+            list = approvedRequests;
+            emptyMessage = "No approved PR requests found.";
+        } else if (checkedId == R.id.chipRejected) {
+            list = rejectedRequests;
+            emptyMessage = "No rejected PR requests found.";
+        } else {
+            list = pendingRequests;
+            emptyMessage = "No pending PR requests found.";
+        }
         adapter.setItems(list);
         tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
+        tvEmpty.setText(emptyMessage);
     }
 
     @Override
