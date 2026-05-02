@@ -60,6 +60,27 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="@id/tvTypeBadge" />
 
+            <!-- Alternate Venue tag — shown on VENUE cards when admin assigned a different venue -->
+            <TextView
+                android:id="@+id/tvAltVenueTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="Alt. Venue"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/dark_text"
+                android:background="@drawable/bg_badge_rounded"
+                android:backgroundTint="@color/alert_amber"
+                android:visibility="gone"
+                app:layout_constraintStart_toEndOf="@id/tvStatusBadge"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="@id/tvTypeBadge" />
+
             <!-- Right icon container -->
             <FrameLayout
                 android:id="@+id/iconContainer"
@@ -114,6 +135,18 @@
                 android:textSize="13sp"
                 app:layout_constraintStart_toEndOf="@id/ivDate"
                 app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+
+            <!-- Red strikethrough overlay for the date row (used for VENUE alt-venue) -->
+            <View
+                android:id="@+id/strikeDate"
+                android:layout_width="0dp"
+                android:layout_height="2dp"
+                android:background="@color/danger_red"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="@id/ivDate"
+                app:layout_constraintEnd_toEndOf="@id/tvDate"
+                app:layout_constraintTop_toTopOf="@id/ivDate"
+                app:layout_constraintBottom_toBottomOf="@id/tvDate" />
 
             <!-- Venue row -->
             <ImageView

@@ -140,6 +140,18 @@
     <string name="ph_image_url">e.g. https://xyz.com/img</string>
     <string name="ph_poc_email">e.g. 27100xxx@lums.edu.pk</string>
 
+    <!-- Create PR Request screen -->
+    <string name="pr_request_title">PR Request</string>
+    <string name="hint_pr_purpose">For</string>
+    <string name="hint_pr_requested_items">Requested Items</string>
+    <string name="hint_pr_vendor_name">Vendor Name</string>
+    <string name="hint_pr_amount">Amount (PKR)</string>
+    <string name="hint_pr_linked_event">Linked Event (optional)</string>
+    <string name="ph_pr_purpose">What is the PR request for?</string>
+    <string name="ph_pr_items">Describe the items/services to be acquired</string>
+    <string name="ph_pr_vendor">e.g. Main Auditorium</string>
+    <string name="ph_pr_amount">e.g. 5000</string>
+
     <!-- Categories -->
     <string-array name="categories">
         <item>Technology</item>

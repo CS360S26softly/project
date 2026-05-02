@@ -19,6 +19,8 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.model.FirestorePRRequest;
+import com.softly.eventify.model.FirestoreVenueBooking;
 import com.softly.eventify.model.RequestItem;
 import com.softly.eventify.model.RequestItem.Status;
 import com.softly.eventify.organiser.adapter.RequestItemAdapter;
@@ -29,7 +31,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Organiser dashboard fragment showing an overview of submitted events and quick-action cards.
+ * Organiser dashboard fragment showing submitted events and PR requests.
  */
 public class DashboardFragment extends Fragment {
 
@@ -43,10 +45,16 @@ public class DashboardFragment extends Fragment {
     private boolean isCurrentTab = true;
 
     // Live data from Firestore
-    private final List<FirestoreEvent> currentEvents = new ArrayList<>();
-    private final List<FirestoreEvent> pastEvents    = new ArrayList<>();
+    private final List<FirestoreEvent>        currentEvents   = new ArrayList<>();
+    private final List<FirestoreEvent>        pastEvents      = new ArrayList<>();
+    private final List<FirestorePRRequest>    currentPRs      = new ArrayList<>();
+    private final List<FirestorePRRequest>    pastPRs         = new ArrayList<>();
+    private final List<FirestoreVenueBooking> currentVenues   = new ArrayList<>();
+    private final List<FirestoreVenueBooking> pastVenues      = new ArrayList<>();
 
-    private ListenerRegistration listenerRegistration;
+    private ListenerRegistration eventListener;
+    private ListenerRegistration prListener;
+    private ListenerRegistration venueListener;
 
     private final FirestoreEventRepository repository = FirestoreEventRepository.getInstance();
 
@@ -72,58 +80,119 @@ public class DashboardFragment extends Fragment {
         recyclerView       = view.findViewById(R.id.recyclerView);
         tvEmpty            = view.findViewById(R.id.tvEmpty);
 
+        View bellBtn = view.findViewById(R.id.btnHeaderNotification);
+        if (bellBtn != null) {
+            bellBtn.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), OrganiserNotificationsActivity.class)));
+        }
+
         setupRecyclerView();
         setupTabs();
         setupChips();
+    }
 
+    @Override
+    public void onStart() {
+        super.onStart();
         subscribeToEvents();
+        subscribeToPRs();
+        subscribeToVenues();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (eventListener != null) { eventListener.remove(); eventListener = null; }
+        if (prListener    != null) { prListener.remove();    prListener    = null; }
+        if (venueListener != null) { venueListener.remove(); venueListener = null; }
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        if (listenerRegistration != null) {
-            listenerRegistration.remove();
-            listenerRegistration = null;
-        }
+        if (eventListener != null) { eventListener.remove(); eventListener = null; }
+        if (prListener    != null) { prListener.remove();    prListener    = null; }
+        if (venueListener != null) { venueListener.remove(); venueListener = null; }
     }
 
-    // ── Firestore subscription ─────────────────────────────────────────────────
+    // ── Firestore subscriptions ────────────────────────────────────────────────
 
     private void subscribeToEvents() {
         String uid = OrganiserSession.getInstance().getUid();
         if (uid == null) return;
 
-        listenerRegistration = repository.listenToOrganiserEvents(uid,
+        eventListener = repository.listenToOrganiserEvents(uid,
                 new FirestoreEventRepository.OnEventsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestoreEvent> events) {
                         if (!isAdded()) return;
-
-                        // Auto-complete any events whose date has passed
                         repository.autoCompleteExpiredEvents(events);
-
-                        // Partition into current vs past
                         currentEvents.clear();
                         pastEvents.clear();
                         for (FirestoreEvent e : events) {
-                            if (e.isCurrentEvent()) {
-                                currentEvents.add(e);
-                            } else {
-                                pastEvents.add(e);
-                            }
+                            if (e.isCurrentEvent()) currentEvents.add(e);
+                            else                     pastEvents.add(e);
                         }
-
                         refreshList(null);
                     }
 
                     @Override
                     public void onFailure(String message) {
-                        if (isAdded()) {
-                            tvEmpty.setVisibility(View.VISIBLE);
-                            tvEmpty.setText("Failed to load events.");
-                            recyclerView.setVisibility(View.GONE);
+                        if (isAdded()) showError();
+                    }
+                });
+    }
+
+    private void subscribeToPRs() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        prListener = repository.listenToOrganiserPRRequests(uid,
+                new FirestoreEventRepository.OnPRRequestsLoadedCallback() {
+                    @Override
+                    public void onSuccess(List<FirestorePRRequest> prs) {
+                        if (!isAdded()) return;
+                        currentPRs.clear();
+                        pastPRs.clear();
+                        for (FirestorePRRequest pr : prs) {
+                            String s = pr.getStatus() != null ? pr.getStatus() : "PENDING";
+                            if ("REJECTED".equalsIgnoreCase(s)) pastPRs.add(pr);
+                            else                                 currentPRs.add(pr);
                         }
+                        refreshList(null);
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        // PRs unavailable — events still show fine
+                    }
+                });
+    }
+
+    private void subscribeToVenues() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null) return;
+
+        venueListener = repository.listenToOrganiserVenueBookings(uid,
+                new FirestoreEventRepository.OnVenueBookingsLoadedCallback() {
+                    @Override
+                    public void onSuccess(List<FirestoreVenueBooking> bookings) {
+                        if (!isAdded()) return;
+                        currentVenues.clear();
+                        pastVenues.clear();
+                        for (FirestoreVenueBooking b : bookings) {
+                            // All venue bookings (including rejected) appear on the Current tab
+                            // so the Rejected chip filter works. Rejected also appear on Past tab.
+                            currentVenues.add(b);
+                            String s = b.getStatus() != null ? b.getStatus() : "PENDING";
+                            if ("REJECTED".equalsIgnoreCase(s)) pastVenues.add(b);
+                        }
+                        refreshList(null);
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        // Venues unavailable — other items still show fine
                     }
                 });
     }
@@ -135,12 +204,32 @@ public class DashboardFragment extends Fragment {
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
         adapter.setOnItemClickListener(item -> {
-            if (item.getType() != RequestItem.Type.EVENT) return;
             if (item.getId() == null) return;
-
-            Intent intent = new Intent(requireContext(), ViewEventActivity.class);
-            intent.putExtra(ViewEventActivity.EXTRA_EVENT_ID, item.getId());
-            startActivity(intent);
+            if (item.getType() == RequestItem.Type.EVENT) {
+                Intent intent = new Intent(requireContext(), ViewEventActivity.class);
+                intent.putExtra(ViewEventActivity.EXTRA_EVENT_ID, item.getId());
+                startActivity(intent);
+            } else if (item.getType() == RequestItem.Type.PR) {
+                if (item.getStatus() == Status.PENDING) {
+                    Intent intent = new Intent(requireContext(), CreatePRRequestActivity.class);
+                    intent.putExtra(CreatePRRequestActivity.EXTRA_PR_ID, item.getId());
+                    startActivity(intent);
+                } else {
+                    Intent intent = new Intent(requireContext(), OrganiserPRDetailActivity.class);
+                    intent.putExtra(OrganiserPRDetailActivity.EXTRA_PR_ID, item.getId());
+                    startActivity(intent);
+                }
+            } else if (item.getType() == RequestItem.Type.VENUE) {
+                if (item.getStatus() == Status.PENDING) {
+                    Intent intent = new Intent(requireContext(), CreateVenueBookingActivity.class);
+                    intent.putExtra(CreateVenueBookingActivity.EXTRA_BOOKING_ID, item.getId());
+                    startActivity(intent);
+                } else {
+                    Intent intent = new Intent(requireContext(), OrganiserVenueDetailActivity.class);
+                    intent.putExtra(OrganiserVenueDetailActivity.EXTRA_BOOKING_ID, item.getId());
+                    startActivity(intent);
+                }
+            }
         });
     }
 
@@ -153,11 +242,8 @@ public class DashboardFragment extends Fragment {
                 isCurrentTab = tab.getPosition() == 0;
                 scrollChipsCurrent.setVisibility(isCurrentTab ? View.VISIBLE : View.GONE);
                 scrollChipsPast.setVisibility(isCurrentTab ? View.GONE : View.VISIBLE);
-                if (isCurrentTab) {
-                    ((Chip) chipGroupCurrent.getChildAt(0)).setChecked(true);
-                } else {
-                    ((Chip) chipGroupPast.getChildAt(0)).setChecked(true);
-                }
+                if (isCurrentTab) ((Chip) chipGroupCurrent.getChildAt(0)).setChecked(true);
+                else              ((Chip) chipGroupPast.getChildAt(0)).setChecked(true);
                 refreshList(null);
             }
 
@@ -173,8 +259,8 @@ public class DashboardFragment extends Fragment {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
             Status filter = null;
-            if (id == R.id.chipApproved)           filter = Status.APPROVED;
-            else if (id == R.id.chipPending)       filter = Status.PENDING;
+            if (id == R.id.chipApproved)             filter = Status.APPROVED;
+            else if (id == R.id.chipPending)         filter = Status.PENDING;
             else if (id == R.id.chipRejectedCurrent) filter = Status.REJECTED;
             refreshList(filter);
         });
@@ -183,9 +269,9 @@ public class DashboardFragment extends Fragment {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
             Status filter = null;
-            if (id == R.id.chipCompleted)          filter = Status.COMPLETED;
-            else if (id == R.id.chipCancelled)     filter = Status.CANCELLED;
-            else if (id == R.id.chipRejectedPast)  filter = Status.REJECTED;
+            if (id == R.id.chipCompleted)         filter = Status.COMPLETED;
+            else if (id == R.id.chipCancelled)    filter = Status.CANCELLED;
+            else if (id == R.id.chipRejectedPast) filter = Status.REJECTED;
             refreshList(filter);
         });
     }
@@ -193,19 +279,30 @@ public class DashboardFragment extends Fragment {
     // ── Refresh ───────────────────────────────────────────────────────────────
 
     private void refreshList(@Nullable Status statusFilter) {
-        List<FirestoreEvent> source = isCurrentTab ? currentEvents : pastEvents;
+        List<RequestItem> items = new ArrayList<>();
 
-        List<RequestItem> items;
-        if (statusFilter == null) {
-            items = source.stream()
-                    .map(FirestoreEvent::toRequestItem)
-                    .collect(Collectors.toList());
-        } else {
-            final String statusName = statusFilter.name();
-            items = source.stream()
-                    .filter(e -> statusName.equals(e.getStatus()))
-                    .map(FirestoreEvent::toRequestItem)
-                    .collect(Collectors.toList());
+        // Events
+        List<FirestoreEvent> eventSource = isCurrentTab ? currentEvents : pastEvents;
+        for (FirestoreEvent e : eventSource) {
+            if (statusFilter == null || statusFilter.name().equals(e.getStatus())) {
+                items.add(e.toRequestItem());
+            }
+        }
+
+        // PRs
+        List<FirestorePRRequest> prSource = isCurrentTab ? currentPRs : pastPRs;
+        for (FirestorePRRequest pr : prSource) {
+            if (statusFilter == null || statusFilter.name().equals(pr.getStatus())) {
+                items.add(pr.toRequestItem());
+            }
+        }
+
+        // Venue bookings
+        List<FirestoreVenueBooking> venueSource = isCurrentTab ? currentVenues : pastVenues;
+        for (FirestoreVenueBooking b : venueSource) {
+            if (statusFilter == null || statusFilter.name().equals(b.getStatus())) {
+                items.add(b.toRequestItem());
+            }
         }
 
         adapter.updateData(items);
@@ -214,5 +311,11 @@ public class DashboardFragment extends Fragment {
         tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
         tvEmpty.setText(isCurrentTab ? R.string.empty_current : R.string.empty_past);
+    }
+
+    private void showError() {
+        tvEmpty.setVisibility(View.VISIBLE);
+        tvEmpty.setText("Failed to load requests.");
+        recyclerView.setVisibility(View.GONE);
     }
 }

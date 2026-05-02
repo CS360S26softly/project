@@ -9,6 +9,7 @@ import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.WriteBatch;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.FirestoreNotification;
+import com.softly.eventify.model.FirestorePRRequest;
 import com.softly.eventify.organiser.OrganiserSession;
 
 import java.util.ArrayList;
@@ -25,9 +26,12 @@ import java.util.Map;
  */
 public class FirestoreEventRepository {
 
-    private static final String COL_EVENTS        = "events";
-    private static final String COL_ORGANISERS    = "organisers";
-    private static final String COL_NOTIFICATIONS = "notifications";
+    private static final String COL_EVENTS                   = "events";
+    private static final String COL_ORGANISERS               = "organisers";
+    private static final String COL_NOTIFICATIONS            = "notifications";
+    private static final String COL_PR_REQUESTS              = "pr_requests";
+    private static final String COL_VENUE_BOOKINGS           = "venue_bookings";
+    private static final String COL_ORGANISER_NOTIFICATIONS  = "organiser_notifications";
 
     // ── Callback interfaces ───────────────────────────────────────────────────
 
@@ -70,6 +74,16 @@ public class FirestoreEventRepository {
 
     public interface OnAttendeesLoadedCallback {
         void onSuccess(List<AttendeeInfo> attendees);
+        void onFailure(String message);
+    }
+
+    public interface OnPRRequestsLoadedCallback {
+        void onSuccess(List<FirestorePRRequest> requests);
+        void onFailure(String message);
+    }
+
+    public interface OnPRRequestLoadedCallback {
+        void onSuccess(FirestorePRRequest request);
         void onFailure(String message);
     }
 
@@ -602,6 +616,217 @@ public class FirestoreEventRepository {
                     callback.onSuccess(events);
                 })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    // ── PR Requests ───────────────────────────────────────────────────────────
+
+    /** Creates a new PR request document; returns the auto-generated document ID. */
+    public void createPRRequest(Map<String, Object> data, OnWriteCallback callback) {
+        db.collection(COL_PR_REQUESTS)
+                .add(data)
+                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Updates specific fields of an existing PR request document. */
+    public void updatePRRequest(String id, Map<String, Object> updates, OnWriteCallback callback) {
+        db.collection(COL_PR_REQUESTS).document(id)
+                .update(updates)
+                .addOnSuccessListener(v -> callback.onSuccess(id))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Convenience: update only the status field of a PR request. */
+    public void updatePRRequestStatus(String id, String newStatus, OnOperationCallback callback) {
+        Map<String, Object> update = new HashMap<>();
+        update.put("status", newStatus);
+        db.collection(COL_PR_REQUESTS).document(id)
+                .update(update)
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /** Fetches a single PR request by its Firestore document ID. */
+    public void getPRRequestById(String id, OnPRRequestLoadedCallback callback) {
+        db.collection(COL_PR_REQUESTS).document(id)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!snapshot.exists()) {
+                        callback.onFailure("PR request not found.");
+                        return;
+                    }
+                    FirestorePRRequest req = snapshot.toObject(FirestorePRRequest.class);
+                    if (req != null) req.setId(snapshot.getId());
+                    callback.onSuccess(req);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /**
+     * Real-time listener for ALL PR requests — used by the admin portal.
+     * Ordered newest-first by createdAt.
+     */
+    public ListenerRegistration listenToAllPRRequests(OnPRRequestsLoadedCallback callback) {
+        return db.collection(COL_PR_REQUESTS)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestorePRRequest> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestorePRRequest req = doc.toObject(FirestorePRRequest.class);
+                        if (req != null) {
+                            req.setId(doc.getId());
+                            list.add(req);
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    /**
+     * Real-time listener for a specific organiser's PR requests.
+     * Used by the organiser's "My PR Requests" view.
+     */
+    public ListenerRegistration listenToOrganiserPRRequests(String organiserUid,
+                                                             OnPRRequestsLoadedCallback callback) {
+        return db.collection(COL_PR_REQUESTS)
+                .whereEqualTo("organiserUid", organiserUid)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestorePRRequest> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestorePRRequest req = doc.toObject(FirestorePRRequest.class);
+                        if (req != null) {
+                            req.setId(doc.getId());
+                            list.add(req);
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    // ── Venue Bookings ────────────────────────────────────────────────────────
+
+    public interface OnVenueBookingsLoadedCallback {
+        void onSuccess(List<com.softly.eventify.model.FirestoreVenueBooking> bookings);
+        void onFailure(String message);
+    }
+
+    public interface OnVenueBookingLoadedCallback {
+        void onSuccess(com.softly.eventify.model.FirestoreVenueBooking booking);
+        void onFailure(String message);
+    }
+
+    public void createVenueBooking(Map<String, Object> data, OnWriteCallback callback) {
+        db.collection(COL_VENUE_BOOKINGS)
+                .add(data)
+                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    public void updateVenueBooking(String id, Map<String, Object> updates, OnWriteCallback callback) {
+        db.collection(COL_VENUE_BOOKINGS).document(id)
+                .update(updates)
+                .addOnSuccessListener(v -> callback.onSuccess(id))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    public void getVenueBookingById(String id, OnVenueBookingLoadedCallback callback) {
+        db.collection(COL_VENUE_BOOKINGS).document(id)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!snapshot.exists()) { callback.onFailure("Not found."); return; }
+                    com.softly.eventify.model.FirestoreVenueBooking b =
+                            snapshot.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                    if (b != null) b.setId(snapshot.getId());
+                    callback.onSuccess(b);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Real-time listener for ALL venue bookings — admin portal, newest first. */
+    public ListenerRegistration listenToAllVenueBookings(OnVenueBookingsLoadedCallback callback) {
+        return db.collection(COL_VENUE_BOOKINGS)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<com.softly.eventify.model.FirestoreVenueBooking> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        com.softly.eventify.model.FirestoreVenueBooking b =
+                                doc.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                        if (b != null) { b.setId(doc.getId()); list.add(b); }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    /** Real-time listener for a specific organiser's venue bookings, newest first. */
+    public ListenerRegistration listenToOrganiserVenueBookings(String organiserUid,
+                                                                OnVenueBookingsLoadedCallback callback) {
+        return db.collection(COL_VENUE_BOOKINGS)
+                .whereEqualTo("organiserUid", organiserUid)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<com.softly.eventify.model.FirestoreVenueBooking> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        com.softly.eventify.model.FirestoreVenueBooking b =
+                                doc.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                        if (b != null) { b.setId(doc.getId()); list.add(b); }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    // ── Organiser Notifications ───────────────────────────────────────────────
+
+    /**
+     * Writes an organiser notification to organiser_notifications/{organiserUid}/items.
+     * Called by the admin portal when approving or rejecting a PR request.
+     */
+    public void sendOrganiserNotification(String organiserUid, Map<String, Object> data,
+                                          OnWriteCallback callback) {
+        db.collection(COL_ORGANISER_NOTIFICATIONS)
+                .document(organiserUid)
+                .collection("items")
+                .add(data)
+                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /**
+     * Real-time listener for organiser notifications (newest first).
+     * Used by OrganiserNotificationsActivity.
+     */
+    public ListenerRegistration listenToOrganiserNotifications(String organiserUid,
+                                                                OnOrganiserNotificationsCallback callback) {
+        return db.collection(COL_ORGANISER_NOTIFICATIONS)
+                .document(organiserUid)
+                .collection("items")
+                .orderBy("sentAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<Map<String, Object>> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        Map<String, Object> item = doc.getData();
+                        if (item != null) {
+                            item.put("id", doc.getId());
+                            list.add(item);
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    public interface OnOrganiserNotificationsCallback {
+        void onSuccess(List<Map<String, Object>> notifications);
+        void onFailure(String message);
     }
 
     /**

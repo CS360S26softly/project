@@ -88,7 +88,86 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
         h.tvTitle.setText(item.getTitle());
         h.tvDate.setText(item.getDate());
         h.tvVenue.setText(item.getVenue());
-        h.tvRsvp.setText(ctx.getString(R.string.label_rsvps, item.getSignups(), item.getCapacity()));
+
+        // Alt. Venue tag — only for VENUE type with an alternate venue
+        if (item.getType() == RequestItem.Type.VENUE
+                && item.getAlternateVenue() != null && !item.getAlternateVenue().isEmpty()) {
+            h.tvAltVenueTag.setVisibility(View.VISIBLE);
+        } else {
+            h.tvAltVenueTag.setVisibility(View.GONE);
+        }
+
+        h.strikeDate.setVisibility(View.GONE);
+        h.tvDate.setTextColor(ctx.getColor(R.color.secondary_text_color));
+        h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+
+        // Row icons + content vary by type
+        if (item.getType() == RequestItem.Type.EVENT) {
+            // date = event date, venue = venue, rsvp = signups
+            h.ivDate.setImageResource(R.drawable.ic_calendar);
+            h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivVenue.setImageResource(R.drawable.ic_location);
+            h.ivVenue.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.tvVenue.setTextColor(ctx.getColor(R.color.secondary_text_color));
+            h.ivVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setVisibility(View.VISIBLE);
+            h.ivRsvp.setImageResource(R.drawable.ic_people);
+            h.ivRsvp.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setText(ctx.getString(R.string.label_rsvps, item.getSignups(), item.getCapacity()));
+            h.tvRsvp.setTextColor(ctx.getColor(R.color.secondary_text_color));
+        } else if (item.getType() == RequestItem.Type.PR) {
+            // date = amount (currency icon), venue = linked event (calendar icon)
+            h.ivDate.setImageResource(R.drawable.ic_currency);
+            h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivVenue.setImageResource(R.drawable.ic_calendar);
+            h.ivVenue.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.tvVenue.setTextColor(ctx.getColor(R.color.secondary_text_color));
+            h.ivVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setVisibility(View.VISIBLE);
+            if (item.getPrNumber() != null && !item.getPrNumber().isEmpty()) {
+                h.ivRsvp.setImageResource(R.drawable.ic_check_circle);
+                h.ivRsvp.setColorFilter(ctx.getColor(R.color.success_green));
+                h.ivRsvp.setVisibility(View.VISIBLE);
+                h.tvRsvp.setVisibility(View.VISIBLE);
+                h.tvRsvp.setText("PR# " + item.getPrNumber());
+                h.tvRsvp.setTextColor(ctx.getColor(R.color.success_green));
+            } else {
+                h.ivRsvp.setVisibility(View.GONE);
+                h.tvRsvp.setVisibility(View.GONE);
+            }
+        } else if (item.getType() == RequestItem.Type.VENUE) {
+            // date = booking schedule, venue = approved/requested venue, rsvp = capacity
+            h.ivDate.setImageResource(R.drawable.ic_clock);
+            h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivVenue.setImageResource(R.drawable.ic_location);
+            h.ivVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setText(item.getVenue());
+            if (item.getAlternateVenue() != null && !item.getAlternateVenue().isEmpty()) {
+                h.ivVenue.setColorFilter(ctx.getColor(R.color.alert_amber));
+                h.tvVenue.setTextColor(ctx.getColor(R.color.alert_amber));
+            } else {
+                h.ivVenue.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+                h.tvVenue.setTextColor(ctx.getColor(R.color.secondary_text_color));
+            }
+            h.ivRsvp.setImageResource(R.drawable.ic_people);
+            h.ivRsvp.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setVisibility(View.VISIBLE);
+            h.tvRsvp.setText("Capacity: " + item.getSignups());
+            h.tvRsvp.setTextColor(ctx.getColor(R.color.secondary_text_color));
+        } else {
+            h.ivDate.setImageResource(R.drawable.ic_calendar);
+            h.ivDate.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivVenue.setImageResource(R.drawable.ic_location);
+            h.ivVenue.setColorFilter(ctx.getColor(R.color.tertiary_text_color));
+            h.ivVenue.setVisibility(View.VISIBLE);
+            h.tvVenue.setVisibility(View.VISIBLE);
+            h.ivRsvp.setVisibility(View.GONE);
+            h.tvRsvp.setVisibility(View.GONE);
+        }
     }
 
     @Override
@@ -98,9 +177,10 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
 
     private String typeLabelFor(RequestItem.Type type) {
         switch (type) {
-            case STALL: return "Stall";
-            case PR:    return "PR Request";
-            default:    return "Event";
+            case STALL:  return "Stall";
+            case PR:     return "PR Request";
+            case VENUE:  return "Venue";
+            default:     return "Event";
         }
     }
 
@@ -128,9 +208,10 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
 
     private int iconResFor(RequestItem.Type type) {
         switch (type) {
-            case STALL: return R.drawable.ic_store;
-            case PR:    return R.drawable.ic_campaign;
-            default:    return R.drawable.ic_calendar;
+            case STALL:  return R.drawable.ic_store;
+            case PR:     return R.drawable.ic_campaign;
+            case VENUE:  return R.drawable.ic_location;
+            default:     return R.drawable.ic_calendar;
         }
     }
 
@@ -139,8 +220,9 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        ImageView ivEventThumbnail, ivTypeIcon;
-        TextView tvTypeBadge, tvStatusBadge, tvTitle, tvDate, tvVenue, tvRsvp;
+        ImageView ivEventThumbnail, ivTypeIcon, ivDate, ivVenue, ivRsvp;
+        TextView tvTypeBadge, tvStatusBadge, tvAltVenueTag, tvTitle, tvDate, tvVenue, tvRsvp;
+        android.view.View strikeDate;
         FrameLayout iconContainer;
 
         ViewHolder(@NonNull View itemView) {
@@ -148,12 +230,17 @@ public class RequestItemAdapter extends RecyclerView.Adapter<RequestItemAdapter.
             ivEventThumbnail = itemView.findViewById(R.id.ivEventThumbnail);
             tvTypeBadge   = itemView.findViewById(R.id.tvTypeBadge);
             tvStatusBadge = itemView.findViewById(R.id.tvStatusBadge);
+            tvAltVenueTag = itemView.findViewById(R.id.tvAltVenueTag);
             tvTitle       = itemView.findViewById(R.id.tvTitle);
             tvDate        = itemView.findViewById(R.id.tvDate);
             tvVenue       = itemView.findViewById(R.id.tvVenue);
             tvRsvp        = itemView.findViewById(R.id.tvRsvp);
             ivTypeIcon    = itemView.findViewById(R.id.ivTypeIcon);
             iconContainer = itemView.findViewById(R.id.iconContainer);
+            ivDate        = itemView.findViewById(R.id.ivDate);
+            ivVenue       = itemView.findViewById(R.id.ivVenue);
+            ivRsvp        = itemView.findViewById(R.id.ivRsvp);
+            strikeDate    = itemView.findViewById(R.id.strikeDate);
         }
     }
 }
