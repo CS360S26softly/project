@@ -1,13 +1,18 @@
 package com.softly.eventify.student;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreNotification;
@@ -17,7 +22,9 @@ import com.softly.eventify.student.model.NotificationItem;
 import com.softly.eventify.student.util.NotificationPrefs;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Student activity listing all in-app notifications; marks items as read via SharedPreferences.
@@ -46,6 +53,28 @@ public class NotificationsActivity extends AppCompatActivity {
         rv.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
         rv.setAdapter(adapter);
 
+        // --- SWIPE TO DELETE LOGIC ---
+        ItemTouchHelper touchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int position = viewHolder.getAdapterPosition();
+                NotificationItem swipedItem = adapter.getItemAt(position);
+
+                // Hide it for this specific user permanently (using firestoreId)
+                hideNotificationLocally(swipedItem.firestoreId);
+
+                // Remove it from the UI instantly
+                adapter.removeItem(position);
+            }
+        });
+        touchHelper.attachToRecyclerView(rv);
+        // -----------------------------
+
         attachListener();
     }
 
@@ -54,6 +83,19 @@ public class NotificationsActivity extends AppCompatActivity {
         super.onDestroy();
         if (listener != null) { listener.remove(); listener = null; }
     }
+
+    // --- LOCAL HIDDEN PREFS LOGIC ---
+    private void hideNotificationLocally(String notificationId) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || notificationId == null) return;
+
+        String userId = user.getUid();
+        SharedPreferences prefs = getSharedPreferences("EventifyPrefs_" + userId, MODE_PRIVATE);
+        Set<String> deletedIds = new HashSet<>(prefs.getStringSet("deleted_notifications", new HashSet<>()));
+        deletedIds.add(notificationId);
+        prefs.edit().putStringSet("deleted_notifications", deletedIds).apply();
+    }
+    // --------------------------------
 
     // ── Firestore ─────────────────────────────────────────────────────────────
 
@@ -74,8 +116,23 @@ public class NotificationsActivity extends AppCompatActivity {
     }
 
     private List<NotificationItem> toDisplayItems(List<FirestoreNotification> notifications) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        Set<String> deletedIds = new HashSet<>();
+
+        // Grab the hidden IDs for this specific user
+        if (user != null) {
+            SharedPreferences prefs = getSharedPreferences("EventifyPrefs_" + user.getUid(), MODE_PRIVATE);
+            deletedIds = prefs.getStringSet("deleted_notifications", new HashSet<>());
+        }
+
         List<NotificationItem> items = new ArrayList<>();
         for (FirestoreNotification n : notifications) {
+            // SKIP IF IT HAS BEEN SWIPED AWAY
+            if (deletedIds.contains(n.getId())) {
+                continue;
+            }
+
+            // Preserved Qasim's updated logic here
             int iconType = iconTypeFor(n.getType(), n.getSourceType());
             String title    = n.getEventTitle() != null ? n.getEventTitle() : "Notification";
             String subtitle = n.getMessage()    != null ? n.getMessage()    : "";
