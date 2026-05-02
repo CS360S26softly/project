@@ -452,6 +452,23 @@ public class FirestoreEventRepository {
     }
 
     /**
+     * Writes a reminder notification to Firestore and increments the event's remindersSent counter.
+     * The counter advances 0 → 1 → 2; at 2 no more reminders can be sent.
+     */
+    public void sendReminderNotification(String eventId, Map<String, Object> notificationData,
+                                         OnOperationCallback callback) {
+        db.collection(COL_NOTIFICATIONS)
+                .add(notificationData)
+                .addOnSuccessListener(ref ->
+                    db.collection(COL_EVENTS).document(eventId)
+                            .update("remindersSent", com.google.firebase.firestore.FieldValue.increment(1))
+                            .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                            .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); })
+                )
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /**
      * Checks all events in the provided list and auto-completes any whose date has passed
      * and whose status is not already terminal (COMPLETED / REJECTED / CANCELLED).
      * Writes are fire-and-forget (no callback needed for the caller).

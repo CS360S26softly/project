@@ -48,8 +48,7 @@ public class CreateEventActivity extends AppCompatActivity {
                                tilEndDate, tilEndTime, tilVenue, tilCapacity, tilPocEmail;
     private TextInputEditText etEventTitle, etDescription, etDate, etTime,
                                etEndDate, etEndTime, etVenue, etCapacity, etPocEmail;
-    private AutoCompleteTextView actvCategory, actvDepartment,
-                                  actvFirstReminder, actvSecondReminder;
+    private AutoCompleteTextView actvCategory, actvDepartment;
     private MaterialButton btnSubmit, btnChooseImage, btnRemoveImage;
     private ImageView      ivEventImagePreview;
     private TextView       tvUploadStatus;
@@ -142,8 +141,6 @@ public class CreateEventActivity extends AppCompatActivity {
 
         actvCategory       = findViewById(R.id.actvCategory);
         actvDepartment     = findViewById(R.id.actvDepartment);
-        actvFirstReminder  = findViewById(R.id.actvFirstReminder);
-        actvSecondReminder = findViewById(R.id.actvSecondReminder);
 
         btnSubmit        = findViewById(R.id.btnSubmit);
         btnChooseImage   = findViewById(R.id.btnChooseImage);
@@ -155,11 +152,8 @@ public class CreateEventActivity extends AppCompatActivity {
     private void setupDropdowns() {
         String[] categories  = getResources().getStringArray(R.array.categories);
         String[] departments = getResources().getStringArray(R.array.departments);
-        String[] reminders   = getResources().getStringArray(R.array.reminder_options);
         actvCategory.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, categories));
         actvDepartment.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, departments));
-        actvFirstReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
-        actvSecondReminder.setAdapter(new ArrayAdapter<>(this, R.layout.list_item_dropdown, reminders));
     }
 
     private void setupDateTimePickers() {
@@ -483,9 +477,6 @@ public class CreateEventActivity extends AppCompatActivity {
         long dateEpoch = FirestoreEvent.toEpochMillis(eventDateTime);
         long endDateEpoch = FirestoreEvent.toEpochMillis(buildEndEventDateTime());
 
-        LocalDateTime firstReminder  = computeReminder(eventDateTime, actvFirstReminder.getText().toString());
-        LocalDateTime secondReminder = computeReminder(eventDateTime, actvSecondReminder.getText().toString());
-
         OrganiserSession session = OrganiserSession.getInstance();
 
         Map<String, Object> data = new HashMap<>();
@@ -505,8 +496,6 @@ public class CreateEventActivity extends AppCompatActivity {
         data.put("organiserUid",        session.getUid());
         data.put("organiserEmail",      session.getEmail());
         data.put("organiserName",       session.getUsername());
-        data.put("firstReminderEpoch",  firstReminder  != null ? FirestoreEvent.toEpochMillis(firstReminder)  : 0L);
-        data.put("secondReminderEpoch", secondReminder != null ? FirestoreEvent.toEpochMillis(secondReminder) : 0L);
 
         data.values().removeIf(v -> v == null);
 
@@ -648,18 +637,6 @@ public class CreateEventActivity extends AppCompatActivity {
                 endYear, endMonth + 1, endDay,
                 endHour, endMinute
         );
-    }
-
-    private LocalDateTime computeReminder(LocalDateTime eventDate, String option) {
-        if (option == null) return null;
-        switch (option) {
-            case "Day of event":  return eventDate.toLocalDate().atTime(8, 0);
-            case "1 day before":  return eventDate.minusDays(1);
-            case "2 days before": return eventDate.minusDays(2);
-            case "3 days before": return eventDate.minusDays(3);
-            case "1 week before": return eventDate.minusWeeks(1);
-            default:              return null;
-        }
     }
 
     private String categoryFromDisplay(String display) {

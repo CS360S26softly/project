@@ -37,6 +37,7 @@ public class FirestoreEvent {
     private String  organiserName;
     private long    firstReminderEpoch;
     private long    secondReminderEpoch;
+    private int     remindersSent;
     private long    createdAt;
 
     /** Required no-arg constructor for Firestore SDK. */
@@ -64,6 +65,7 @@ public class FirestoreEvent {
     public String getOrganiserName()        { return organiserName; }
     public long   getFirstReminderEpoch()   { return firstReminderEpoch; }
     public long   getSecondReminderEpoch()  { return secondReminderEpoch; }
+    public int    getRemindersSent()        { return remindersSent; }
     public long   getCreatedAt()            { return createdAt; }
 
     // ── Setters ──────────────────────────────────────────────────────────────
@@ -88,6 +90,7 @@ public class FirestoreEvent {
     public void setOrganiserName(String organiserName)             { this.organiserName = organiserName; }
     public void setFirstReminderEpoch(long firstReminderEpoch)     { this.firstReminderEpoch = firstReminderEpoch; }
     public void setSecondReminderEpoch(long secondReminderEpoch)   { this.secondReminderEpoch = secondReminderEpoch; }
+    public void setRemindersSent(int remindersSent)                { this.remindersSent = remindersSent; }
     public void setCreatedAt(long createdAt)                       { this.createdAt = createdAt; }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
