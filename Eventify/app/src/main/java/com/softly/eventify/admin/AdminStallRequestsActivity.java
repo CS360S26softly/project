@@ -192,10 +192,7 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
     }
 
     private boolean isCurrentRequest(FirestoreStall stall) {
-        long dateEpoch = stall.getDateEpoch();
-        if (dateEpoch <= 0) return true;
-        long endOfStallDay = dateEpoch + (24L * 60L * 60L * 1000L);
-        return endOfStallDay >= System.currentTimeMillis();
+        return !stall.isDatePassed();
     }
 
     private void confirmStatusChange(FirestoreStall stall, String newStatus,

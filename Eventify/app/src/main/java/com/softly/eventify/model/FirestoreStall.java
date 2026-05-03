@@ -73,6 +73,13 @@ public class FirestoreStall {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    /** True if the stall's date has passed. */
+    public boolean isDatePassed() {
+        if (dateEpoch <= 0) return false;
+        long endOfStallDay = dateEpoch + (24L * 60L * 60L * 1000L);
+        return endOfStallDay < System.currentTimeMillis();
+    }
+
     /** True if this stall's date is today in the device's local timezone. */
     public boolean isTodayStall() {
         if (dateEpoch <= 0) return false;

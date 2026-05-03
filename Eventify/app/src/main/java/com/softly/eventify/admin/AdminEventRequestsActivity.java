@@ -169,8 +169,7 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
     }
 
     private boolean isCurrentRequest(FirestoreEvent event) {
-        long eventDate = event.getDateEpoch();
-        return eventDate <= 0 || eventDate >= System.currentTimeMillis();
+        return !event.isDatePassed();
     }
 
     @Override
