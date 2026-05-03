@@ -314,9 +314,27 @@ public class ViewEventActivity extends AppCompatActivity {
         repository.updateEventStatus(eventId, "CANCELLED",
                 new FirestoreEventRepository.OnOperationCallback() {
                     @Override public void onSuccess() {
-                        Toast.makeText(ViewEventActivity.this,
-                                "Event cancelled.", Toast.LENGTH_SHORT).show();
-                        finish();
+                        // Send cancellation notification
+                        Map<String, Object> data = new HashMap<>();
+                        data.put("eventId", eventId);
+                        data.put("eventTitle", tvTitle.getText().toString());
+                        data.put("message", "The event \"" + tvTitle.getText().toString() + "\" has been cancelled.");
+                        data.put("organiserName", OrganiserSession.getInstance().getUsername());
+                        data.put("type", "CANCELLATION");
+                        data.put("sentAt", System.currentTimeMillis());
+
+                        repository.sendNotification(data, new FirestoreEventRepository.OnWriteCallback() {
+                            @Override public void onSuccess(String docId) {
+                                Toast.makeText(ViewEventActivity.this,
+                                        "Event cancelled and attendees notified.", Toast.LENGTH_SHORT).show();
+                                finish();
+                            }
+                            @Override public void onFailure(String msg) {
+                                Toast.makeText(ViewEventActivity.this,
+                                        "Event cancelled, but failed to notify attendees.", Toast.LENGTH_SHORT).show();
+                                finish();
+                            }
+                        });
                     }
                     @Override public void onFailure(String message) {
                         btnCancelEvent.setEnabled(true);
