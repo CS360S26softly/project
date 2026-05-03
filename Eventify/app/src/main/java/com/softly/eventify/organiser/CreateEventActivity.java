@@ -151,6 +151,13 @@ public class CreateEventActivity extends AppCompatActivity {
         tvUploadStatus   = findViewById(R.id.tvUploadStatus);
     }
 
+
+    private boolean isToday(int year, int month, int day) {
+        Calendar today = Calendar.getInstance();
+        return today.get(Calendar.YEAR) == year &&
+                today.get(Calendar.MONTH) == month &&
+                today.get(Calendar.DAY_OF_MONTH) == day;
+    }
     private void setupDropdowns() {
         String[] categories  = getResources().getStringArray(R.array.categories);
         String[] departments = getResources().getStringArray(R.array.departments);
@@ -327,13 +334,35 @@ public class CreateEventActivity extends AppCompatActivity {
                 .build();
 
         picker.addOnPositiveButtonClickListener(v -> {
-            selectedHour   = picker.getHour();
-            selectedMinute = picker.getMinute();
+            int pickedHour = picker.getHour();
+            int pickedMinute = picker.getMinute();
+
+            // NEW CONSTRAINT: Prevent picking a past time if the event is today
+            if (dateSet && isToday(selectedYear, selectedMonth, selectedDay) && !editMode) {
+                Calendar now = Calendar.getInstance();
+                int currentHour = now.get(Calendar.HOUR_OF_DAY);
+                int currentMinute = now.get(Calendar.MINUTE);
+
+                if (pickedHour < currentHour || (pickedHour == currentHour && pickedMinute < currentMinute)) {
+                    Toast.makeText(this, "Start time cannot be in the past.", Toast.LENGTH_SHORT).show();
+                    tilTime.setError("Select a valid time");
+                    return; // Reject selection and keep picker closed
+                }
+            }
+
+            selectedHour   = pickedHour;
+            selectedMinute = pickedMinute;
             timeSet = true;
             String amPm = selectedHour >= 12 ? "PM" : "AM";
             int displayHour = selectedHour % 12 == 0 ? 12 : selectedHour % 12;
             etTime.setText(String.format("%02d:%02d %s", displayHour, selectedMinute, amPm));
             tilTime.setError(null);
+
+            // Reset end time to enforce logic flow
+            if (endTimeSet) {
+                etEndTime.setText("");
+                endTimeSet = false;
+            }
         });
 
         picker.show(getSupportFragmentManager(), "TIME_PICKER");
@@ -343,7 +372,23 @@ public class CreateEventActivity extends AppCompatActivity {
         if (getSupportFragmentManager().findFragmentByTag("END_DATE_PICKER") != null) {
             return;
         }
-        long currentSelection = MaterialDatePicker.todayInUtcMilliseconds();
+
+        // Determine the minimum allowed date
+        long minConstraint = MaterialDatePicker.todayInUtcMilliseconds();
+        long currentSelection = minConstraint;
+
+        if (dateSet) {
+            Calendar startCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            startCal.set(selectedYear, selectedMonth, selectedDay, 0, 0, 0);
+            startCal.set(Calendar.MILLISECOND, 0);
+            minConstraint = startCal.getTimeInMillis();
+
+            // Default selection to the start date if end date isn't set yet
+            if (!endDateSet) {
+                currentSelection = minConstraint;
+            }
+        }
+
         if (endDateSet) {
             Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
             cal.set(endYear, endMonth, endDay, 0, 0, 0);
@@ -351,8 +396,9 @@ public class CreateEventActivity extends AppCompatActivity {
             currentSelection = cal.getTimeInMillis();
         }
 
+        // Apply dynamic constraints
         CalendarConstraints constraints = new CalendarConstraints.Builder()
-                .setValidator(DateValidatorPointForward.now())
+                .setValidator(DateValidatorPointForward.from(minConstraint))
                 .build();
 
         MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
@@ -371,6 +417,12 @@ public class CreateEventActivity extends AppCompatActivity {
             endDateSet = true;
             etEndDate.setText(String.format("%02d/%02d/%04d", endDay, endMonth + 1, endYear));
             tilEndDate.setError(null);
+
+            // If they change the end date, force them to re-validate the end time
+            if (endTimeSet) {
+                etEndTime.setText("");
+                endTimeSet = false;
+            }
         });
 
         datePicker.show(getSupportFragmentManager(), "END_DATE_PICKER");
@@ -393,8 +445,25 @@ public class CreateEventActivity extends AppCompatActivity {
                 .build();
 
         picker.addOnPositiveButtonClickListener(v -> {
-            endHour   = picker.getHour();
-            endMinute = picker.getMinute();
+            int pickedHour = picker.getHour();
+            int pickedMinute = picker.getMinute();
+
+            // NEW CONSTRAINT: End time must be after start time if on the same day
+            if (dateSet && timeSet && endDateSet) {
+                if (selectedYear == endYear && selectedMonth == endMonth && selectedDay == endDay) {
+                    if (pickedHour < selectedHour || (pickedHour == selectedHour && pickedMinute <= selectedMinute)) {
+                        Toast.makeText(this, "End time must be after start time.", Toast.LENGTH_SHORT).show();
+                        tilEndTime.setError("Select a valid time");
+                        return; // Reject selection
+                    }
+                }
+            } else if (!timeSet) {
+                Toast.makeText(this, "Please select a start time first.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            endHour   = pickedHour;
+            endMinute = pickedMinute;
             endTimeSet = true;
             String amPm = endHour >= 12 ? "PM" : "AM";
             int displayHour = endHour % 12 == 0 ? 12 : endHour % 12;
