@@ -75,6 +75,8 @@ public class ViewEventActivity extends AppCompatActivity {
         }
 
         btnBack.setOnClickListener(v -> finish());
+        findViewById(R.id.btnNotifications).setOnClickListener(v ->
+                startActivity(new Intent(this, OrganiserNotificationsActivity.class)));
     }
 
     @Override

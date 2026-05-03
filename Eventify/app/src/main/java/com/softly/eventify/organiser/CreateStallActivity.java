@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.Toast;
@@ -94,6 +95,8 @@ public class CreateStallActivity extends AppCompatActivity {
     private void setupButtons() {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
+        findViewById(R.id.btnNotifications).setOnClickListener(v ->
+                startActivity(new Intent(this, OrganiserNotificationsActivity.class)));
         btnSubmit.setOnClickListener(v -> submitStall());
     }
 

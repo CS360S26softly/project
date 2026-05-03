@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -170,6 +171,8 @@ public class CreateEventActivity extends AppCompatActivity {
     private void setupButtons() {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
+        findViewById(R.id.btnNotifications).setOnClickListener(v ->
+                startActivity(new Intent(this, OrganiserNotificationsActivity.class)));
         btnSubmit.setOnClickListener(v -> submitEvent());
         btnChooseImage.setOnClickListener(v -> imagePickerLauncher.launch("image/*"));
         btnRemoveImage.setOnClickListener(v -> clearImage());

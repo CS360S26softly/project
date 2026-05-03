@@ -75,6 +75,9 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        view.findViewById(R.id.btnHeaderNotification).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), OrganiserNotificationsActivity.class)));
+
         tvAvatarInitial  = view.findViewById(R.id.tvAvatarInitial);
         tvOrgName        = view.findViewById(R.id.tvOrgName);
         flAvatarFallback = view.findViewById(R.id.flAvatarFallback);
