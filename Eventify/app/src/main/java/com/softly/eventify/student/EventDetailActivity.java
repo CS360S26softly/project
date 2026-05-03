@@ -42,6 +42,8 @@ public class EventDetailActivity extends AppCompatActivity {
     public static final String EXTRA_EVENT_ID    = "event_id";
     /** Legacy: pass an event title to fall back to mock data. */
     public static final String EXTRA_EVENT_TITLE = "event_title";
+    /** Pass a serialised {@link com.softly.eventify.model.FirestoreEvent} to skip the Firestore fetch (useful for tests). */
+    public static final String EXTRA_EVENT_OBJECT = "event_object";
 
     private EventDetailItem event;       // populated from mock or Firestore
     private String firestoreEventId;     // non-null when loaded from Firestore
@@ -59,6 +61,18 @@ public class EventDetailActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.student_activity_event_detail);
+
+        // Test / preview path: caller supplies a pre-built event — skip Firestore entirely.
+        com.softly.eventify.model.FirestoreEvent preloaded =
+                (com.softly.eventify.model.FirestoreEvent) getIntent().getSerializableExtra(EXTRA_EVENT_OBJECT);
+        if (preloaded != null) {
+            firestoreEventId = preloaded.getId();
+            pendingCalendarEpoch = preloaded.getDateEpoch();
+            event = toDetailItem(preloaded);
+            showLoading(false);
+            onEventReady();
+            return;
+        }
 
         firestoreEventId = getIntent().getStringExtra(EXTRA_EVENT_ID);
 

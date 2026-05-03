@@ -40,6 +40,8 @@ import java.util.Map;
  */
 public class StudentLoginActivity extends AppCompatActivity {
 
+    private static final String LUMS_EMAIL_DOMAIN = "@lums.edu.pk";
+
     private TextInputEditText etEmail, etPassword;
     private TextInputLayout tilEmail, tilPassword;
     private FirebaseAuth mAuth;
@@ -99,6 +101,9 @@ public class StudentLoginActivity extends AppCompatActivity {
         } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             tilEmail.setError("Enter a valid email address");
             valid = false;
+        } else if (!isValidLumsEmail(email)) {
+            tilEmail.setError("Please use a valid LUMS email");
+            valid = false;
         } else {
             tilEmail.setError(null);
         }
@@ -148,8 +153,9 @@ public class StudentLoginActivity extends AppCompatActivity {
                         Exception ex = task.getException();
                         if (ex instanceof FirebaseTooManyRequestsException) {
                             tilPassword.setError("Too many attempts from this device/network. Wait 15-30 minutes and try again, or switch network.");
-                        } else if (ex instanceof FirebaseAuthInvalidUserException
-                                || ex instanceof FirebaseAuthInvalidCredentialsException) {
+                        } else if (ex instanceof FirebaseAuthInvalidUserException) {
+                            tilEmail.setError("User not found. Sign up to create an account.");
+                        } else if (ex instanceof FirebaseAuthInvalidCredentialsException) {
                             tilPassword.setError("Invalid email or password.");
                         } else {
                             String message = ex != null
@@ -159,6 +165,13 @@ public class StudentLoginActivity extends AppCompatActivity {
                         }
                     }
                 });
+    }
+
+    private boolean isValidLumsEmail(String email) {
+        return !TextUtils.isEmpty(email)
+                && !email.contains(" ")
+                && email.endsWith(LUMS_EMAIL_DOMAIN)
+                && email.indexOf('@') > 0;
     }
 
     private void showResendVerificationDialog(FirebaseUser user) {
