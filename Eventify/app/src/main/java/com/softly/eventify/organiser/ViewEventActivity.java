@@ -1,10 +1,14 @@
 package com.softly.eventify.organiser;
 
+import android.app.Dialog;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -12,7 +16,6 @@ import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bumptech.glide.Glide;
@@ -58,7 +61,7 @@ public class ViewEventActivity extends AppCompatActivity {
     private MaterialCardView cardAttendees, cardReviews;
     private MaterialButton   btnViewList, btnViewReviews, btnEditEvent, btnCancelEvent,
                               btnSendReminder;
-    private TextView         tvReviewRating;
+    private TextView         tvReviewRating, tvCreatedByDelegate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -110,6 +113,7 @@ public class ViewEventActivity extends AppCompatActivity {
         btnEditEvent         = findViewById(R.id.btnEditEvent);
         btnCancelEvent       = findViewById(R.id.btnCancelEvent);
         btnSendReminder      = findViewById(R.id.btnSendReminder);
+        tvCreatedByDelegate  = findViewById(R.id.tvCreatedByDelegate);
     }
 
     // ── Load from Firestore ───────────────────────────────────────────────────
@@ -146,6 +150,14 @@ public class ViewEventActivity extends AppCompatActivity {
         tvVenue.setText(event.getVenue());
         tvRsvpCount.setText(getString(R.string.label_rsvps, event.getSignupsCount(), event.getCapacity()));
         tvDescription.setText(event.getDescription() != null ? event.getDescription() : "");
+
+        String delegateName = event.getDelegateStudentName();
+        if (delegateName != null && !delegateName.isEmpty()) {
+            tvCreatedByDelegate.setText("Submitted via " + delegateName);
+            tvCreatedByDelegate.setVisibility(View.VISIBLE);
+        } else {
+            tvCreatedByDelegate.setVisibility(View.GONE);
+        }
 
         // Hero image — load from Storage if available, else keep static placeholder
         String imageUrl = event.getImageUrl();
@@ -264,12 +276,37 @@ public class ViewEventActivity extends AppCompatActivity {
     // ── Cancel event ──────────────────────────────────────────────────────────
 
     private void showCancelConfirmation() {
-        new AlertDialog.Builder(this)
-                .setTitle("Cancel Event")
-                .setMessage("Are you sure you want to cancel this event? This cannot be undone.")
-                .setPositiveButton("Yes, Cancel", (dialog, which) -> cancelEvent())
-                .setNegativeButton("No", null)
-                .show();
+        View dialogView = LayoutInflater.from(this)
+                .inflate(R.layout.admin_dialog_cancel_event, null);
+        ((TextView) dialogView.findViewById(R.id.tvDialogMessage))
+                .setText("Are you sure you want to cancel this event? This cannot be undone.");
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        bg.setColor(androidx.core.content.ContextCompat.getColor(this, R.color.primary_color));
+        dialogView.setBackground(bg);
+        dialogView.setClipToOutline(true);
+
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.setContentView(dialogView);
+
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        dialogView.findViewById(R.id.btnNevermind).setOnClickListener(v -> dialog.dismiss());
+        dialogView.findViewById(R.id.btnConfirmCancel).setOnClickListener(v -> {
+            dialog.dismiss();
+            cancelEvent();
+        });
+
+        dialog.show();
     }
 
     private void cancelEvent() {
@@ -302,12 +339,15 @@ public class ViewEventActivity extends AppCompatActivity {
                 .setText("This will send a reminder notification about \""
                         + eventTitle + "\" to all students. This cannot be undone.");
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(dialogView)
-                .create();
-
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.setContentView(dialogView);
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
 
         dialogView.findViewById(R.id.btnCancelReminder).setOnClickListener(v -> dialog.dismiss());

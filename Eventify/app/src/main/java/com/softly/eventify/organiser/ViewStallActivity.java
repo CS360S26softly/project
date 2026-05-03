@@ -35,6 +35,7 @@ public class ViewStallActivity extends AppCompatActivity {
     private TextView tvVenue;
     private TextView tvContact;
     private TextView tvDescription;
+    private TextView tvCreatedByDelegate;
     private View progressBar;
     private View contentView;
 
@@ -72,7 +73,8 @@ public class ViewStallActivity extends AppCompatActivity {
         tvTime = findViewById(R.id.tvTime);
         tvVenue = findViewById(R.id.tvVenue);
         tvContact = findViewById(R.id.tvContact);
-        tvDescription = findViewById(R.id.tvDescription);
+        tvDescription      = findViewById(R.id.tvDescription);
+        tvCreatedByDelegate = findViewById(R.id.tvCreatedByDelegate);
         btnCancelStall = findViewById(R.id.btnPrimaryAction);
         findViewById(R.id.btnSecondaryAction).setVisibility(View.GONE);
     }
@@ -105,6 +107,13 @@ public class ViewStallActivity extends AppCompatActivity {
         tvVenue.setText(stall.getVenue() != null ? stall.getVenue() : "—");
         tvContact.setText(stall.getPointOfContactEmail() != null ? stall.getPointOfContactEmail() : "—");
         tvDescription.setText(stall.getDescription() != null ? stall.getDescription() : "");
+        String delegateName = stall.getDelegateStudentName();
+        if (delegateName != null && !delegateName.isEmpty()) {
+            tvCreatedByDelegate.setText("Submitted via " + delegateName);
+            tvCreatedByDelegate.setVisibility(View.VISIBLE);
+        } else {
+            tvCreatedByDelegate.setVisibility(View.GONE);
+        }
 
         tvStatusBadge.setText(statusLabel(status));
         GradientDrawable statusBg = (GradientDrawable) tvStatusBadge.getBackground().mutate();

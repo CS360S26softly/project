@@ -499,6 +499,10 @@ public class CreateEventActivity extends AppCompatActivity {
         data.put("organiserUid",        session.getUid());
         data.put("organiserEmail",      session.getEmail());
         data.put("organiserName",       session.getUsername());
+        if (session.isDelegateMode()) {
+            data.put("delegateStudentUid",  session.getDelegateStudentUid());
+            data.put("delegateStudentName", session.getDelegateStudentName());
+        }
 
         data.values().removeIf(v -> v == null);
 

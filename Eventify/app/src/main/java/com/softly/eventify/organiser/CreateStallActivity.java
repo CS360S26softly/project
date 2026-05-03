@@ -215,6 +215,10 @@ public class CreateStallActivity extends AppCompatActivity {
         data.put("department",           session.getDepartment());
         data.put("status",               "PENDING");
         data.put("createdAt",            System.currentTimeMillis());
+        if (session.isDelegateMode()) {
+            data.put("delegateStudentUid",  session.getDelegateStudentUid());
+            data.put("delegateStudentName", session.getDelegateStudentName());
+        }
 
         repository.createStall(data, new FirestoreStallRepository.OnWriteCallback() {
             @Override

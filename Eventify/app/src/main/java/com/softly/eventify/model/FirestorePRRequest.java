@@ -55,6 +55,8 @@ public class FirestorePRRequest {
     private String       organiserEmail;
     private String       organiserName;
     private long         createdAt;           // epoch ms
+    private String       delegateStudentUid;
+    private String       delegateStudentName;
 
     // Required no-arg constructor for Firestore deserialization
     public FirestorePRRequest() {}
@@ -76,6 +78,8 @@ public class FirestorePRRequest {
     public String       getOrganiserEmail()      { return organiserEmail; }
     public String       getOrganiserName()       { return organiserName; }
     public long         getCreatedAt()           { return createdAt; }
+    public String       getDelegateStudentUid()  { return delegateStudentUid; }
+    public String       getDelegateStudentName() { return delegateStudentName; }
 
     // ── Setters ───────────────────────────────────────────────────────────────
 
@@ -94,6 +98,8 @@ public class FirestorePRRequest {
     public void setOrganiserEmail(String organiserEmail)      { this.organiserEmail = organiserEmail; }
     public void setOrganiserName(String organiserName)        { this.organiserName = organiserName; }
     public void setCreatedAt(long createdAt)                  { this.createdAt = createdAt; }
+    public void setDelegateStudentUid(String v)               { this.delegateStudentUid = v; }
+    public void setDelegateStudentName(String v)              { this.delegateStudentName = v; }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 

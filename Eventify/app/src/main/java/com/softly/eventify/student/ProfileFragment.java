@@ -21,7 +21,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import android.util.TypedValue;
+import android.widget.LinearLayout;
+
 import com.bumptech.glide.Glide;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
@@ -31,11 +35,13 @@ import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
 import com.softly.eventify.RoleSelectActivity;
 import com.softly.eventify.model.enums.Category;
+import com.softly.eventify.organiser.OrganiserSession;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.dialog.EditInterestsDialog;
 import com.softly.eventify.student.dialog.EditProfileDialog;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Student profile fragment showing account details, interests, and providing logout and edit dialogs.
@@ -99,6 +105,93 @@ public class ProfileFragment extends Fragment {
 
         // Logout card
         view.findViewById(R.id.cardLogout).setOnClickListener(v -> showLogoutDialog());
+
+        loadDelegateOrgs(view);
+    }
+
+    private void loadDelegateOrgs(View view) {
+        String uid = SessionManager.getUid();
+        if (uid == null) return;
+
+        FirestoreEventRepository.getInstance().getDelegateOrganisers(uid,
+                new FirestoreEventRepository.OnDelegateOrganisersCallback() {
+                    @Override
+                    public void onSuccess(List<Map<String, Object>> orgs) {
+                        if (!isAdded() || orgs.isEmpty()) return;
+                        View cardOrgAccess   = view.findViewById(R.id.cardOrgAccess);
+                        LinearLayout llOrgs  = view.findViewById(R.id.llDelegateOrgs);
+                        cardOrgAccess.setVisibility(View.VISIBLE);
+                        llOrgs.removeAllViews();
+                        for (Map<String, Object> org : orgs) {
+                            buildSwitchRow(llOrgs, org);
+                        }
+                    }
+                    @Override public void onFailure(String msg) { /* leave card hidden */ }
+                });
+    }
+
+    private void buildSwitchRow(LinearLayout container, Map<String, Object> org) {
+        String orgUid   = (String) org.get("orgUid");
+        String orgName  = (String) org.get("orgName");
+        String orgEmail = (String) org.get("orgEmail");
+        String dept     = org.containsKey("department") ? (String) org.get("department") : "CCA";
+        String label    = "Switch to " + (orgName != null ? orgName : orgEmail);
+
+        MaterialButton btn = new MaterialButton(requireContext(),
+                null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        btn.setText(label);
+        btn.setAllCaps(false);
+        int textColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.secondary_color);
+        btn.setTextColor(textColor);
+        btn.setStrokeColor(android.content.res.ColorStateList.valueOf(textColor));
+        btn.setCornerRadius((int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 10, getResources().getDisplayMetrics()));
+        btn.setIconResource(R.drawable.ic_person_add);
+        btn.setIconTint(android.content.res.ColorStateList.valueOf(textColor));
+        btn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        btn.setIconPadding((int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics()));
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48,
+                        getResources().getDisplayMetrics()));
+        lp.bottomMargin = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics());
+        btn.setLayoutParams(lp);
+
+        btn.setOnClickListener(v -> switchToOrganiser(orgUid, orgEmail, orgName, dept));
+        container.addView(btn);
+    }
+
+    private void switchToOrganiser(String orgUid, String orgEmail, String orgName, String dept) {
+        if (orgUid == null) return;
+        String studentUid  = SessionManager.getUid();
+        String studentName = SessionManager.getStudentName();
+
+        FirestoreEventRepository.getInstance().fetchOrCreateOrganiserProfile(
+                orgUid,
+                orgEmail != null ? orgEmail : "",
+                new FirestoreEventRepository.OnProfileLoadedCallback() {
+                    @Override public void onSuccess(String username, String department) {
+                        if (!isAdded()) return;
+                        OrganiserSession session = OrganiserSession.getInstance();
+                        session.set(orgUid,
+                                orgEmail != null ? orgEmail : "",
+                                username,
+                                department);
+                        session.setDelegate(studentUid, studentName);
+                        Intent intent = new Intent(requireContext(),
+                                com.softly.eventify.organiser.MainActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        startActivity(intent);
+                    }
+                    @Override public void onFailure(String msg) {
+                        if (!isAdded()) return;
+                        Toast.makeText(requireContext(),
+                                "Could not load organiser profile.", Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     private void loadProfileImage() {

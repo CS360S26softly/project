@@ -348,6 +348,7 @@
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
                     android:hint="Password"
                     app:hintTextColor="@color/secondary_color"
                     app:boxStrokeColor="@color/input_stroke_color"
@@ -368,6 +369,24 @@
                         android:textColor="@color/primary_text_color"
                         android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Grant Organiser Access -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGrantAccess"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="Grant Organiser Access"
+                    android:textAllCaps="false"
+                    android:textColor="@color/secondary_color"
+                    android:textSize="14sp"
+                    app:strokeColor="@color/secondary_color"
+                    app:strokeWidth="1dp"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_person_add"
+                    app:iconTint="@color/secondary_color"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

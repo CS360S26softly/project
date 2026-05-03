@@ -219,6 +219,10 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
         data.put("organiserEmail",     session.getEmail());
         data.put("organiserName",      session.getUsername());
         data.put("department",         session.getDepartment());
+        if (session.isDelegateMode()) {
+            data.put("delegateStudentUid",  session.getDelegateStudentUid());
+            data.put("delegateStudentName", session.getDelegateStudentName());
+        }
 
         if (editMode) {
             data.put("status", "PENDING");
