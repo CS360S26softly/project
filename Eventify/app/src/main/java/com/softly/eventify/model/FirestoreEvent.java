@@ -15,7 +15,7 @@ import java.time.format.DateTimeFormatter;
  * Dates are stored as epoch milliseconds (long) to avoid Timestamp import complexity
  * and to remain compatible with the existing LocalDateTime usage elsewhere.
  */
-public class FirestoreEvent {
+public class FirestoreEvent implements java.io.Serializable {
 
     private String  id;
     private String  title;

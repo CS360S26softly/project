@@ -76,7 +76,10 @@ public class OrganiserAuthManager {
 
     private String friendlyMessage(String raw) {
         if (raw == null) return "Authentication failed. Please try again.";
-        if (raw.contains("INVALID_LOGIN_CREDENTIALS") || raw.contains("wrong-password") || raw.contains("user-not-found")) {
+        if (raw.contains("user-not-found") || raw.contains("USER_NOT_FOUND")) {
+            return "No account found with this email.";
+        }
+        if (raw.contains("INVALID_LOGIN_CREDENTIALS") || raw.contains("wrong-password")) {
             return "Invalid email or password.";
         }
         if (raw.contains("network")) {

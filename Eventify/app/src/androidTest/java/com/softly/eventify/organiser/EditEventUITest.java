@@ -6,15 +6,19 @@ import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
-import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.is;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.material.textfield.TextInputLayout;
 import com.softly.eventify.R;
 
+import org.hamcrest.Description;
+import org.hamcrest.Matcher;
+import org.hamcrest.TypeSafeMatcher;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -72,7 +76,26 @@ public class EditEventUITest {
 
         onView(withId(R.id.btnSubmit)).perform(scrollTo(), click());
 
-        onView(withId(R.id.tilDate)).check(matches(isDisplayed()));
-        onView(withText("Please select a date")).check(matches(isDisplayed()));
+        onView(withId(R.id.tilDate))
+                .check(matches(hasTextInputLayoutErrorText("Please select a start date")));
+    }
+
+    private static Matcher<android.view.View> hasTextInputLayoutErrorText(String expectedError) {
+        return new TypeSafeMatcher<android.view.View>() {
+            @Override
+            protected boolean matchesSafely(android.view.View view) {
+                if (!(view instanceof TextInputLayout)) {
+                    return false;
+                }
+                TextInputLayout layout = (TextInputLayout) view;
+                CharSequence error = layout.getError();
+                return is(expectedError).matches(error != null ? error.toString() : null);
+            }
+
+            @Override
+            public void describeTo(Description description) {
+                description.appendText("with TextInputLayout error: " + expectedError);
+            }
+        };
     }
 }

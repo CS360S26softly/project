@@ -44,9 +44,13 @@ public class NotificationsActivity extends AppCompatActivity {
         RecyclerView rv = findViewById(R.id.rvNotifications);
         adapter = new NotificationAdapter(this);
         adapter.setOnNotificationClickListener((eventId, eventTitle) -> {
-            if (eventId == null) return; // stall or non-event notifications — no detail screen
+            if (eventId == null && eventTitle == null) return;
             Intent intent = new Intent(this, EventDetailActivity.class);
-            intent.putExtra(EventDetailActivity.EXTRA_EVENT_ID, eventId);
+            if (eventId != null) {
+                intent.putExtra(EventDetailActivity.EXTRA_EVENT_ID, eventId);
+            } else {
+                intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, eventTitle);
+            }
             startActivity(intent);
         });
         rv.setLayoutManager(new LinearLayoutManager(this));

@@ -31,6 +31,8 @@ public class ExploreFragmentTest {
 
         onView(withId(R.id.rvEvents)).check(matches(isDisplayed()));
 
+        // Filter chips are hidden behind btnFilter — reveal them first
+        onView(withId(R.id.btnFilter)).perform(click());
         onView(withId(R.id.chipTechnology)).perform(click());
         onView(withId(R.id.chipTechnology)).check(matches(isChecked()));
         onView(withId(R.id.rvEvents)).check(matches(isDisplayed()));

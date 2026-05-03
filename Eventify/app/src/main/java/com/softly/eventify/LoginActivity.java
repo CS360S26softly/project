@@ -230,7 +230,11 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onFailure(String message) {
                 setLoading(false);
-                tilPassword.setError(message);
+                if (message.startsWith("No account found")) {
+                    tilEmail.setError(message);
+                } else {
+                    tilPassword.setError(message);
+                }
             }
         });
     }
@@ -284,7 +288,11 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onFailure(String message) {
                 setLoading(false);
-                tilPassword.setError(message);
+                if (message.startsWith("No account found")) {
+                    tilEmail.setError(message);
+                } else {
+                    tilPassword.setError(message);
+                }
             }
         });
     }
