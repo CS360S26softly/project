@@ -20,6 +20,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.softly.eventify.admin.AdminSession;
 import com.softly.eventify.organiser.OrganiserSession;
+import com.softly.eventify.service.AuthRoleRepository;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.service.OrganiserAuthManager;
 
@@ -159,23 +160,44 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onSuccess() {
                 String uid = OrganiserAuthManager.getInstance().getCurrentUser().getUid();
-                FirestoreEventRepository.getInstance()
-                        .fetchOrCreateOrganiserProfile(uid, email, new FirestoreEventRepository.OnProfileLoadedCallback() {
-                            @Override
-                            public void onSuccess(String username, String department) {
-                                OrganiserSession.getInstance().set(uid, email, username, department);
-                                setLoading(false);
-                                launchPortal();
-                            }
+                AuthRoleRepository.getInstance().resolveRole(uid, new AuthRoleRepository.RoleCallback() {
+                    @Override
+                    public void onSuccess(String role) {
+                        if (!AuthRoleRepository.ROLE_ORGANISER.equals(role)) {
+                            rejectRoleMismatch();
+                            return;
+                        }
 
-                            @Override
-                            public void onFailure(String message) {
-                                // Profile fetch failed — still let them in with email as username
-                                OrganiserSession.getInstance().set(uid, email, email.split("@")[0], "CCA");
-                                setLoading(false);
-                                launchPortal();
-                            }
-                        });
+                        FirestoreEventRepository.getInstance()
+                                .fetchOrCreateOrganiserProfile(uid, email,
+                                        new FirestoreEventRepository.OnProfileLoadedCallback() {
+                                            @Override
+                                            public void onSuccess(String username, String department) {
+                                                OrganiserSession.getInstance()
+                                                        .set(uid, email, username, department);
+                                                AuthRoleRepository.getInstance()
+                                                        .saveRole(uid, AuthRoleRepository.ROLE_ORGANISER);
+                                                setLoading(false);
+                                                launchPortal();
+                                            }
+
+                                            @Override
+                                            public void onFailure(String message) {
+                                                OrganiserSession.getInstance()
+                                                        .set(uid, email, fallbackName(email), "CCA");
+                                                AuthRoleRepository.getInstance()
+                                                        .saveRole(uid, AuthRoleRepository.ROLE_ORGANISER);
+                                                setLoading(false);
+                                                launchPortal();
+                                            }
+                                        });
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        rejectRoleMismatch();
+                    }
+                });
             }
 
             @Override
@@ -192,22 +214,44 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onSuccess() {
                 String uid = OrganiserAuthManager.getInstance().getCurrentUser().getUid();
-                FirestoreEventRepository.getInstance()
-                        .fetchOrCreateAdminProfile(uid, email, new FirestoreEventRepository.OnProfileLoadedCallback() {
-                            @Override
-                            public void onSuccess(String name, String department) {
-                                AdminSession.getInstance().set(uid, email, name, department);
-                                setLoading(false);
-                                launchPortal();
-                            }
+                AuthRoleRepository.getInstance().resolveRole(uid, new AuthRoleRepository.RoleCallback() {
+                    @Override
+                    public void onSuccess(String role) {
+                        if (!AuthRoleRepository.ROLE_ADMIN.equals(role)) {
+                            rejectRoleMismatch();
+                            return;
+                        }
 
-                            @Override
-                            public void onFailure(String message) {
-                                AdminSession.getInstance().set(uid, email, email.split("@")[0], "CCA");
-                                setLoading(false);
-                                launchPortal();
-                            }
-                        });
+                        FirestoreEventRepository.getInstance()
+                                .fetchOrCreateAdminProfile(uid, email,
+                                        new FirestoreEventRepository.OnProfileLoadedCallback() {
+                                            @Override
+                                            public void onSuccess(String name, String department) {
+                                                AdminSession.getInstance()
+                                                        .set(uid, email, name, department);
+                                                AuthRoleRepository.getInstance()
+                                                        .saveRole(uid, AuthRoleRepository.ROLE_ADMIN);
+                                                setLoading(false);
+                                                launchPortal();
+                                            }
+
+                                            @Override
+                                            public void onFailure(String message) {
+                                                AdminSession.getInstance()
+                                                        .set(uid, email, fallbackName(email), "CCA");
+                                                AuthRoleRepository.getInstance()
+                                                        .saveRole(uid, AuthRoleRepository.ROLE_ADMIN);
+                                                setLoading(false);
+                                                launchPortal();
+                                            }
+                                        });
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        rejectRoleMismatch();
+                    }
+                });
             }
 
             @Override
@@ -216,6 +260,14 @@ public class LoginActivity extends AppCompatActivity {
                 tilPassword.setError(message);
             }
         });
+    }
+
+    private void rejectRoleMismatch() {
+        OrganiserAuthManager.getInstance().signOut();
+        OrganiserSession.getInstance().clear();
+        AdminSession.getInstance().clear();
+        setLoading(false);
+        tilPassword.setError("This account is not authorised for this portal.");
     }
 
     private void setLoading(boolean loading) {
@@ -244,5 +296,11 @@ public class LoginActivity extends AppCompatActivity {
 
     private String text(TextInputEditText et) {
         return et.getText() != null ? et.getText().toString().trim() : "";
+    }
+
+    private String fallbackName(String email) {
+        if (email == null || email.isEmpty()) return "User";
+        int at = email.indexOf("@");
+        return at > 0 ? email.substring(0, at) : email;
     }
 }

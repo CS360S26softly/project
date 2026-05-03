@@ -1,6 +1,7 @@
 package com.softly.eventify.student;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -42,6 +43,10 @@ public class ExploreFragment extends Fragment {
     private List<Category> userInterests = new ArrayList<>();
     private String activeFilter = null;
     private String searchQuery  = "";
+    private boolean showingPast = false;
+
+    private TextView tabUpcoming;
+    private TextView tabPast;
 
     private ListenerRegistration eventsListener;
     private ListenerRegistration notifListener;
@@ -104,6 +109,12 @@ public class ExploreFragment extends Fragment {
         });
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
         rv.setAdapter(adapter);
+
+        // Upcoming / Past toggle
+        tabUpcoming = view.findViewById(R.id.tabUpcoming);
+        tabPast = view.findViewById(R.id.tabPast);
+        tabUpcoming.setOnClickListener(v -> selectTab(false));
+        tabPast.setOnClickListener(v -> selectTab(true));
 
         // Search
         TextInputEditText etSearch = view.findViewById(R.id.etSearch);
@@ -192,7 +203,7 @@ public class ExploreFragment extends Fragment {
 
     private void attachEventsListener() {
         eventsListener = FirestoreEventRepository.getInstance()
-                .listenToApprovedEvents(new FirestoreEventRepository.OnEventsLoadedCallback() {
+                .listenToStudentEvents(new FirestoreEventRepository.OnEventsLoadedCallback() {
                     @Override public void onSuccess(List<FirestoreEvent> events) {
                         allEvents = toCardItems(events);
                         applyFilter();
@@ -263,6 +274,8 @@ public class ExploreFragment extends Fragment {
                     e.getTitle(),
                     "by " + (e.getOrganiserName() != null ? e.getOrganiserName() : ""),
                     dateTime,
+                    e.getDateEpoch(),
+                    e.getEndDateEpoch(),
                     e.getVenue() != null ? e.getVenue() : "",
                     e.getSignupsCount(),
                     catLabel,
@@ -296,9 +309,40 @@ public class ExploreFragment extends Fragment {
 
     // ── Filter ────────────────────────────────────────────────────────────────
 
+    private void selectTab(boolean past) {
+        showingPast = past;
+        if (tabUpcoming == null || tabPast == null) return;
+        if (past) {
+            tabPast.setBackgroundResource(R.drawable.bg_segment_selected);
+            tabPast.setTextColor(getResources().getColor(R.color.dark_text, null));
+            tabPast.setTypeface(null, Typeface.BOLD);
+            tabUpcoming.setBackground(null);
+            tabUpcoming.setTextColor(getResources().getColor(R.color.tertiary_text_color, null));
+            tabUpcoming.setTypeface(null, Typeface.NORMAL);
+        } else {
+            tabUpcoming.setBackgroundResource(R.drawable.bg_segment_selected);
+            tabUpcoming.setTextColor(getResources().getColor(R.color.dark_text, null));
+            tabUpcoming.setTypeface(null, Typeface.BOLD);
+            tabPast.setBackground(null);
+            tabPast.setTextColor(getResources().getColor(R.color.tertiary_text_color, null));
+            tabPast.setTypeface(null, Typeface.NORMAL);
+        }
+        applyFilter();
+    }
+
     private void applyFilter() {
+        long now = System.currentTimeMillis();
         List<EventCardItem> filtered = new ArrayList<>();
         for (EventCardItem item : allEvents) {
+            // Use end time as the boundary; fall back to start time if no end time is set
+            long boundary = item.endDateEpoch > 0 ? item.endDateEpoch : item.dateEpoch;
+            boolean passesTime;
+            if (showingPast) {
+                passesTime = boundary > 0 && boundary < now;
+            } else {
+                passesTime = boundary == 0 || boundary >= now;
+            }
+
             boolean passesCategory;
             if (activeFilter == null) {
                 passesCategory = true;
@@ -313,7 +357,15 @@ public class ExploreFragment extends Fragment {
                     || item.organizer.toLowerCase().contains(searchQuery)
                     || item.venue.toLowerCase().contains(searchQuery);
 
-            if (passesCategory && passesSearch) filtered.add(item);
+            if (passesTime && passesCategory && passesSearch) filtered.add(item);
+        }
+        // Past events: most recently ended first
+        if (showingPast) {
+            Collections.sort(filtered, (a, b) -> {
+                long ba = a.endDateEpoch > 0 ? a.endDateEpoch : a.dateEpoch;
+                long bb = b.endDateEpoch > 0 ? b.endDateEpoch : b.dateEpoch;
+                return Long.compare(bb, ba);
+            });
         }
         adapter.setItems(filtered);
     }

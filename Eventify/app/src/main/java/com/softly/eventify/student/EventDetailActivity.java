@@ -221,6 +221,8 @@ public class EventDetailActivity extends AppCompatActivity {
         MaterialButton btn = findViewById(R.id.btnRsvp);
         TextView tvQr      = findViewById(R.id.tvTopRightBadge);
 
+        btn.setVisibility(View.VISIBLE);
+
         // Determine whether the current user has RSVPed
         boolean rsvped = (firestoreEventId != null)
                 ? SessionManager.isRsvped(firestoreEventId)
@@ -247,18 +249,26 @@ public class EventDetailActivity extends AppCompatActivity {
             tvQr.setVisibility(View.GONE);
 
         } else if (rsvped) {
-            btn.setText("Cancel RSVP");
-            btn.setIcon(ContextCompat.getDrawable(this, R.drawable.ic_pending));
-            btn.setIconTint(android.content.res.ColorStateList.valueOf(
-                    ContextCompat.getColor(this, R.color.dark_text)));
-            btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                    ContextCompat.getColor(this, R.color.danger_red)));
-            btn.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
-            btn.setEnabled(true);
-            btn.setOnClickListener(v -> doRsvpCancel());
-            tvQr.setText("View QR");
-            tvQr.setVisibility(View.VISIBLE);
-            tvQr.setOnClickListener(v -> showQrDialog());
+            boolean hasStarted = (pendingCalendarEpoch > 0 && pendingCalendarEpoch < System.currentTimeMillis());
+            boolean hasAttended = (firestoreEventId != null && SessionManager.hasAttended(firestoreEventId));
+
+            if (hasStarted || hasAttended) {
+                btn.setVisibility(View.GONE);
+                tvQr.setVisibility(View.GONE);
+            } else {
+                btn.setText("Cancel RSVP");
+                btn.setIcon(ContextCompat.getDrawable(this, R.drawable.ic_pending));
+                btn.setIconTint(android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.dark_text)));
+                btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.danger_red)));
+                btn.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
+                btn.setEnabled(true);
+                btn.setOnClickListener(v -> doRsvpCancel());
+                tvQr.setText("View QR");
+                tvQr.setVisibility(View.VISIBLE);
+                tvQr.setOnClickListener(v -> showQrDialog());
+            }
 
         } else {
             btn.setText("RSVP");

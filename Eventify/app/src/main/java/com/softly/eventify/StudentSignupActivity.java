@@ -13,6 +13,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.auth.FirebaseUser;
+import com.softly.eventify.service.AuthRoleRepository;
 import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
@@ -150,6 +151,8 @@ public class StudentSignupActivity extends AppCompatActivity {
         db.collection("users").document(userId)
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
+                    AuthRoleRepository.getInstance()
+                            .saveRole(userId, AuthRoleRepository.ROLE_STUDENT);
                     // Sign out immediately so they must login after verifying
                     mAuth.signOut();
 

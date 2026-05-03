@@ -25,6 +25,7 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
@@ -186,6 +187,8 @@ public class ProfileFragment extends Fragment {
         dialogView.findViewById(R.id.btnNo).setOnClickListener(v -> dialog.dismiss());
         dialogView.findViewById(R.id.btnYes).setOnClickListener(v -> {
             dialog.dismiss();
+            FirebaseAuth.getInstance().signOut();
+            SessionManager.clear();
             Intent intent = new Intent(requireContext(), RoleSelectActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);

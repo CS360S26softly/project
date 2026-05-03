@@ -15,6 +15,7 @@ import com.softly.eventify.model.FirestoreReview;
 import com.softly.eventify.organiser.OrganiserSession;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -409,6 +410,28 @@ public class FirestoreEventRepository {
         // Sorting is done client-side in ExploreFragment.toCardItems().
         return db.collection(COL_EVENTS)
                 .whereEqualTo("status", "APPROVED")
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestoreEvent> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreEvent event = doc.toObject(FirestoreEvent.class);
+                        if (event != null) {
+                            event.setId(doc.getId());
+                            events.add(event);
+                        }
+                    }
+                    callback.onSuccess(events);
+                });
+    }
+
+    /**
+     * Real-time listener for APPROVED and COMPLETED events — used by the student explore feed
+     * so that past events (status=COMPLETED) are also visible in the Past Events tab.
+     */
+    public ListenerRegistration listenToStudentEvents(OnEventsLoadedCallback callback) {
+        return db.collection(COL_EVENTS)
+                .whereIn("status", Arrays.asList("APPROVED", "COMPLETED"))
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) { callback.onFailure(error.getMessage()); return; }
                     if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }

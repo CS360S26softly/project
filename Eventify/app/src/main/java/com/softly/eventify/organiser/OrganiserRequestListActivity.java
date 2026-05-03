@@ -127,7 +127,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
                             currentItems.clear();
                             pastItems.clear();
                             for (FirestoreEvent event : events) {
-                                if (isCurrentDate(event.getDateEpoch())) currentItems.add(event.toRequestItem());
+                                if (!event.isDatePassed()) currentItems.add(event.toRequestItem());
                                 else pastItems.add(event.toRequestItem());
                             }
                             refreshList();
@@ -145,7 +145,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
                             currentItems.clear();
                             pastItems.clear();
                             for (FirestoreStall stall : stalls) {
-                                if (isCurrentDay(stall.getDateEpoch())) currentItems.add(stall.toRequestItem());
+                                if (!stall.isDatePassed()) currentItems.add(stall.toRequestItem());
                                 else pastItems.add(stall.toRequestItem());
                             }
                             refreshList();
@@ -179,7 +179,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
                             currentItems.clear();
                             pastItems.clear();
                             for (FirestoreVenueBooking booking : bookings) {
-                                if (isCurrentDate(booking.getBookingDateEpoch())) currentItems.add(booking.toRequestItem());
+                                if (!booking.isDatePassed()) currentItems.add(booking.toRequestItem());
                                 else pastItems.add(booking.toRequestItem());
                             }
                             refreshList();
@@ -286,16 +286,6 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
                 startActivity(intent);
             }
         }
-    }
-
-    private boolean isCurrentDate(long epochMillis) {
-        return epochMillis <= 0 || epochMillis >= System.currentTimeMillis();
-    }
-
-    private boolean isCurrentDay(long epochMillis) {
-        if (epochMillis <= 0) return true;
-        long endOfDay = epochMillis + (24L * 60L * 60L * 1000L);
-        return endOfDay >= System.currentTimeMillis();
     }
 
     private String titleForType() {

@@ -114,6 +114,13 @@ public class FirestoreVenueBooking {
         return (alternateCapacity > 0) ? alternateCapacity : requestedCapacity;
     }
 
+    /** True if the booking's end time has passed. */
+    public boolean isDatePassed() {
+        if (bookingDateEpoch <= 0) return false;
+        long endMillis = bookingDateEpoch + (endTimeMinutes > 0 ? endTimeMinutes * 60L * 1000L : 24L * 60L * 60L * 1000L);
+        return endMillis < System.currentTimeMillis();
+    }
+
     public String getFormattedBookingDate() {
         if (bookingDateEpoch <= 0) return "";
         LocalDateTime dt = Instant.ofEpochMilli(bookingDateEpoch)

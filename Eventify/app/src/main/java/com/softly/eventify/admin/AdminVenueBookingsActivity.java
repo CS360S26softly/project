@@ -160,8 +160,7 @@ public class AdminVenueBookingsActivity extends AppCompatActivity {
     }
 
     private boolean isCurrentRequest(FirestoreVenueBooking booking) {
-        long bookingDate = booking.getBookingDateEpoch();
-        return bookingDate <= 0 || bookingDate >= System.currentTimeMillis();
+        return !booking.isDatePassed();
     }
 
     @Override
