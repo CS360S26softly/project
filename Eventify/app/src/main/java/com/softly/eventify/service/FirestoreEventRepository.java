@@ -420,7 +420,21 @@ public class FirestoreEventRepository {
     public void createEvent(Map<String, Object> data, OnWriteCallback callback) {
         db.collection(COL_EVENTS)
                 .add(data)
-                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnSuccessListener(ref -> {
+                    // Send admin notification
+                    String dept = (String) data.get("department");
+                    if (dept != null) {
+                        Map<String, Object> notif = new HashMap<>();
+                        notif.put("type", "NEW_EVENT");
+                        notif.put("title", data.get("title"));
+                        notif.put("organiserName", data.get("organiserName"));
+                        notif.put("message", "New event request submitted by " + data.get("organiserName") + ".");
+                        notif.put("requestId", ref.getId());
+                        notif.put("sentAt", System.currentTimeMillis());
+                        sendAdminNotification(dept, notif, null);
+                    }
+                    callback.onSuccess(ref.getId());
+                })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
@@ -725,7 +739,21 @@ public class FirestoreEventRepository {
     public void createPRRequest(Map<String, Object> data, OnWriteCallback callback) {
         db.collection(COL_PR_REQUESTS)
                 .add(data)
-                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnSuccessListener(ref -> {
+                    // Send admin notification
+                    String dept = (String) data.get("department");
+                    if (dept != null) {
+                        Map<String, Object> notif = new HashMap<>();
+                        notif.put("type", "NEW_PR_REQUEST");
+                        notif.put("title", data.get("purpose"));
+                        notif.put("organiserName", data.get("organiserName"));
+                        notif.put("message", "New PR request submitted by " + data.get("organiserName") + ".");
+                        notif.put("requestId", ref.getId());
+                        notif.put("sentAt", System.currentTimeMillis());
+                        sendAdminNotification(dept, notif, null);
+                    }
+                    callback.onSuccess(ref.getId());
+                })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
@@ -845,7 +873,21 @@ public class FirestoreEventRepository {
     public void createVenueBooking(Map<String, Object> data, OnWriteCallback callback) {
         db.collection(COL_VENUE_BOOKINGS)
                 .add(data)
-                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnSuccessListener(ref -> {
+                    // Send admin notification
+                    String dept = (String) data.get("department");
+                    if (dept != null) {
+                        Map<String, Object> notif = new HashMap<>();
+                        notif.put("type", "NEW_VENUE_BOOKING");
+                        notif.put("title", data.get("title"));
+                        notif.put("organiserName", data.get("organiserName"));
+                        notif.put("message", "New venue booking request submitted by " + data.get("organiserName") + ".");
+                        notif.put("requestId", ref.getId());
+                        notif.put("sentAt", System.currentTimeMillis());
+                        sendAdminNotification(dept, notif, null);
+                    }
+                    callback.onSuccess(ref.getId());
+                })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
@@ -1223,5 +1265,42 @@ public class FirestoreEventRepository {
                     callback.onSuccess(list);
                 })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    // ── Admin Notifications ───────────────────────────────────────────────────
+
+    public void sendAdminNotification(String department, Map<String, Object> data, OnWriteCallback callback) {
+        db.collection("admin_notifications")
+                .document(department)
+                .collection("items")
+                .add(data)
+                .addOnSuccessListener(ref -> { if (callback != null) callback.onSuccess(ref.getId()); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    public ListenerRegistration listenToAdminNotifications(String department, OnOrganiserNotificationsCallback callback) {
+        return db.collection("admin_notifications")
+                .document(department)
+                .collection("items")
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<Map<String, Object>> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        Map<String, Object> item = doc.getData();
+                        if (item != null) {
+                            item.put("id", doc.getId());
+                            list.add(item);
+                        }
+                    }
+                    list.sort((a, b) -> {
+                        Long tA = (Long) a.get("sentAt");
+                        Long tB = (Long) b.get("sentAt");
+                        if (tA == null) tA = 0L;
+                        if (tB == null) tB = 0L;
+                        return Long.compare(tB, tA);
+                    });
+                    callback.onSuccess(list);
+                });
     }
 }

@@ -16,14 +16,35 @@
         android:textSize="20sp"
         android:textStyle="bold" />
 
-    <ImageButton
-        android:id="@+id/btnHeaderNotification"
+    <FrameLayout
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_centerVertical="true"
-        android:layout_alignParentEnd="true"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_notifications"
-        android:contentDescription="Notifications" />
+        android:layout_alignParentEnd="true">
+
+        <ImageButton
+            android:id="@+id/btnHeaderNotification"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_notifications"
+            android:contentDescription="Notifications" />
+
+        <!-- Unread count badge — hidden when count is 0 -->
+        <TextView
+            android:id="@+id/tvNotifBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:minWidth="16dp"
+            android:paddingStart="3dp"
+            android:paddingEnd="3dp"
+            android:background="@drawable/bg_notif_badge"
+            android:textColor="@color/dark_text"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:visibility="gone" />
+    </FrameLayout>
 
 </RelativeLayout>

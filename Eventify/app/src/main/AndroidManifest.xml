@@ -147,8 +147,11 @@
              ═══════════════════════════════════════════════════════ -->
         <activity
             android:name=".admin.MainActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:exported="false" />
+
+        <activity
+            android:name=".admin.AdminNotificationsActivity"
+            android:exported="false" />
 
         <activity
             android:name=".admin.AdminEventRequestsActivity"

@@ -173,7 +173,21 @@ public class FirestoreStallRepository {
     public void createStall(Map<String, Object> data, OnWriteCallback callback) {
         db.collection(COL_STALLS)
                 .add(data)
-                .addOnSuccessListener(ref -> callback.onSuccess(ref.getId()))
+                .addOnSuccessListener(ref -> {
+                    // Send admin notification
+                    String dept = (String) data.get("department");
+                    if (dept != null) {
+                        Map<String, Object> notif = new HashMap<>();
+                        notif.put("type", "NEW_STALL");
+                        notif.put("title", data.get("stallName"));
+                        notif.put("organiserName", data.get("organiserName"));
+                        notif.put("message", "New stall request submitted by " + data.get("organiserName") + ".");
+                        notif.put("requestId", ref.getId());
+                        notif.put("sentAt", System.currentTimeMillis());
+                        FirestoreEventRepository.getInstance().sendAdminNotification(dept, notif, null);
+                    }
+                    callback.onSuccess(ref.getId());
+                })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
