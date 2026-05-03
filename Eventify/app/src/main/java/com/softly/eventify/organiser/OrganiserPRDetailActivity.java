@@ -24,7 +24,7 @@ public class OrganiserPRDetailActivity extends AppCompatActivity {
 
     private TextView         tvStatusBadge, tvPurpose, tvRequestedItems;
     private TextView         tvVendor, tvAmount, tvLinkedEvent, tvContact;
-    private TextView         tvPrNumber;
+    private TextView         tvPrNumber, tvCreatedByDelegate;
     private MaterialCardView cardPrNumber;
 
     @Override
@@ -61,8 +61,9 @@ public class OrganiserPRDetailActivity extends AppCompatActivity {
         tvAmount         = findViewById(R.id.tvAmount);
         tvLinkedEvent    = findViewById(R.id.tvLinkedEvent);
         tvContact        = findViewById(R.id.tvContact);
-        tvPrNumber       = findViewById(R.id.tvPrNumber);
-        cardPrNumber     = findViewById(R.id.cardPrNumber);
+        tvPrNumber          = findViewById(R.id.tvPrNumber);
+        tvCreatedByDelegate = findViewById(R.id.tvCreatedByDelegate);
+        cardPrNumber        = findViewById(R.id.cardPrNumber);
     }
 
     private void populateViews(FirestorePRRequest pr) {
@@ -89,6 +90,13 @@ public class OrganiserPRDetailActivity extends AppCompatActivity {
         tvAmount.setText(pr.getFormattedAmount());
         tvLinkedEvent.setText(pr.getLinkedEventDisplayTitle());
         tvContact.setText(pr.getPointOfContactEmail() != null ? pr.getPointOfContactEmail() : "—");
+        String delegateName = pr.getDelegateStudentName();
+        if (delegateName != null && !delegateName.isEmpty()) {
+            tvCreatedByDelegate.setText("Submitted via " + delegateName);
+            tvCreatedByDelegate.setVisibility(View.VISIBLE);
+        } else {
+            tvCreatedByDelegate.setVisibility(View.GONE);
+        }
     }
 
     private void showLoading(boolean loading) {

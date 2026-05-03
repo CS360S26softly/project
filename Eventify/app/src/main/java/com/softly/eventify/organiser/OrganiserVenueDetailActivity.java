@@ -27,7 +27,7 @@ public class OrganiserVenueDetailActivity extends AppCompatActivity {
     private TextView         tvTitle, tvDescription, tvDate, tvTime;
     private TextView         tvRequestedVenue, tvCapacity;
     private TextView         tvAlternateVenue, tvAlternateCapacity;
-    private TextView         tvLinkedEvent, tvMultimedia;
+    private TextView         tvLinkedEvent, tvMultimedia, tvCreatedByDelegate;
     private MaterialCardView cardAlternateVenue;
 
     @Override
@@ -67,9 +67,10 @@ public class OrganiserVenueDetailActivity extends AppCompatActivity {
         tvCapacity         = findViewById(R.id.tvCapacity);
         tvAlternateVenue   = findViewById(R.id.tvAlternateVenue);
         tvAlternateCapacity = findViewById(R.id.tvAlternateCapacity);
-        tvLinkedEvent      = findViewById(R.id.tvLinkedEvent);
-        tvMultimedia       = findViewById(R.id.tvMultimedia);
-        cardAlternateVenue = findViewById(R.id.cardAlternateVenue);
+        tvLinkedEvent       = findViewById(R.id.tvLinkedEvent);
+        tvMultimedia        = findViewById(R.id.tvMultimedia);
+        tvCreatedByDelegate = findViewById(R.id.tvCreatedByDelegate);
+        cardAlternateVenue  = findViewById(R.id.cardAlternateVenue);
     }
 
     private void populateViews(FirestoreVenueBooking b) {
@@ -90,6 +91,13 @@ public class OrganiserVenueDetailActivity extends AppCompatActivity {
         tvCapacity.setText(String.valueOf(b.getApprovedCapacity()));
         tvLinkedEvent.setText(b.getLinkedEventDisplayTitle());
         tvMultimedia.setText(b.isMultimediaRequired() ? "Yes" : "No");
+        String delegateName = b.getDelegateStudentName();
+        if (delegateName != null && !delegateName.isEmpty()) {
+            tvCreatedByDelegate.setText("Submitted via " + delegateName);
+            tvCreatedByDelegate.setVisibility(View.VISIBLE);
+        } else {
+            tvCreatedByDelegate.setVisibility(View.GONE);
+        }
 
         if (b.hasAlternateVenue()) {
             tvAltVenueTag.setVisibility(View.VISIBLE);

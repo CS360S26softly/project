@@ -9,7 +9,7 @@
     <!-- Header -->
     <include layout="@layout/student_layout_header" />
 
-    <!-- Fixed top section: today card + search + chips -->
+    <!-- Fixed top section -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,14 +17,14 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="6dp">
 
-        <!-- What's Happening Today card -->
+        <!-- What's Happening Today card — compact -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardToday"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             app:cardBackgroundColor="@color/primary_color"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
@@ -35,16 +35,19 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
 
                 <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/bg_icon_circle">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_calendar"
                         app:tint="@color/secondary_color" />
@@ -55,14 +58,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:layout_marginStart="14dp">
+                    android:layout_marginStart="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/today_card_title"
                         android:textColor="@color/primary_text_color"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -70,22 +73,22 @@
                         android:layout_height="wrap_content"
                         android:text="@string/today_card_subtitle"
                         android:textColor="@color/tertiary_text_color"
-                        android:textSize="12sp"
-                        android:layout_marginTop="2dp" />
+                        android:textSize="11sp"
+                        android:layout_marginTop="1dp" />
                 </LinearLayout>
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Upcoming / Past Events toggle -->
+        <!-- Upcoming / Past toggle — compact -->
         <LinearLayout
             android:id="@+id/segmentToggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_segment_toggle"
             android:orientation="horizontal"
-            android:padding="4dp">
+            android:padding="3dp">
 
             <TextView
                 android:id="@+id/tabUpcoming"
@@ -94,9 +97,9 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_segment_selected"
                 android:gravity="center"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:text="Upcoming Events"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="Upcoming"
                 android:textColor="@color/dark_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -107,53 +110,90 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:text="Past Events"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="Past"
                 android:textColor="@color/tertiary_text_color"
                 android:textSize="13sp" />
 
         </LinearLayout>
 
-        <!-- Search bar -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilSearch"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <!-- Search bar + filter button row -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:hint="@string/hint_search_events"
-            app:hintTextColor="@color/tertiary_text_color"
-            app:boxStrokeColor="@color/input_stroke_color"
-            app:boxBackgroundColor="@android:color/transparent"
-            app:boxCornerRadiusTopStart="24dp"
-            app:boxCornerRadiusTopEnd="24dp"
-            app:boxCornerRadiusBottomStart="24dp"
-            app:boxCornerRadiusBottomEnd="24dp"
-            app:startIconDrawable="@drawable/ic_search"
-            app:startIconTint="@color/tertiary_text_color">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etSearch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/primary_text_color"
-                android:textColorHint="@color/tertiary_text_color"
-                android:inputType="text"
-                android:imeOptions="actionSearch" />
-        </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_segment_toggle"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
 
-        <!-- Filter chips (horizontal scroll) -->
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_search"
+                    android:layout_marginEnd="10dp"
+                    app:tint="@color/tertiary_text_color" />
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/hint_search_events"
+                    android:textColor="@color/primary_text_color"
+                    android:textColorHint="@color/tertiary_text_color"
+                    android:textSize="14sp"
+                    android:background="@null"
+                    android:inputType="text"
+                    android:imeOptions="actionSearch"
+                    android:singleLine="true" />
+
+            </LinearLayout>
+
+            <!-- Filter toggle button -->
+            <FrameLayout
+                android:id="@+id/btnFilter"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_segment_toggle"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/ivFilterIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_tune"
+                    app:tint="@color/tertiary_text_color" />
+            </FrameLayout>
+
+        </LinearLayout>
+
+        <!-- Filter chips (collapsed by default, toggled by filter button) -->
         <HorizontalScrollView
+            android:id="@+id/hsvFilterChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:scrollbars="none"
-            android:overScrollMode="never">
+            android:overScrollMode="never"
+            android:visibility="gone">
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/chipGroupFilter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:paddingBottom="6dp"
                 app:singleLine="true"
                 app:singleSelection="true"
                 app:selectionRequired="true">
@@ -289,7 +329,7 @@
         android:layout_weight="1"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="8dp"
+        android:paddingTop="4dp"
         android:paddingBottom="16dp"
         android:clipToPadding="false"
         android:overScrollMode="never" />

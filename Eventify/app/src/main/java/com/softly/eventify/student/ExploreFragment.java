@@ -1,6 +1,7 @@
 package com.softly.eventify.student;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
@@ -8,6 +9,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -149,6 +151,18 @@ public class ExploreFragment extends Fragment {
             else if (id == R.id.chipSports)        activeFilter = Category.SPORTS.name();
             else if (id == R.id.chipAcademic)      activeFilter = Category.ACADEMIC.name();
             applyFilter();
+        });
+
+        // Filter button — toggles chip row visibility, tints icon when filter is open
+        View hsvFilterChips = view.findViewById(R.id.hsvFilterChips);
+        ImageView ivFilterIcon = view.findViewById(R.id.ivFilterIcon);
+        view.findViewById(R.id.btnFilter).setOnClickListener(v -> {
+            boolean open = hsvFilterChips.getVisibility() == View.VISIBLE;
+            hsvFilterChips.setVisibility(open ? View.GONE : View.VISIBLE);
+            int tintColor = open
+                    ? getResources().getColor(R.color.tertiary_text_color, null)
+                    : getResources().getColor(R.color.secondary_color, null);
+            ivFilterIcon.setImageTintList(ColorStateList.valueOf(tintColor));
         });
 
         // Header buttons

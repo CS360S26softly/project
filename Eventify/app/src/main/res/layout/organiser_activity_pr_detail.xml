@@ -387,6 +387,17 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <TextView
+                android:id="@+id/tvCreatedByDelegate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/tertiary_text_color"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
         </LinearLayout>
     </ScrollView>
 

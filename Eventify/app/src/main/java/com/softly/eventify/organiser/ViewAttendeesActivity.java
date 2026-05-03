@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
@@ -149,6 +150,8 @@ public class ViewAttendeesActivity extends AppCompatActivity {
         });
 
         btnBack.setOnClickListener(v -> finish());
+        findViewById(R.id.btnNotifications).setOnClickListener(v ->
+                startActivity(new Intent(this, OrganiserNotificationsActivity.class)));
 
         if (isCompleted) btnMarkAttendance.setVisibility(android.view.View.GONE);
 

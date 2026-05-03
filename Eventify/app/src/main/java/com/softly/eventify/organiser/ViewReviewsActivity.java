@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
@@ -82,6 +83,8 @@ public class ViewReviewsActivity extends AppCompatActivity {
         recyclerView.setAdapter(adapter);
 
         btnBack.setOnClickListener(v -> finish());
+        findViewById(R.id.btnNotifications).setOnClickListener(v ->
+                startActivity(new Intent(this, OrganiserNotificationsActivity.class)));
 
         if (eventId == null) {
             pbReviews.setVisibility(View.GONE);

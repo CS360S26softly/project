@@ -31,10 +31,16 @@ import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
 import com.softly.eventify.RoleSelectActivity;
 import com.softly.eventify.model.FirestoreEvent;
+import com.softly.eventify.organiser.adapter.DelegateAdapter;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.service.OrganiserAuthManager;
 
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Organiser profile fragment supporting profile-image upload and account details editing.
@@ -75,6 +81,9 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        view.findViewById(R.id.btnHeaderNotification).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), OrganiserNotificationsActivity.class)));
+
         tvAvatarInitial  = view.findViewById(R.id.tvAvatarInitial);
         tvOrgName        = view.findViewById(R.id.tvOrgName);
         flAvatarFallback = view.findViewById(R.id.flAvatarFallback);
@@ -91,6 +100,7 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.flAvatarContainer).setOnClickListener(v ->
                 imagePickerLauncher.launch("image/*"));
         view.findViewById(R.id.tvChangePassword).setOnClickListener(v -> showChangePasswordDialog());
+        view.findViewById(R.id.btnGrantAccess).setOnClickListener(v -> showGrantAccessDialog());
         view.findViewById(R.id.cardLogout).setOnClickListener(v -> showLogoutDialog());
 
         loadProfileImage();
@@ -274,6 +284,127 @@ public class ProfileFragment extends Fragment {
         dialog.show();
     }
 
+    // ── Grant access dialog ───────────────────────────────────────────────────
+
+    private void showGrantAccessDialog() {
+        View dialogView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.organiser_dialog_grant_access, null);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        bg.setColor(androidx.core.content.ContextCompat.getColor(
+                requireContext(), R.color.primary_color));
+        dialogView.setBackground(bg);
+        dialogView.setClipToOutline(true);
+
+        Dialog dialog = new Dialog(requireContext());
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.setContentView(dialogView);
+
+        if (dialog.getWindow() != null) {
+            int width = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.92f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        TextInputLayout   tilEmail   = dialogView.findViewById(R.id.tilStudentEmail);
+        TextInputEditText etEmail    = dialogView.findViewById(R.id.etStudentEmail);
+        MaterialButton    btnAdd     = dialogView.findViewById(R.id.btnAddDelegate);
+        MaterialButton    btnDone    = dialogView.findViewById(R.id.btnDone);
+        TextView          tvError    = dialogView.findViewById(R.id.tvDelegateError);
+        TextView          tvNone     = dialogView.findViewById(R.id.tvNoDelegates);
+        RecyclerView      rv         = dialogView.findViewById(R.id.rvDelegates);
+
+        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+
+        List<Map<String, Object>> delegates = new ArrayList<>();
+        DelegateAdapter[] adapterHolder = new DelegateAdapter[1];
+        adapterHolder[0] = new DelegateAdapter(delegates, delegate -> {
+            String studentUid = (String) delegate.get("studentUid");
+            String orgUid     = OrganiserSession.getInstance().getUid();
+            if (studentUid == null || orgUid == null) return;
+            repository.revokeDelegateAccess(orgUid, studentUid,
+                    new FirestoreEventRepository.OnOperationCallback() {
+                        @Override public void onSuccess() {
+                            if (!isAdded()) return;
+                            delegates.remove(delegate);
+                            adapterHolder[0].notifyDataSetChanged();
+                            tvNone.setVisibility(delegates.isEmpty() ? View.VISIBLE : View.GONE);
+                        }
+                        @Override public void onFailure(String msg) {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(),
+                                    "Failed to remove access.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        });
+        DelegateAdapter adapter = adapterHolder[0];
+        rv.setAdapter(adapter);
+
+        // Load current delegates
+        String orgUid = OrganiserSession.getInstance().getUid();
+        if (orgUid != null) {
+            repository.getDelegateStudents(orgUid,
+                    new FirestoreEventRepository.OnDelegateStudentsCallback() {
+                        @Override public void onSuccess(List<Map<String, Object>> result) {
+                            if (!isAdded()) return;
+                            delegates.clear();
+                            delegates.addAll(result);
+                            adapter.notifyDataSetChanged();
+                            tvNone.setVisibility(delegates.isEmpty() ? View.VISIBLE : View.GONE);
+                        }
+                        @Override public void onFailure(String msg) { /* keep empty state */ }
+                    });
+        }
+
+        btnAdd.setOnClickListener(v -> {
+            String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+            if (email.isEmpty()) {
+                tilEmail.setError("Enter a student email");
+                return;
+            }
+            tilEmail.setError(null);
+            tvError.setVisibility(View.GONE);
+            btnAdd.setEnabled(false);
+
+            OrganiserSession session = OrganiserSession.getInstance();
+            repository.grantDelegateAccess(
+                    session.getUid(), session.getUsername(), session.getEmail(),
+                    session.getDepartment(), email,
+                    new FirestoreEventRepository.OnOperationCallback() {
+                        @Override public void onSuccess() {
+                            if (!isAdded()) return;
+                            btnAdd.setEnabled(true);
+                            etEmail.setText("");
+                            // Reload list
+                            repository.getDelegateStudents(session.getUid(),
+                                    new FirestoreEventRepository.OnDelegateStudentsCallback() {
+                                        @Override public void onSuccess(List<Map<String, Object>> result) {
+                                            if (!isAdded()) return;
+                                            delegates.clear();
+                                            delegates.addAll(result);
+                                            adapter.notifyDataSetChanged();
+                                            tvNone.setVisibility(delegates.isEmpty() ? View.VISIBLE : View.GONE);
+                                        }
+                                        @Override public void onFailure(String msg) {}
+                                    });
+                        }
+                        @Override public void onFailure(String msg) {
+                            if (!isAdded()) return;
+                            btnAdd.setEnabled(true);
+                            tvError.setText(msg != null ? msg : "Student not found.");
+                            tvError.setVisibility(View.VISIBLE);
+                        }
+                    });
+        });
+
+        btnDone.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
     // ── Logout dialog ─────────────────────────────────────────────────────────
 
     private void showLogoutDialog() {
@@ -303,11 +434,20 @@ public class ProfileFragment extends Fragment {
         dialogView.findViewById(R.id.btnNo).setOnClickListener(v -> dialog.dismiss());
         dialogView.findViewById(R.id.btnYes).setOnClickListener(v -> {
             dialog.dismiss();
-            OrganiserAuthManager.getInstance().signOut();
-            OrganiserSession.getInstance().clear();
-            Intent intent = new Intent(requireContext(), RoleSelectActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            if (OrganiserSession.getInstance().isDelegateMode()) {
+                // Delegate student: just clear the organiser session and return to student portal
+                OrganiserSession.getInstance().clear();
+                Intent intent = new Intent(requireContext(),
+                        com.softly.eventify.student.MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(intent);
+            } else {
+                OrganiserAuthManager.getInstance().signOut();
+                OrganiserSession.getInstance().clear();
+                Intent intent = new Intent(requireContext(), RoleSelectActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+            }
         });
 
         dialog.show();

@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.Toast;
@@ -97,6 +98,8 @@ public class CreateStallActivity extends AppCompatActivity {
     private void setupButtons() {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
+        findViewById(R.id.btnNotifications).setOnClickListener(v ->
+                startActivity(new Intent(this, OrganiserNotificationsActivity.class)));
         btnSubmit.setOnClickListener(v -> submitStall());
     }
 
@@ -275,6 +278,10 @@ public class CreateStallActivity extends AppCompatActivity {
         data.put("department",           session.getDepartment());
         data.put("status",               "PENDING");
         data.put("createdAt",            System.currentTimeMillis());
+        if (session.isDelegateMode()) {
+            data.put("delegateStudentUid",  session.getDelegateStudentUid());
+            data.put("delegateStudentName", session.getDelegateStudentName());
+        }
 
         repository.createStall(data, new FirestoreStallRepository.OnWriteCallback() {
             @Override

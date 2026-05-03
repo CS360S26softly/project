@@ -1,69 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="24dp"
-    app:cardBackgroundColor="@color/primary_color"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="8dp"
-    app:strokeWidth="0dp">
+    android:orientation="vertical"
+    android:background="@color/primary_color"
+    android:paddingBottom="20dp">
 
+    <!-- Icon + title -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:gravity="center"
+        android:paddingTop="28dp"
+        android:paddingBottom="20dp">
+
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_avatar"
+            android:layout_marginBottom="12dp">
+
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_cancel_circle"
+                app:tint="@color/dark_text" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancel Event?"
+            android:text="Cancel Event"
             android:textColor="@color/primary_text_color"
             android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Message -->
+    <TextView
+        android:id="@+id/tvDialogMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/tertiary_text_color"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.4"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="24dp" />
+
+    <!-- Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:weightSum="2">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNevermind"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="No, Keep"
+            android:textAllCaps="false"
+            android:textColor="@color/secondary_color"
             android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
+            app:strokeColor="@color/secondary_color"
+            app:cornerRadius="24dp" />
 
-        <TextView
-            android:id="@+id/tvDialogMessage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/tertiary_text_color"
-            android:textSize="14sp"
-            android:lineSpacingMultiplier="1.4"
-            android:layout_marginBottom="24dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="end">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnNevermind"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Reject"
-                android:textColor="@color/tertiary_text_color"
-                android:textAllCaps="false"
-                android:textSize="14sp"
-                android:layout_marginEnd="8dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnConfirmCancel"
-                style="@style/Widget.MaterialComponents.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Cancel Event"
-                android:textColor="@color/dark_text"
-                android:textAllCaps="false"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/danger_red"
-                app:cornerRadius="22dp" />
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnConfirmCancel"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Yes, Cancel"
+            android:textAllCaps="false"
+            android:textColor="@color/dark_text"
+            android:textStyle="bold"
+            app:backgroundTint="@color/danger_red"
+            app:cornerRadius="24dp" />
 
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+</LinearLayout>

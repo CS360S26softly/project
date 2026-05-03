@@ -39,6 +39,8 @@ public class FirestoreVenueBooking {
     private String organiserEmail;
     private String organiserName;
     private long   createdAt;
+    private String delegateStudentUid;
+    private String delegateStudentName;
 
     // Required no-arg constructor for Firestore deserialization
     public FirestoreVenueBooking() {}
@@ -63,7 +65,9 @@ public class FirestoreVenueBooking {
     public String  getOrganiserUid()        { return organiserUid; }
     public String getOrganiserEmail()    { return organiserEmail; }
     public String getOrganiserName()     { return organiserName; }
-    public long   getCreatedAt()         { return createdAt; }
+    public long   getCreatedAt()            { return createdAt; }
+    public String getDelegateStudentUid()   { return delegateStudentUid; }
+    public String getDelegateStudentName()  { return delegateStudentName; }
 
     // ── Setters ───────────────────────────────────────────────────────────────
 
@@ -86,6 +90,8 @@ public class FirestoreVenueBooking {
     public void setOrganiserEmail(String email)               { this.organiserEmail = email; }
     public void setOrganiserName(String name)                 { this.organiserName = name; }
     public void setCreatedAt(long createdAt)                  { this.createdAt = createdAt; }
+    public void setDelegateStudentUid(String v)               { this.delegateStudentUid = v; }
+    public void setDelegateStudentName(String v)              { this.delegateStudentName = v; }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
