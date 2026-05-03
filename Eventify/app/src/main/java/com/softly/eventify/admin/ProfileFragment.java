@@ -1,8 +1,13 @@
 package com.softly.eventify.admin;
 
+import android.app.Dialog;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,7 +23,9 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.softly.eventify.R;
@@ -78,6 +85,8 @@ public class ProfileFragment extends Fragment {
 
         view.findViewById(R.id.flAvatarContainer).setOnClickListener(v ->
                 imagePickerLauncher.launch("image/*"));
+
+        view.findViewById(R.id.tvEdit).setOnClickListener(v -> showChangePasswordDialog());
 
         view.findViewById(R.id.cardLogout).setOnClickListener(v -> {
             OrganiserAuthManager.getInstance().signOut();
@@ -167,6 +176,89 @@ public class ProfileFragment extends Fragment {
         etAdminName.setText(name);
         etEmail.setText(email);
         etDepartment.setText(dept);
+    }
+
+    // ── Change password dialog ────────────────────────────────────────────────
+
+    private void showChangePasswordDialog() {
+        View dialogView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.organiser_dialog_change_password, null);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        bg.setColor(androidx.core.content.ContextCompat.getColor(
+                requireContext(), R.color.primary_color));
+        dialogView.setBackground(bg);
+        dialogView.setClipToOutline(true);
+
+        Dialog dialog = new Dialog(requireContext());
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.setContentView(dialogView);
+        if (dialog.getWindow() != null) {
+            int width = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.9f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        TextInputLayout   tilCurrent = dialogView.findViewById(R.id.tilCurrentPassword);
+        TextInputLayout   tilNew     = dialogView.findViewById(R.id.tilNewPassword);
+        TextInputLayout   tilConfirm = dialogView.findViewById(R.id.tilConfirmPassword);
+        TextInputEditText etCurrent  = dialogView.findViewById(R.id.etCurrentPassword);
+        TextInputEditText etNew      = dialogView.findViewById(R.id.etNewPassword);
+        TextInputEditText etConfirm  = dialogView.findViewById(R.id.etConfirmPassword);
+        MaterialButton    btnCancel  = dialogView.findViewById(R.id.btnCancelPasswordChange);
+        MaterialButton    btnConfirm = dialogView.findViewById(R.id.btnConfirmPasswordChange);
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnConfirm.setOnClickListener(v -> {
+            String current = text(etCurrent);
+            String newPwd  = text(etNew);
+            String confirm = text(etConfirm);
+            boolean valid  = true;
+
+            if (TextUtils.isEmpty(current)) {
+                tilCurrent.setError("Current password is required");
+                valid = false;
+            } else { tilCurrent.setError(null); }
+
+            if (TextUtils.isEmpty(newPwd) || newPwd.length() < 6) {
+                tilNew.setError("New password must be at least 6 characters");
+                valid = false;
+            } else { tilNew.setError(null); }
+
+            if (!newPwd.equals(confirm)) {
+                tilConfirm.setError("Passwords do not match");
+                valid = false;
+            } else { tilConfirm.setError(null); }
+
+            if (!valid) return;
+
+            btnConfirm.setEnabled(false);
+            OrganiserAuthManager.getInstance().changePassword(current, newPwd,
+                    new OrganiserAuthManager.AuthCallback() {
+                        @Override public void onSuccess() {
+                            if (!isAdded()) return;
+                            dialog.dismiss();
+                            Toast.makeText(requireContext(),
+                                    "Password changed successfully.", Toast.LENGTH_SHORT).show();
+                        }
+                        @Override public void onFailure(String message) {
+                            if (!isAdded()) return;
+                            btnConfirm.setEnabled(true);
+                            tilCurrent.setError(message);
+                        }
+                    });
+        });
+
+        dialog.show();
+    }
+
+    private String text(TextInputEditText et) {
+        return et.getText() != null ? et.getText().toString().trim() : "";
     }
 
     private void loadStats() {

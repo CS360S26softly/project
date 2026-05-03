@@ -34,6 +34,7 @@ public class FirestoreVenueBooking {
     private boolean multimediaRequired;
 
     private String status;          // PENDING | APPROVED | REJECTED
+    private String department;      // CCA | CES | CSO
     private String organiserUid;
     private String organiserEmail;
     private String organiserName;
@@ -58,6 +59,7 @@ public class FirestoreVenueBooking {
     public String  getLinkedEventTitle()    { return linkedEventTitle; }
     public boolean isMultimediaRequired()   { return multimediaRequired; }
     public String  getStatus()              { return status; }
+    public String  getDepartment()          { return department; }
     public String  getOrganiserUid()        { return organiserUid; }
     public String getOrganiserEmail()    { return organiserEmail; }
     public String getOrganiserName()     { return organiserName; }
@@ -79,6 +81,7 @@ public class FirestoreVenueBooking {
     public void setLinkedEventTitle(String t)                 { this.linkedEventTitle = t; }
     public void setMultimediaRequired(boolean v)              { this.multimediaRequired = v; }
     public void setStatus(String status)                      { this.status = status; }
+    public void setDepartment(String department)              { this.department = department; }
     public void setOrganiserUid(String uid)                   { this.organiserUid = uid; }
     public void setOrganiserEmail(String email)               { this.organiserEmail = email; }
     public void setOrganiserName(String name)                 { this.organiserName = name; }

@@ -82,8 +82,9 @@ public class AdminVenueBookingsActivity extends AppCompatActivity {
     }
 
     private void loadVenueBookings() {
+        String dept = com.softly.eventify.admin.AdminSession.getInstance().getDepartment();
         venueListener = FirestoreEventRepository.getInstance()
-                .listenToAllVenueBookings(new FirestoreEventRepository.OnVenueBookingsLoadedCallback() {
+                .listenToAllVenueBookingsByDepartment(dept, new FirestoreEventRepository.OnVenueBookingsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestoreVenueBooking> bookings) {
                         currentBookings.clear();

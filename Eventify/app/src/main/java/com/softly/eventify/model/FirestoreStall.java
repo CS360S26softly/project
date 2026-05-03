@@ -32,6 +32,7 @@ public class FirestoreStall {
     private String organiserEmail;
     private String organiserName;
     private String status;             // PENDING | APPROVED | REJECTED | CANCELLED
+    private String department;         // CCA | CES | CSO
     private long   createdAt;
 
     /** Required no-arg constructor for Firestore SDK. */
@@ -52,6 +53,7 @@ public class FirestoreStall {
     public String getOrganiserEmail()       { return organiserEmail; }
     public String getOrganiserName()        { return organiserName; }
     public String getStatus()               { return status; }
+    public String getDepartment()           { return department; }
     public long   getCreatedAt()            { return createdAt; }
 
     // ── Setters ───────────────────────────────────────────────────────────────
@@ -69,6 +71,7 @@ public class FirestoreStall {
     public void setOrganiserEmail(String organiserEmail)           { this.organiserEmail = organiserEmail; }
     public void setOrganiserName(String organiserName)             { this.organiserName = organiserName; }
     public void setStatus(String status)                           { this.status = status; }
+    public void setDepartment(String department)                   { this.department = department; }
     public void setCreatedAt(long createdAt)                       { this.createdAt = createdAt; }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

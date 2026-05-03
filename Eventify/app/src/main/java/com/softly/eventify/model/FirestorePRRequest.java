@@ -50,6 +50,7 @@ public class FirestorePRRequest {
     private String       linkedEventTitle;    // Human-readable event title, or "General"
     private String       status;              // PENDING | APPROVED | REJECTED
     private String       prNumber;            // Admin-assigned PR number (set on approval)
+    private String       department;          // CCA | CES | CSO
     private String       organiserUid;
     private String       organiserEmail;
     private String       organiserName;
@@ -70,6 +71,7 @@ public class FirestorePRRequest {
     public String       getLinkedEventTitle()    { return linkedEventTitle; }
     public String       getStatus()              { return status; }
     public String       getPrNumber()            { return prNumber; }
+    public String       getDepartment()          { return department; }
     public String       getOrganiserUid()        { return organiserUid; }
     public String       getOrganiserEmail()      { return organiserEmail; }
     public String       getOrganiserName()       { return organiserName; }
@@ -87,6 +89,7 @@ public class FirestorePRRequest {
     public void setLinkedEventTitle(String linkedEventTitle)  { this.linkedEventTitle = linkedEventTitle; }
     public void setStatus(String status)                      { this.status = status; }
     public void setPrNumber(String prNumber)                  { this.prNumber = prNumber; }
+    public void setDepartment(String department)              { this.department = department; }
     public void setOrganiserUid(String organiserUid)          { this.organiserUid = organiserUid; }
     public void setOrganiserEmail(String organiserEmail)      { this.organiserEmail = organiserEmail; }
     public void setOrganiserName(String organiserName)        { this.organiserName = organiserName; }

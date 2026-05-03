@@ -187,6 +187,20 @@ public class FirestoreEventRepository {
      * Fetches or bootstraps the organiser profile document for the given UID.
      * If no document exists, creates one with the email as the username.
      */
+    /** Creates a new organiser profile document in Firestore. Called by the admin when provisioning accounts. */
+    public void createOrganiserProfile(String uid, String email, String username,
+                                       String department, OnOperationCallback callback) {
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("uid",        uid);
+        profile.put("email",      email);
+        profile.put("username",   username);
+        profile.put("department", department);
+        db.collection(COL_ORGANISERS).document(uid)
+                .set(profile)
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
     public void fetchOrCreateOrganiserProfile(String uid, String email, OnProfileLoadedCallback callback) {
         db.collection(COL_ORGANISERS).document(uid)
                 .get()
@@ -278,6 +292,25 @@ public class FirestoreEventRepository {
                         callback.onSuccess(new ArrayList<>());
                         return;
                     }
+                    List<FirestoreEvent> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreEvent event = doc.toObject(FirestoreEvent.class);
+                        if (event != null) {
+                            event.setId(doc.getId());
+                            events.add(event);
+                        }
+                    }
+                    callback.onSuccess(events);
+                });
+    }
+
+    /** Real-time listener for events in a specific department — admin portal. */
+    public ListenerRegistration listenToAllEventsByDepartment(String department, OnEventsLoadedCallback callback) {
+        return db.collection(COL_EVENTS)
+                .whereEqualTo("department", department)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
                     List<FirestoreEvent> events = new ArrayList<>();
                     for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
                         FirestoreEvent event = doc.toObject(FirestoreEvent.class);
@@ -742,6 +775,27 @@ public class FirestoreEventRepository {
                 });
     }
 
+    /** Real-time listener for PR requests in a specific department — admin portal. */
+    public ListenerRegistration listenToAllPRRequestsByDepartment(String department,
+                                                                   OnPRRequestsLoadedCallback callback) {
+        return db.collection(COL_PR_REQUESTS)
+                .whereEqualTo("department", department)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestorePRRequest> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestorePRRequest req = doc.toObject(FirestorePRRequest.class);
+                        if (req != null) {
+                            req.setId(doc.getId());
+                            list.add(req);
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
     /**
      * Real-time listener for a specific organiser's PR requests.
      * Used by the organiser's "My PR Requests" view.
@@ -808,6 +862,25 @@ public class FirestoreEventRepository {
     /** Real-time listener for ALL venue bookings — admin portal, newest first. */
     public ListenerRegistration listenToAllVenueBookings(OnVenueBookingsLoadedCallback callback) {
         return db.collection(COL_VENUE_BOOKINGS)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<com.softly.eventify.model.FirestoreVenueBooking> list = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        com.softly.eventify.model.FirestoreVenueBooking b =
+                                doc.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
+                        if (b != null) { b.setId(doc.getId()); list.add(b); }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    /** Real-time listener for venue bookings in a specific department — admin portal. */
+    public ListenerRegistration listenToAllVenueBookingsByDepartment(String department,
+                                                                      OnVenueBookingsLoadedCallback callback) {
+        return db.collection(COL_VENUE_BOOKINGS)
+                .whereEqualTo("department", department)
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) { callback.onFailure(error.getMessage()); return; }

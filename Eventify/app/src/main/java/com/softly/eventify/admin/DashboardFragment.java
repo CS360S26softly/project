@@ -38,5 +38,9 @@ public class DashboardFragment extends Fragment {
 
         view.findViewById(R.id.cardVenues).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AdminVenueBookingsActivity.class)));
+
+        view.findViewById(R.id.cardCreateOrganiser).setOnClickListener(v ->
+                new CreateOrganiserDialog()
+                        .show(getChildFragmentManager(), "createOrganiser"));
     }
 }

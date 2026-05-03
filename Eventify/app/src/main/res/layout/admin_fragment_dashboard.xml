@@ -301,7 +301,75 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-<!--            &lt;!&ndash; Statistics Card &ndash;&gt;-->
+            <!-- Create Organiser Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCreateOrganiser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="#252545"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/secondary_color"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_circle"
+                        android:backgroundTint="#33404080">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_person_add"
+                            app:tint="@color/secondary_color" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Create Organiser"
+                            android:textColor="@color/primary_text_color"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Provision a new organiser account"
+                            android:textColor="@color/tertiary_text_color"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/secondary_color" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!--            &lt;!&ndash; Statistics Card &ndash;&gt;-->
 <!--            <com.google.android.material.card.MaterialCardView-->
 <!--                android:id="@+id/cardStatistics"-->
 <!--                android:layout_width="match_parent"-->
