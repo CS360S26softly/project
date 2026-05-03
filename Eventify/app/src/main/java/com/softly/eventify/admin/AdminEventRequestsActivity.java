@@ -89,8 +89,9 @@ public class AdminEventRequestsActivity extends AppCompatActivity {
     }
 
     private void loadEvents() {
+        String dept = AdminSession.getInstance().getDepartment();
         eventsListener = FirestoreEventRepository.getInstance()
-                .listenToAllEvents(new FirestoreEventRepository.OnEventsLoadedCallback() {
+                .listenToAllEventsByDepartment(dept, new FirestoreEventRepository.OnEventsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestoreEvent> events) {
                         currentEvents.clear();

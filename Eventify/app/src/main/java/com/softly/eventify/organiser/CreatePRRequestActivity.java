@@ -294,6 +294,7 @@ public class CreatePRRequestActivity extends AppCompatActivity {
         data.put("organiserUid",        session.getUid());
         data.put("organiserEmail",      session.getEmail());
         data.put("organiserName",       session.getUsername());
+        data.put("department",          session.getDepartment());
 
         if (editMode) {
             data.put("status", originalStatus);

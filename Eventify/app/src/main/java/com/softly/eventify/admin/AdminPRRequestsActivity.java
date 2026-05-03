@@ -74,8 +74,9 @@ public class AdminPRRequestsActivity extends AppCompatActivity {
     }
 
     private void loadPRRequests() {
+        String dept = com.softly.eventify.admin.AdminSession.getInstance().getDepartment();
         prListener = FirestoreEventRepository.getInstance()
-                .listenToAllPRRequests(new FirestoreEventRepository.OnPRRequestsLoadedCallback() {
+                .listenToAllPRRequestsByDepartment(dept, new FirestoreEventRepository.OnPRRequestsLoadedCallback() {
                     @Override
                     public void onSuccess(List<FirestorePRRequest> requests) {
                         allRequests.clear();

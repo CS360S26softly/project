@@ -84,6 +84,25 @@ public class FirestoreStallRepository {
                 });
     }
 
+    /** Real-time listener for all stalls belonging to a specific department — admin portal. */
+    public ListenerRegistration listenToAllStallsByDepartment(String department, OnStallsLoadedCallback callback) {
+        return db.collection(COL_STALLS)
+                .whereEqualTo("department", department)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) { callback.onFailure(error.getMessage()); return; }
+                    if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
+                    List<FirestoreStall> stalls = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreStall stall = doc.toObject(FirestoreStall.class);
+                        if (stall != null) {
+                            stall.setId(doc.getId());
+                            stalls.add(stall);
+                        }
+                    }
+                    callback.onSuccess(stalls);
+                });
+    }
+
     /**
      * Real-time listener for all stalls belonging to the given organiser.
      * Returns a {@link ListenerRegistration} that the caller must remove in onDestroyView.

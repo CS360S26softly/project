@@ -115,7 +115,8 @@ public class AdminStallRequestsActivity extends AppCompatActivity {
     }
 
     private void loadStalls() {
-        stallsListener = repository.listenToAllStalls(new FirestoreStallRepository.OnStallsLoadedCallback() {
+        String dept = com.softly.eventify.admin.AdminSession.getInstance().getDepartment();
+        stallsListener = repository.listenToAllStallsByDepartment(dept, new FirestoreStallRepository.OnStallsLoadedCallback() {
             @Override
             public void onSuccess(List<FirestoreStall> stalls) {
                 currentStalls.clear();
