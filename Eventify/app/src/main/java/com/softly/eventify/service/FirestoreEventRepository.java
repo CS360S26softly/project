@@ -96,6 +96,16 @@ public class FirestoreEventRepository {
         void onFailure(String message);
     }
 
+    public interface OnDelegateStudentsCallback {
+        void onSuccess(List<Map<String, Object>> delegates);
+        void onFailure(String message);
+    }
+
+    public interface OnDelegateOrganisersCallback {
+        void onSuccess(List<Map<String, Object>> organisers);
+        void onFailure(String message);
+    }
+
     public static class AttendeeInfo {
         public final String uid;
         public final String name;
@@ -1107,6 +1117,108 @@ public class FirestoreEventRepository {
                         boolean attended = attendedEventIds != null && attendedEventIds.contains(eventId);
 
                         list.add(new AttendeeInfo(doc.getId(), name, email, attended));
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    // ── Delegate access ───────────────────────────────────────────────────────
+
+    /**
+     * Grants a student delegate access to an organiser account.
+     * Looks up the student by email in the "users" collection, then writes
+     * bidirectional records so both sides can query efficiently.
+     */
+    public void grantDelegateAccess(String orgUid, String orgName, String orgEmail,
+                                    String department, String studentEmail,
+                                    OnOperationCallback callback) {
+        db.collection("users")
+                .whereEqualTo("email", studentEmail)
+                .limit(1)
+                .get()
+                .addOnSuccessListener(query -> {
+                    if (query.isEmpty()) {
+                        callback.onFailure("No student found with that email.");
+                        return;
+                    }
+                    DocumentSnapshot doc   = query.getDocuments().get(0);
+                    String studentUid  = doc.getId();
+                    String studentName = doc.getString("name");
+                    if (studentName == null) studentName = studentEmail.split("@")[0];
+
+                    long now = System.currentTimeMillis();
+
+                    Map<String, Object> delegateRecord = new HashMap<>();
+                    delegateRecord.put("studentUid",  studentUid);
+                    delegateRecord.put("studentName", studentName);
+                    delegateRecord.put("email",       studentEmail);
+                    delegateRecord.put("grantedAt",   now);
+
+                    Map<String, Object> accessRecord = new HashMap<>();
+                    accessRecord.put("orgUid",    orgUid);
+                    accessRecord.put("orgName",   orgName);
+                    accessRecord.put("orgEmail",  orgEmail);
+                    accessRecord.put("department",department);
+                    accessRecord.put("grantedAt", now);
+
+                    WriteBatch batch = db.batch();
+                    batch.set(db.collection(COL_ORGANISERS).document(orgUid)
+                                    .collection("delegateStudents").document(studentUid),
+                            delegateRecord);
+                    batch.set(db.collection("users").document(studentUid)
+                                    .collection("delegateAccess").document(orgUid),
+                            accessRecord);
+                    batch.commit()
+                            .addOnSuccessListener(v -> callback.onSuccess())
+                            .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Revokes a student's delegate access. */
+    public void revokeDelegateAccess(String orgUid, String studentUid,
+                                     OnOperationCallback callback) {
+        WriteBatch batch = db.batch();
+        batch.delete(db.collection(COL_ORGANISERS).document(orgUid)
+                .collection("delegateStudents").document(studentUid));
+        batch.delete(db.collection("users").document(studentUid)
+                .collection("delegateAccess").document(orgUid));
+        batch.commit()
+                .addOnSuccessListener(v -> callback.onSuccess())
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Lists all students granted access to a given organiser account. */
+    public void getDelegateStudents(String orgUid, OnDelegateStudentsCallback callback) {
+        db.collection(COL_ORGANISERS).document(orgUid)
+                .collection("delegateStudents")
+                .get()
+                .addOnSuccessListener(query -> {
+                    List<Map<String, Object>> list = new ArrayList<>();
+                    for (DocumentSnapshot doc : query.getDocuments()) {
+                        Map<String, Object> m = new HashMap<>(doc.getData() != null
+                                ? doc.getData() : new HashMap<>());
+                        m.put("studentUid", doc.getId());
+                        list.add(m);
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    /** Lists all organiser accounts a given student has been granted access to. */
+    public void getDelegateOrganisers(String studentUid, OnDelegateOrganisersCallback callback) {
+        db.collection("users").document(studentUid)
+                .collection("delegateAccess")
+                .get()
+                .addOnSuccessListener(query -> {
+                    List<Map<String, Object>> list = new ArrayList<>();
+                    for (DocumentSnapshot doc : query.getDocuments()) {
+                        Map<String, Object> m = new HashMap<>(doc.getData() != null
+                                ? doc.getData() : new HashMap<>());
+                        m.put("orgUid", doc.getId());
+                        list.add(m);
                     }
                     callback.onSuccess(list);
                 })

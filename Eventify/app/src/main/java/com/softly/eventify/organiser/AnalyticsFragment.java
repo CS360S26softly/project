@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -44,6 +45,9 @@ public class AnalyticsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        view.findViewById(R.id.btnHeaderNotification).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), OrganiserNotificationsActivity.class)));
 
         tvTotalEvents            = view.findViewById(R.id.tvTotalEvents);
         tvTotalRsvps             = view.findViewById(R.id.tvTotalRsvps);
