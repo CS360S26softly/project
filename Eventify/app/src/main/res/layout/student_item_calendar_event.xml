@@ -147,18 +147,57 @@
             android:layout_marginBottom="10dp"
             android:background="@color/base_color" />
 
-        <!-- View Details button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnViewDetails"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
+        <!-- Bottom action row: View Details + Write a Review -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="View Details"
-            android:textColor="@color/primary_text_color"
-            android:textSize="13sp"
-            app:cornerRadius="20dp"
-            app:strokeColor="@color/tertiary_text_color"
-            app:strokeWidth="1dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewDetails"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="View Details"
+                android:textColor="@color/primary_text_color"
+                android:textSize="13sp"
+                app:cornerRadius="20dp"
+                app:strokeColor="@color/tertiary_text_color"
+                app:strokeWidth="1dp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/rowReview"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReview"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Write a Review"
+                    android:textColor="@color/primary_text_color"
+                    android:textSize="13sp"
+                    app:cornerRadius="20dp"
+                    app:strokeColor="@color/tertiary_text_color"
+                    app:strokeWidth="1dp"
+                    app:icon="@drawable/ic_star"
+                    app:iconTint="@color/secondary_color"
+                    app:iconSize="16dp"
+                    app:iconGravity="textStart" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </LinearLayout>
 

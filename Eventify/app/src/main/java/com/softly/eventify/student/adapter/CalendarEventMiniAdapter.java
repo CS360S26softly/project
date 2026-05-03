@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -35,8 +36,13 @@ public class CalendarEventMiniAdapter
         void onEventClick(EventDetailItem item);
     }
 
+    public interface OnReviewClickListener {
+        void onReviewClick(String eventId);
+    }
+
     private final Context context;
     private final OnEventClickListener listener;
+    private OnReviewClickListener reviewClickListener;
     private List<EventDetailItem> items = new ArrayList<>();
 
     private static final DateTimeFormatter MONTH_FMT =
@@ -45,6 +51,10 @@ public class CalendarEventMiniAdapter
     public CalendarEventMiniAdapter(Context context, OnEventClickListener listener) {
         this.context  = context;
         this.listener = listener;
+    }
+
+    public void setOnReviewClickListener(OnReviewClickListener listener) {
+        this.reviewClickListener = listener;
     }
 
     public void setItems(List<EventDetailItem> items) {
@@ -84,6 +94,17 @@ public class CalendarEventMiniAdapter
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onEventClick(item);
         });
+
+        // Review button
+        boolean canReview = item.eventId != null
+                && SessionManager.hasAttended(item.eventId)
+                && !SessionManager.hasReviewed(item.eventId);
+        holder.rowReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
+        if (canReview) {
+            holder.btnReview.setOnClickListener(v -> {
+                if (reviewClickListener != null) reviewClickListener.onReviewClick(item.eventId);
+            });
+        }
     }
 
     @Override public int getItemCount() { return items.size(); }
@@ -141,16 +162,20 @@ public class CalendarEventMiniAdapter
         final TextView      tvVenue;
         final ImageButton   ibLike;
         final MaterialButton btnViewDetails;
+        final LinearLayout  rowReview;
+        final View          btnReview;
 
         VH(@NonNull View itemView) {
             super(itemView);
-            tvMonth       = itemView.findViewById(R.id.tvMonth);
-            tvDay         = itemView.findViewById(R.id.tvDay);
-            tvTitle       = itemView.findViewById(R.id.tvEventTitle);
-            tvTime        = itemView.findViewById(R.id.tvEventTime);
-            tvVenue       = itemView.findViewById(R.id.tvEventVenue);
-            ibLike        = itemView.findViewById(R.id.ibLike);
+            tvMonth        = itemView.findViewById(R.id.tvMonth);
+            tvDay          = itemView.findViewById(R.id.tvDay);
+            tvTitle        = itemView.findViewById(R.id.tvEventTitle);
+            tvTime         = itemView.findViewById(R.id.tvEventTime);
+            tvVenue        = itemView.findViewById(R.id.tvEventVenue);
+            ibLike         = itemView.findViewById(R.id.ibLike);
             btnViewDetails = itemView.findViewById(R.id.btnViewDetails);
+            rowReview      = itemView.findViewById(R.id.rowReview);
+            btnReview      = itemView.findViewById(R.id.btnReview);
         }
     }
 }
