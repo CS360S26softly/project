@@ -89,7 +89,7 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
         tvTitle.setText(titleForType());
         boolean prMode = TYPE_PRS.equals(requestType);
         tabLayout.setVisibility(prMode ? View.GONE : View.VISIBLE);
-        chipScroll.setVisibility(View.VISIBLE);
+        chipScroll.setVisibility(View.GONE);
         if (prMode) {
             chipGroupStatus.check(R.id.chipAll);
         } else {
@@ -224,16 +224,24 @@ public class OrganiserRequestListActivity extends AppCompatActivity {
 
         updatingStatusChips = true;
 
-        findViewById(R.id.chipAll).setVisibility(View.VISIBLE);
-        setChipVisible(R.id.chipPending, availableStatuses.contains(Status.PENDING));
-        setChipVisible(R.id.chipApproved, availableStatuses.contains(Status.APPROVED));
-        setChipVisible(R.id.chipRejected, availableStatuses.contains(Status.REJECTED));
-        setChipVisible(R.id.chipCompleted, availableStatuses.contains(Status.COMPLETED));
-        setChipVisible(R.id.chipCancelled, availableStatuses.contains(Status.CANCELLED));
+        if (availableStatuses.size() <= 1) {
+            chipScroll.setVisibility(View.GONE);
 
-        int checkedId = chipGroupStatus.getCheckedChipId();
-        if (checkedId == View.NO_ID || findViewById(checkedId).getVisibility() != View.VISIBLE) {
             chipGroupStatus.check(R.id.chipAll);
+        } else {
+            chipScroll.setVisibility(View.VISIBLE);
+            findViewById(R.id.chipAll).setVisibility(View.VISIBLE);
+
+            setChipVisible(R.id.chipPending, availableStatuses.contains(Status.PENDING));
+            setChipVisible(R.id.chipApproved, availableStatuses.contains(Status.APPROVED));
+            setChipVisible(R.id.chipRejected, availableStatuses.contains(Status.REJECTED));
+            setChipVisible(R.id.chipCompleted, availableStatuses.contains(Status.COMPLETED));
+            setChipVisible(R.id.chipCancelled, availableStatuses.contains(Status.CANCELLED));
+
+            int checkedId = chipGroupStatus.getCheckedChipId();
+            if (checkedId == View.NO_ID || findViewById(checkedId).getVisibility() != View.VISIBLE) {
+                chipGroupStatus.check(R.id.chipAll);
+            }
         }
 
         updatingStatusChips = false;

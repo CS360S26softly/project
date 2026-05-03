@@ -12,6 +12,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.DateValidatorPointForward;
+import java.time.LocalDateTime;
 import com.softly.eventify.R;
 import com.softly.eventify.service.FirestoreStallRepository;
 
@@ -99,6 +102,13 @@ public class CreateStallActivity extends AppCompatActivity {
 
     // ── Date / time pickers ───────────────────────────────────────────────────
 
+    private boolean isToday(int year, int month, int day) {
+        Calendar today = Calendar.getInstance();
+        return today.get(Calendar.YEAR) == year &&
+                today.get(Calendar.MONTH) == month &&
+                today.get(Calendar.DAY_OF_MONTH) == day;
+    }
+
     private void showDatePicker() {
         if (getSupportFragmentManager().findFragmentByTag("STALL_DATE_PICKER") != null) return;
 
@@ -110,9 +120,15 @@ public class CreateStallActivity extends AppCompatActivity {
             currentSelection = cal.getTimeInMillis();
         }
 
+        // CONSTRAINT: Disallow past dates
+        CalendarConstraints constraints = new CalendarConstraints.Builder()
+                .setValidator(DateValidatorPointForward.now())
+                .build();
+
         MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
                 .setTitleText("Select Stall Date")
                 .setSelection(currentSelection)
+                .setCalendarConstraints(constraints)
                 .setTheme(R.style.CustomDatePickerTheme)
                 .build();
 
@@ -125,6 +141,16 @@ public class CreateStallActivity extends AppCompatActivity {
             dateSet = true;
             etDate.setText(String.format("%02d/%02d/%04d", selectedDay, selectedMonth + 1, selectedYear));
             tilDate.setError(null);
+
+            // If the date changes, clear the times to force re-validation
+            if (startTimeSet) {
+                etStartTime.setText("");
+                startTimeSet = false;
+            }
+            if (endTimeSet) {
+                etEndTime.setText("");
+                endTimeSet = false;
+            }
         });
 
         datePicker.show(getSupportFragmentManager(), "STALL_DATE_PICKER");
@@ -146,11 +172,33 @@ public class CreateStallActivity extends AppCompatActivity {
                 .build();
 
         picker.addOnPositiveButtonClickListener(v -> {
-            selectedStartHour   = picker.getHour();
-            selectedStartMinute = picker.getMinute();
+            int pickedHour = picker.getHour();
+            int pickedMinute = picker.getMinute();
+
+            // CONSTRAINT: Prevent picking a past time if the stall is today
+            if (dateSet && isToday(selectedYear, selectedMonth, selectedDay)) {
+                Calendar now = Calendar.getInstance();
+                int currentHour = now.get(Calendar.HOUR_OF_DAY);
+                int currentMinute = now.get(Calendar.MINUTE);
+
+                if (pickedHour < currentHour || (pickedHour == currentHour && pickedMinute < currentMinute)) {
+                    Toast.makeText(this, "Start time cannot be in the past.", Toast.LENGTH_SHORT).show();
+                    tilStartTime.setError("Select a valid time");
+                    return; // Reject selection
+                }
+            }
+
+            selectedStartHour   = pickedHour;
+            selectedStartMinute = pickedMinute;
             startTimeSet = true;
             etStartTime.setText(formatTimeDisplay(selectedStartHour, selectedStartMinute));
             tilStartTime.setError(null);
+
+            // Reset end time to enforce logic flow
+            if (endTimeSet) {
+                etEndTime.setText("");
+                endTimeSet = false;
+            }
         });
 
         picker.show(getSupportFragmentManager(), "STALL_START_TIME");
@@ -172,8 +220,23 @@ public class CreateStallActivity extends AppCompatActivity {
                 .build();
 
         picker.addOnPositiveButtonClickListener(v -> {
-            selectedEndHour   = picker.getHour();
-            selectedEndMinute = picker.getMinute();
+            int pickedHour = picker.getHour();
+            int pickedMinute = picker.getMinute();
+
+            // CONSTRAINT: End time must be after start time
+            if (startTimeSet) {
+                if (pickedHour < selectedStartHour || (pickedHour == selectedStartHour && pickedMinute <= selectedStartMinute)) {
+                    Toast.makeText(this, "End time must be after start time.", Toast.LENGTH_SHORT).show();
+                    tilEndTime.setError("Select a valid time");
+                    return; // Reject selection
+                }
+            } else {
+                Toast.makeText(this, "Please select a start time first.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            selectedEndHour   = pickedHour;
+            selectedEndMinute = pickedMinute;
             endTimeSet = true;
             etEndTime.setText(formatTimeDisplay(selectedEndHour, selectedEndMinute));
             tilEndTime.setError(null);
@@ -260,13 +323,29 @@ public class CreateStallActivity extends AppCompatActivity {
             valid = false;
         } else { tilEndTime.setError(null); }
 
-        if (startTimeSet && endTimeSet) {
+        if (dateSet && startTimeSet && endTimeSet) {
+            LocalDateTime start = LocalDateTime.of(selectedYear, selectedMonth + 1, selectedDay, selectedStartHour, selectedStartMinute);
+            LocalDateTime now = LocalDateTime.now();
+
+            // Final check: stall start time hasn't passed while user was filling out the form
+            if (start.isBefore(now)) {
+                tilStartTime.setError("Start time cannot be in the past");
+                valid = false;
+            } else {
+                if (tilStartTime.getError() != null && tilStartTime.getError().toString().contains("past")) {
+                    tilStartTime.setError(null);
+                }
+            }
+
+            // Final check: end time is after start time
             int startMins = selectedStartHour * 60 + selectedStartMinute;
             int endMins   = selectedEndHour   * 60 + selectedEndMinute;
             if (endMins <= startMins) {
                 tilEndTime.setError("End time must be after start time");
                 valid = false;
-            } else { tilEndTime.setError(null); }
+            } else {
+                tilEndTime.setError(null);
+            }
         }
 
         if (TextUtils.isEmpty(getText(etVenue))) {

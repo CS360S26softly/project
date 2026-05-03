@@ -18,6 +18,11 @@ import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.FirestoreVenueBooking;
 import com.softly.eventify.service.FirestoreEventRepository;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.DateValidatorPointForward;
+import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -102,6 +107,16 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
         tilDate.setEndIconOnClickListener(v -> showDatePicker());
         tilStartTime.setEndIconOnClickListener(v -> showTimePicker(true));
         tilEndTime.setEndIconOnClickListener(v -> showTimePicker(false));
+    }
+
+    private boolean isToday(long dateEpochUtc) {
+        Calendar today = Calendar.getInstance(); // Local
+        Calendar selected = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        selected.setTimeInMillis(dateEpochUtc);
+
+        return today.get(Calendar.YEAR) == selected.get(Calendar.YEAR) &&
+                today.get(Calendar.MONTH) == selected.get(Calendar.MONTH) &&
+                today.get(Calendar.DAY_OF_MONTH) == selected.get(Calendar.DAY_OF_MONTH);
     }
 
     private void loadApprovedEvents() {
@@ -285,6 +300,22 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
             valid = false;
         } else { tilEndTime.setError(null); }
 
+        // Final check: start time hasn't passed if the event is today
+        if (selectedDateEpoch > 0 && selectedStartMinutes >= 0 && selectedEndMinutes > selectedStartMinutes) {
+            if (isToday(selectedDateEpoch)) {
+                Calendar now = Calendar.getInstance();
+                int currentTotalMinutes = (now.get(Calendar.HOUR_OF_DAY) * 60) + now.get(Calendar.MINUTE);
+                if (selectedStartMinutes < currentTotalMinutes) {
+                    tilStartTime.setError("Start time cannot be in the past");
+                    valid = false;
+                } else {
+                    if (tilStartTime.getError() != null && tilStartTime.getError().toString().contains("past")) {
+                        tilStartTime.setError(null);
+                    }
+                }
+            }
+        }
+
         String capStr = getText(etCapacity);
         if (TextUtils.isEmpty(capStr)) {
             tilCapacity.setError("Capacity is required");
@@ -309,60 +340,104 @@ public class CreateVenueBookingActivity extends AppCompatActivity {
         return et.getText() != null ? et.getText().toString().trim() : "";
     }
 
-private void showDatePicker() {
-        Calendar calendar = Calendar.getInstance();
-        if (selectedDateEpoch > 0) {
-            calendar.setTimeInMillis(selectedDateEpoch);
-        }
+    private void showDatePicker() {
+        if (getSupportFragmentManager().findFragmentByTag("VENUE_DATE_PICKER") != null) return;
 
-        DatePickerDialog dialog = new DatePickerDialog(
-                this,
-                R.style.CustomDatePickerTheme, // <--- ADD YOUR CUSTOM THEME HERE
-                (view, year, month, dayOfMonth) -> {
-                    Calendar picked = Calendar.getInstance();
-                    picked.set(Calendar.YEAR, year);
-                    picked.set(Calendar.MONTH, month);
-                    picked.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-                    picked.set(Calendar.HOUR_OF_DAY, 0);
-                    picked.set(Calendar.MINUTE, 0);
-                    picked.set(Calendar.SECOND, 0);
-                    picked.set(Calendar.MILLISECOND, 0);
-                    selectedDateEpoch = picked.getTimeInMillis();
-                    etDate.setText(formatDateEpoch(selectedDateEpoch));
-                    tilDate.setError(null);
-                },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)
-        );
-        dialog.show();
+        long currentSelection = selectedDateEpoch > 0 ? selectedDateEpoch : MaterialDatePicker.todayInUtcMilliseconds();
+
+        // CONSTRAINT: Disallow past dates
+        CalendarConstraints constraints = new CalendarConstraints.Builder()
+                .setValidator(DateValidatorPointForward.now())
+                .build();
+
+        MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText("Select Booking Date")
+                .setSelection(currentSelection)
+                .setCalendarConstraints(constraints)
+                .setTheme(R.style.CustomDatePickerTheme)
+                .build();
+
+        datePicker.addOnPositiveButtonClickListener(selection -> {
+            selectedDateEpoch = selection;
+            etDate.setText(formatDateEpoch(selectedDateEpoch));
+            tilDate.setError(null);
+
+            // If the date changes, clear the times to force re-validation
+            if (selectedStartMinutes >= 0) {
+                etStartTime.setText("");
+                selectedStartMinutes = -1;
+            }
+            if (selectedEndMinutes >= 0) {
+                etEndTime.setText("");
+                selectedEndMinutes = -1;
+            }
+        });
+
+        datePicker.show(getSupportFragmentManager(), "VENUE_DATE_PICKER");
     }
 
 
     private void showTimePicker(boolean isStartTime) {
+        if (getSupportFragmentManager().findFragmentByTag("VENUE_TIME_PICKER") != null) return;
+
         int initialMinutes = isStartTime ? selectedStartMinutes : selectedEndMinutes;
         int initialHour = initialMinutes >= 0 ? initialMinutes / 60 : 9;
         int initialMinute = initialMinutes >= 0 ? initialMinutes % 60 : 0;
 
-        TimePickerDialog dialog = new TimePickerDialog(
-                this,
-                (view, hourOfDay, minute) -> {
-                    int totalMinutes = (hourOfDay * 60) + minute;
-                    if (isStartTime) {
-                        selectedStartMinutes = totalMinutes;
-                        etStartTime.setText(formatMinutes(totalMinutes));
-                        tilStartTime.setError(null);
-                    } else {
-                        selectedEndMinutes = totalMinutes;
-                        etEndTime.setText(formatMinutes(totalMinutes));
-                        tilEndTime.setError(null);
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_12H)
+                .setHour(initialHour)
+                .setMinute(initialMinute)
+                .setTitleText(isStartTime ? "Select Start Time" : "Select End Time")
+                .setTheme(R.style.CustomTimePickerTheme)
+                .build();
+
+        picker.addOnPositiveButtonClickListener(v -> {
+            int pickedHour = picker.getHour();
+            int pickedMinute = picker.getMinute();
+            int pickedTotalMinutes = (pickedHour * 60) + pickedMinute;
+
+            if (isStartTime) {
+                // CONSTRAINT: Prevent picking a past time if booking is today
+                if (selectedDateEpoch > 0 && isToday(selectedDateEpoch)) {
+                    Calendar now = Calendar.getInstance();
+                    int currentTotalMinutes = (now.get(Calendar.HOUR_OF_DAY) * 60) + now.get(Calendar.MINUTE);
+                    if (pickedTotalMinutes < currentTotalMinutes) {
+                        Toast.makeText(this, "Start time cannot be in the past.", Toast.LENGTH_SHORT).show();
+                        tilStartTime.setError("Select a valid time");
+                        return; // Reject selection
                     }
-                },
-                initialHour,
-                initialMinute,
-                false
-        );
-        dialog.show();
+                }
+
+                selectedStartMinutes = pickedTotalMinutes;
+                etStartTime.setText(formatMinutes(selectedStartMinutes));
+                tilStartTime.setError(null);
+
+                // Reset end time to enforce logic flow
+                if (selectedEndMinutes >= 0) {
+                    etEndTime.setText("");
+                    selectedEndMinutes = -1;
+                }
+            } else {
+                // CONSTRAINT: End time must be after start time
+                if (selectedStartMinutes >= 0) {
+                    if (pickedTotalMinutes <= selectedStartMinutes) {
+                        Toast.makeText(this, "End time must be after start time.", Toast.LENGTH_SHORT).show();
+                        tilEndTime.setError("Select a valid time");
+                        return; // Reject selection
+                    }
+                } else {
+                    Toast.makeText(this, "Please select a start time first.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                selectedEndMinutes = pickedTotalMinutes;
+                etEndTime.setText(formatMinutes(selectedEndMinutes));
+                tilEndTime.setError(null);
+            }
+        });
+
+        picker.show(getSupportFragmentManager(), "VENUE_TIME_PICKER");
     }
 
     private String formatDateEpoch(long dateEpoch) {
