@@ -12,6 +12,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.softly.eventify.service.AuthRoleRepository;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
 
@@ -112,6 +113,8 @@ public class StudentLoginActivity extends AppCompatActivity {
                         SessionManager.init(uid, name, fetchedEmail,
                                 interestNames, rsvpedEventIds, likedEventIds,
                                 attendedEventIds, reviewedEventIds);
+                        AuthRoleRepository.getInstance()
+                                .saveRole(uid, AuthRoleRepository.ROLE_STUDENT);
                         Toast.makeText(StudentLoginActivity.this,
                                 "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
                         goToMain(new ArrayList<>(interestNames != null ? interestNames : new ArrayList<>()));
@@ -120,6 +123,8 @@ public class StudentLoginActivity extends AppCompatActivity {
                     @Override
                     public void onFailure(String message) {
                         SessionManager.init(uid, email, email, null, null, null, null, null);
+                        AuthRoleRepository.getInstance()
+                                .saveRole(uid, AuthRoleRepository.ROLE_STUDENT);
                         goToMain(new ArrayList<>());
                     }
                 });
