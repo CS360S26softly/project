@@ -199,25 +199,24 @@ public class EventDetailActivity extends AppCompatActivity {
         setBadgeBg(tvCat, ContextCompat.getColor(this, R.color.secondary_color));
         tvCat.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
 
-        if (event.isStarted() || event.isCompleted()) {
-            findViewById(R.id.cardRating).setVisibility(View.VISIBLE);
-            String ratingText = event.rating > 0
-                    ? String.format("%.1f / 5.0", event.rating)
-                    : "No reviews yet";
-            ((TextView) findViewById(R.id.tvRating)).setText(ratingText);
+        if ((event.isStarted() || event.isCompleted()) && event.rating > 0) {
             final float  r       = event.rating;
             final String eventId = firestoreEventId;
             final String title   = event.title;
             final String uid     = SessionManager.getUid();
+            findViewById(R.id.cardRating).setVisibility(View.VISIBLE);
+            ((TextView) findViewById(R.id.tvRating))
+                    .setText(String.format("%.1f / 5.0", r));
             findViewById(R.id.btnReadReviews).setOnClickListener(v -> {
                 ReviewsListDialog dialog = ReviewsListDialog.newInstance(eventId, title, r, uid);
                 dialog.setOnReviewDeletedListener(deletedEventId -> {
-                    // Reload so rating refreshes and write-review button reappears
                     loadFromFirestore(deletedEventId);
                     updateReviewButton();
                 });
                 dialog.show(getSupportFragmentManager(), "reviews");
             });
+        } else {
+            findViewById(R.id.cardRating).setVisibility(View.GONE);
         }
 
         updateRsvpButton();

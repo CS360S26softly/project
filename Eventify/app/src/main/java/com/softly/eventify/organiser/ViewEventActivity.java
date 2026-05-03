@@ -163,8 +163,10 @@ public class ViewEventActivity extends AppCompatActivity {
         statusBg.setColor(statusColorFor(status));
         tvStatusBadge.setBackground(statusBg);
 
-        // Rating — only shown for COMPLETED events with ratings
-        if (isCompleted && event.getRating() > 0) {
+        // Rating — shown for started/completed events that have at least one review
+        boolean hasStarted = event.getDateEpoch() > 0
+                && event.getDateEpoch() < System.currentTimeMillis();
+        if ((isCompleted || hasStarted) && event.getRating() > 0) {
             llRatingInline.setVisibility(View.VISIBLE);
             tvRatingValue.setText(String.format("%.1f", event.getRating()));
             ratingBar.setRating((float) event.getRating());
@@ -210,6 +212,7 @@ public class ViewEventActivity extends AppCompatActivity {
 
         btnViewReviews.setOnClickListener(v -> {
             Intent intent = new Intent(this, ViewReviewsActivity.class);
+            intent.putExtra(ViewReviewsActivity.EXTRA_EVENT_ID, eventId);
             intent.putExtra(ViewReviewsActivity.EXTRA_TITLE,    event.getTitle());
             intent.putExtra(ViewReviewsActivity.EXTRA_DATE,     event.getFormattedDate());
             intent.putExtra(ViewReviewsActivity.EXTRA_VENUE,    event.getVenue());
