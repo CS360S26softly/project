@@ -19,6 +19,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.timepicker.MaterialTimePicker;
@@ -283,9 +285,14 @@ public class CreateEventActivity extends AppCompatActivity {
             currentSelection = cal.getTimeInMillis();
         }
 
+        CalendarConstraints constraints = new CalendarConstraints.Builder()
+                .setValidator(DateValidatorPointForward.now())
+                .build();
+
         MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
                 .setTitleText("Select Event Date")
                 .setSelection(currentSelection)
+                .setCalendarConstraints(constraints)
                 .setTheme(R.style.CustomDatePickerTheme)
                 .build();
 
@@ -344,9 +351,14 @@ public class CreateEventActivity extends AppCompatActivity {
             currentSelection = cal.getTimeInMillis();
         }
 
+        CalendarConstraints constraints = new CalendarConstraints.Builder()
+                .setValidator(DateValidatorPointForward.now())
+                .build();
+
         MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
                 .setTitleText("Select End Date")
                 .setSelection(currentSelection)
+                .setCalendarConstraints(constraints)
                 .setTheme(R.style.CustomDatePickerTheme)
                 .build();
 
