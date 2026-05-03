@@ -11,19 +11,14 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.auth.FirebaseUser;
-import com.softly.eventify.service.AuthRoleRepository;
-import com.softly.eventify.student.SessionManager;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
+import com.google.firebase.auth.UserProfileChangeRequest;
 
 /**
- * Student registration screen using Firebase Auth and Firestore.
- * Creates the user account, sends a verification email, saves the profile document,
- * then redirects the user back to login.
+ * Student registration screen using Firebase Auth.
+ * Creates the user account, sets display name, sends a verification email,
+ * and redirects the user back to login. Firestore profile is created only
+ * after successful email verification on first login.
  */
 public class StudentSignupActivity extends AppCompatActivity {
 
@@ -31,18 +26,14 @@ public class StudentSignupActivity extends AppCompatActivity {
     private TextInputEditText etName, etEmail, etPassword, etConfirmPassword;
     private MaterialButton    btnSignUp;
 
-    // Firebase Instances
     private FirebaseAuth      mAuth;
-    private FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.student_activity_register);
 
-        // Initialize Firebase
         mAuth = FirebaseAuth.getInstance();
-        db    = FirebaseFirestore.getInstance();
 
         tilName            = findViewById(R.id.tilFullName);
         tilEmail           = findViewById(R.id.tilEmail);
@@ -115,20 +106,26 @@ public class StudentSignupActivity extends AppCompatActivity {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
-                            // Send Verification Email
-                            user.sendEmailVerification()
-                                    .addOnCompleteListener(verifyTask -> {
-                                        if (verifyTask.isSuccessful()) {
-                                            Toast.makeText(StudentSignupActivity.this,
-                                                    "Verification email sent to " + email,
-                                                    Toast.LENGTH_LONG).show();
-                                            saveUserToFirestore(user.getUid(), name, email);
-                                        } else {
-                                            Toast.makeText(StudentSignupActivity.this,
-                                                    "Failed to send verification email.",
-                                                    Toast.LENGTH_SHORT).show();
-                                        }
-                                    });
+                            UserProfileChangeRequest profile =
+                                    new UserProfileChangeRequest.Builder()
+                                            .setDisplayName(name)
+                                            .build();
+                            user.updateProfile(profile)
+                                    .addOnCompleteListener(updateTask ->
+                                            user.sendEmailVerification()
+                                                    .addOnCompleteListener(verifyTask -> {
+                                                        if (verifyTask.isSuccessful()) {
+                                                            Toast.makeText(StudentSignupActivity.this,
+                                                                    "Verification email sent to " + email,
+                                                                    Toast.LENGTH_LONG).show();
+                                                            mAuth.signOut();
+                                                            goToLogin();
+                                                        } else {
+                                                            Toast.makeText(StudentSignupActivity.this,
+                                                                    "Failed to send verification email. Please try again.",
+                                                                    Toast.LENGTH_SHORT).show();
+                                                        }
+                                                    }));
                         }
                     } else {
                         Log.e("AUTH_ERROR", task.getException().getMessage());
@@ -138,33 +135,11 @@ public class StudentSignupActivity extends AppCompatActivity {
                 });
     }
 
-    private void saveUserToFirestore(String userId, String name, String email) {
-        Map<String, Object> user = new HashMap<>();
-        user.put("name",  name);
-        user.put("email", email);
-        user.put("role",  "student");
-        user.put("interests",      new ArrayList<>());
-        user.put("Interests",      new ArrayList<>());   // legacy key
-        user.put("rsvpedEventIds", new ArrayList<>());
-        user.put("likedEventIds",  new ArrayList<>());
-
-        db.collection("users").document(userId)
-                .set(user)
-                .addOnSuccessListener(aVoid -> {
-                    AuthRoleRepository.getInstance()
-                            .saveRole(userId, AuthRoleRepository.ROLE_STUDENT);
-                    // Sign out immediately so they must login after verifying
-                    mAuth.signOut();
-
-                    // Redirect to Login
-                    Intent intent = new Intent(this, StudentLoginActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
-                })
-                .addOnFailureListener(e ->
-                        Toast.makeText(this, "Firestore Error: " + e.getMessage(),
-                                Toast.LENGTH_SHORT).show());
+    private void goToLogin() {
+        Intent intent = new Intent(this, StudentLoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private String text(TextInputEditText et) {
