@@ -97,10 +97,16 @@ public class ProfileFragment extends Fragment {
 
         populateProfileFromSession();
 
-        view.findViewById(R.id.flAvatarContainer).setOnClickListener(v ->
-                imagePickerLauncher.launch("image/*"));
-        view.findViewById(R.id.tvChangePassword).setOnClickListener(v -> showChangePasswordDialog());
-        view.findViewById(R.id.btnGrantAccess).setOnClickListener(v -> showGrantAccessDialog());
+        if (OrganiserSession.getInstance().isDelegateMode()) {
+            view.findViewById(R.id.tvChangePassword).setVisibility(View.GONE);
+            view.findViewById(R.id.btnGrantAccess).setVisibility(View.GONE);
+        } else {
+            view.findViewById(R.id.flAvatarContainer).setOnClickListener(v ->
+                    imagePickerLauncher.launch("image/*"));
+            view.findViewById(R.id.tvChangePassword).setOnClickListener(v -> showChangePasswordDialog());
+            view.findViewById(R.id.btnGrantAccess).setOnClickListener(v -> showGrantAccessDialog());
+        }
+
         view.findViewById(R.id.cardLogout).setOnClickListener(v -> showLogoutDialog());
 
         loadProfileImage();
