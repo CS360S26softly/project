@@ -1,5 +1,8 @@
 package com.softly.eventify.admin;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -152,11 +155,12 @@ public class CreateOrganiserDialog extends BottomSheetDialogFragment {
         View view = LayoutInflater.from(requireContext())
                 .inflate(R.layout.admin_dialog_account_created, null);
 
-        ((TextView) view.findViewById(R.id.tvCredentials)).setText(
-                "Email: " + email + "\n"
+        String credentials = "Email: " + email + "\n"
                 + "Password: " + password + "\n"
                 + "Organisation: " + username + "\n"
-                + "Department: " + department);
+                + "Department: " + department;
+
+        ((TextView) view.findViewById(R.id.tvCredentials)).setText(credentials);
 
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setView(view)
@@ -170,12 +174,12 @@ public class CreateOrganiserDialog extends BottomSheetDialogFragment {
             dialog.dismiss();
             dismiss();
         });
-        view.findViewById(R.id.btnSendEmail).setOnClickListener(v -> {
-            sendCredentialsEmail(email, password, username, department);
-            dialog.dismiss();
-            dismiss();
+        view.findViewById(R.id.btnCopy).setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager)
+                    requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("Organiser Credentials", credentials));
+            Toast.makeText(requireContext(), "Credentials copied!", Toast.LENGTH_SHORT).show();
         });
-
         dialog.show();
     }
 

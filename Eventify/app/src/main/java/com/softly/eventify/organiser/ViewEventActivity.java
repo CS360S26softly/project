@@ -187,11 +187,34 @@ public class ViewEventActivity extends AppCompatActivity {
             btnViewList.setEnabled(true);
         }
 
+        boolean hasPassed = event.isDatePassed();
+
         // Action buttons — hidden for terminal statuses
         if (isTerminal) {
             llActionButtons.setVisibility(View.GONE);
         } else {
             llActionButtons.setVisibility(View.VISIBLE);
+        }
+
+        // Edit — only allowed while PENDING and start time has not yet passed
+        boolean startTimePassed = event.getDateEpoch() > 0
+                && event.getDateEpoch() < System.currentTimeMillis();
+        if (!"PENDING".equals(status) || startTimePassed) {
+            btnEditEvent.setVisibility(View.GONE);
+        } else {
+            btnEditEvent.setVisibility(View.VISIBLE);
+            btnEditEvent.setOnClickListener(v -> {
+                Intent intent = new Intent(this, CreateEventActivity.class);
+                intent.putExtra(CreateEventActivity.EXTRA_EVENT_ID, eventId);
+                startActivity(intent);
+            });
+        }
+
+        // Cancel — hide after end time has passed
+        if (hasPassed) {
+            btnCancelEvent.setVisibility(View.GONE);
+        } else {
+            btnCancelEvent.setOnClickListener(v -> showCancelConfirmation());
         }
 
         // ── Button listeners ──────────────────────────────────────────────────
@@ -224,17 +247,9 @@ public class ViewEventActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        btnEditEvent.setOnClickListener(v -> {
-            Intent intent = new Intent(this, CreateEventActivity.class);
-            intent.putExtra(CreateEventActivity.EXTRA_EVENT_ID, eventId);
-            startActivity(intent);
-        });
-
-        btnCancelEvent.setOnClickListener(v -> showCancelConfirmation());
-
-        // Reminder button — only for APPROVED events with fewer than 2 reminders sent
+        // Reminder — only for APPROVED events with fewer than 2 reminders sent AND before end time
         int remindersSent = event.getRemindersSent();
-        if ("APPROVED".equals(status) && remindersSent < 2) {
+        if ("APPROVED".equals(status) && remindersSent < 2 && !hasPassed) {
             btnSendReminder.setVisibility(View.VISIBLE);
             btnSendReminder.setText(remindersSent == 0 ? "Send 1st Reminder" : "Send 2nd Reminder");
             btnSendReminder.setOnClickListener(v ->
