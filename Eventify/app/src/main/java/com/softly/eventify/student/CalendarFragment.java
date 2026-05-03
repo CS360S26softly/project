@@ -27,6 +27,7 @@ import com.softly.eventify.model.enums.Category;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.adapter.CalendarDayAdapter;
 import com.softly.eventify.student.adapter.CalendarEventMiniAdapter;
+import com.softly.eventify.student.dialog.ReviewDialog;
 import com.softly.eventify.student.model.EventDetailItem;
 import com.softly.eventify.student.util.NotificationPrefs;
 
@@ -116,11 +117,13 @@ public class CalendarFragment extends Fragment {
         // Events for selected day
         rvDayEvents.setLayoutManager(new LinearLayoutManager(requireContext()));
         eventAdapter = new CalendarEventMiniAdapter(requireContext(), this::openEvent);
+        eventAdapter.setOnReviewClickListener(this::openReviewDialog);
         rvDayEvents.setAdapter(eventAdapter);
 
         // Search results list
         rvSearchResults.setLayoutManager(new LinearLayoutManager(requireContext()));
         searchAdapter = new CalendarEventMiniAdapter(requireContext(), this::openEvent);
+        searchAdapter.setOnReviewClickListener(this::openReviewDialog);
         rvSearchResults.setAdapter(searchAdapter);
 
         // Month navigation
@@ -325,6 +328,15 @@ public class CalendarFragment extends Fragment {
             intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, item.title);
         }
         startActivity(intent);
+    }
+
+    private void openReviewDialog(String eventId) {
+        ReviewDialog dialog = ReviewDialog.newInstance(eventId);
+        dialog.setOnReviewSubmittedListener(id -> {
+            eventAdapter.notifyDataSetChanged();
+            searchAdapter.notifyDataSetChanged();
+        });
+        dialog.show(getChildFragmentManager(), "review");
     }
 
     // ── Conversion ────────────────────────────────────────────────────────────
