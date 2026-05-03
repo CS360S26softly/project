@@ -20,20 +20,31 @@ import java.util.List;
  */
 public class AttendeeAdapter extends RecyclerView.Adapter<AttendeeAdapter.ViewHolder> {
 
+    public interface OnAttendanceChangedListener {
+        void onAttendanceChanged(String studentUid, boolean attended);
+    }
+
     public static class AttendeeItem {
-        public final String name;
-        public final String rollNumber;
+        public final String  uid;
+        public final String  name;
+        public final String  rollNumber;
         public boolean attended;
 
-        public AttendeeItem(String name, String rollNumber, boolean attended) {
-            this.name = name;
+        public AttendeeItem(String uid, String name, String rollNumber, boolean attended) {
+            this.uid        = uid;
+            this.name       = name;
             this.rollNumber = rollNumber;
-            this.attended = attended;
+            this.attended   = attended;
         }
     }
 
     private List<AttendeeItem> items = new ArrayList<>();
     private List<AttendeeItem> allItems = new ArrayList<>();
+    private OnAttendanceChangedListener attendanceListener;
+
+    public void setOnAttendanceChangedListener(OnAttendanceChangedListener listener) {
+        this.attendanceListener = listener;
+    }
 
     public void updateData(List<AttendeeItem> newItems) {
         allItems = new ArrayList<>(newItems);
@@ -74,7 +85,12 @@ public class AttendeeAdapter extends RecyclerView.Adapter<AttendeeAdapter.ViewHo
         h.tvStudentName.setText(item.name + " - " + item.rollNumber);
         h.cbAttended.setOnCheckedChangeListener(null);
         h.cbAttended.setChecked(item.attended);
-        h.cbAttended.setOnCheckedChangeListener((btn, checked) -> item.attended = checked);
+        h.cbAttended.setOnCheckedChangeListener((btn, checked) -> {
+            item.attended = checked;
+            if (attendanceListener != null && item.uid != null) {
+                attendanceListener.onAttendanceChanged(item.uid, checked);
+            }
+        });
     }
 
     @Override

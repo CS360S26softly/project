@@ -16,13 +16,10 @@ import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.adapter.EventCardAdapter;
+import com.softly.eventify.student.dialog.ReviewDialog;
 import com.softly.eventify.student.model.EventCardItem;
 import com.softly.eventify.model.enums.Category;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -55,6 +52,13 @@ public class LikedFragment extends Fragment {
             if (eventId != null) intent.putExtra(EventDetailActivity.EXTRA_EVENT_ID, eventId);
             else                 intent.putExtra(EventDetailActivity.EXTRA_EVENT_TITLE, title);
             startActivity(intent);
+        });
+        adapter.setOnReviewClickListener(eventId -> {
+            ReviewDialog dialog = ReviewDialog.newInstance(eventId);
+            dialog.setOnReviewSubmittedListener(submittedEventId -> {
+                loadLikedEvents(); // refresh to hide the review button
+            });
+            dialog.show(getChildFragmentManager(), "review");
         });
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
         rv.setAdapter(adapter);
@@ -105,9 +109,10 @@ public class LikedFragment extends Fragment {
             try { if (e.getCategory() != null) cat = Category.valueOf(e.getCategory()); }
             catch (IllegalArgumentException ignored) {}
 
-            boolean almostFull = e.getCapacity() > 0
+            boolean isCompleted = "COMPLETED".equals(e.getStatus());
+            boolean almostFull  = !isCompleted && e.getCapacity() > 0
                     && e.getSignupsCount() >= (int)(e.getCapacity() * 0.85);
-            String statusLabel = almostFull ? "Almost Full" : null;
+            String statusLabel = isCompleted ? "Completed" : (almostFull ? "Almost Full" : null);
 
             cards.add(new EventCardItem(
                     e.getId(),
@@ -118,7 +123,8 @@ public class LikedFragment extends Fragment {
                     e.getSignupsCount(),
                     formatCategory(e.getCategory()),
                     cat,
-                    statusLabel
+                    statusLabel,
+                    e.getImageUrl()
             ));
         }
         return cards;

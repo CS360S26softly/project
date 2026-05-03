@@ -11,16 +11,38 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
 import com.softly.eventify.R;
+import com.softly.eventify.service.FirestoreEventRepository;
+import com.softly.eventify.student.SessionManager;
 
-/**
- * Bottom-sheet dialog for submitting a star-rated review for an attended event.
- */
+/** Bottom-sheet dialog for submitting a star-rated review for an attended event. */
 public class ReviewDialog extends BottomSheetDialogFragment {
 
-    private int selectedRating = 0;
+    private static final String ARG_EVENT_ID = "event_id";
 
-    @Nullable @Override
+    public interface OnReviewSubmittedListener {
+        void onReviewSubmitted(String eventId);
+    }
+
+    private int selectedRating = 0;
+    private OnReviewSubmittedListener listener;
+
+    public static ReviewDialog newInstance(String eventId) {
+        ReviewDialog d = new ReviewDialog();
+        Bundle args = new Bundle();
+        args.putString(ARG_EVENT_ID, eventId);
+        d.setArguments(args);
+        return d;
+    }
+
+    public void setOnReviewSubmittedListener(OnReviewSubmittedListener listener) {
+        this.listener = listener;
+    }
+
+    @Nullable
+    @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
@@ -30,6 +52,8 @@ public class ReviewDialog extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        String eventId = getArguments() != null ? getArguments().getString(ARG_EVENT_ID) : null;
 
         ImageView[] stars = {
                 view.findViewById(R.id.star1),
@@ -47,15 +71,53 @@ public class ReviewDialog extends BottomSheetDialogFragment {
             });
         }
 
+        TextInputEditText etReview = view.findViewById(R.id.etReview);
+        MaterialButton btnSubmit = view.findViewById(R.id.btnSubmit);
+
         view.findViewById(R.id.btnCancel).setOnClickListener(v -> dismiss());
-        view.findViewById(R.id.btnSubmit).setOnClickListener(v -> {
+
+        btnSubmit.setOnClickListener(v -> {
             if (selectedRating == 0) {
                 Toast.makeText(requireContext(), "Please select a rating", Toast.LENGTH_SHORT).show();
                 return;
             }
-            // TODO: submit review to backend
-            Toast.makeText(requireContext(), "Review submitted!", Toast.LENGTH_SHORT).show();
-            dismiss();
+            if (eventId == null || !SessionManager.isInitialized()) {
+                Toast.makeText(requireContext(), "Unable to submit review", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            String comment = etReview.getText() != null
+                    ? etReview.getText().toString().trim() : "";
+
+            btnSubmit.setEnabled(false);
+
+            FirestoreEventRepository.getInstance().submitReview(
+                    eventId,
+                    SessionManager.getUid(),
+                    SessionManager.getStudentName(),
+                    SessionManager.getStudentEmail(),
+                    selectedRating,
+                    comment,
+                    new FirestoreEventRepository.OnOperationCallback() {
+                        @Override
+                        public void onSuccess() {
+                            if (getContext() == null) return;
+                            SessionManager.addReviewed(eventId);
+                            Toast.makeText(requireContext(),
+                                    "Review submitted!", Toast.LENGTH_SHORT).show();
+                            if (listener != null) listener.onReviewSubmitted(eventId);
+                            dismiss();
+                        }
+
+                        @Override
+                        public void onFailure(String message) {
+                            if (getContext() == null) return;
+                            btnSubmit.setEnabled(true);
+                            Toast.makeText(requireContext(),
+                                    "Failed to submit. Please try again.", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+            );
         });
     }
 

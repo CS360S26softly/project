@@ -170,6 +170,32 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- Review action row — visible only when student is eligible to review -->
+            <LinearLayout
+                android:id="@+id/rowReview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:layout_marginTop="10dp"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReview"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="Write a Review"
+                    android:textSize="12sp"
+                    android:textColor="@color/secondary_color"
+                    app:strokeColor="@color/secondary_color"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_star"
+                    app:iconSize="14dp"
+                    app:iconTint="@color/secondary_color"
+                    app:iconPadding="4dp" />
+            </LinearLayout>
+
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -25,6 +25,7 @@ import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.enums.Category;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
+import com.softly.eventify.student.dialog.ReviewDialog;
 import com.softly.eventify.student.dialog.ReviewsListDialog;
 import com.softly.eventify.student.model.EventDetailItem;
 import com.softly.eventify.student.util.CalendarPrefs;
@@ -77,7 +78,10 @@ public class EventDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (event != null) updateRsvpButton();
+        if (event != null) {
+            updateRsvpButton();
+            updateReviewButton();
+        }
     }
 
     // ── Data loading ──────────────────────────────────────────────────────────
@@ -194,16 +198,22 @@ public class EventDetailActivity extends AppCompatActivity {
         setBadgeBg(tvCat, ContextCompat.getColor(this, R.color.secondary_color));
         tvCat.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
 
-        if (event.isCompleted() && event.rating > 0) {
+        if (event.isCompleted()) {
             findViewById(R.id.cardRating).setVisibility(View.VISIBLE);
-            ((TextView) findViewById(R.id.tvRating)).setText(event.rating + " / 5.0");
-            final float r = event.rating;
-            final String t = event.title;
+            String ratingText = event.rating > 0
+                    ? String.format("%.1f / 5.0", event.rating)
+                    : "No reviews yet";
+            ((TextView) findViewById(R.id.tvRating)).setText(ratingText);
+            final float  r        = event.rating;
+            final String eventId  = firestoreEventId;
+            final String title    = event.title;
             findViewById(R.id.btnReadReviews).setOnClickListener(v ->
-                    new ReviewsListDialog(t, r).show(getSupportFragmentManager(), "reviews"));
+                    ReviewsListDialog.newInstance(eventId, title, r)
+                            .show(getSupportFragmentManager(), "reviews"));
         }
 
         updateRsvpButton();
+        updateReviewButton();
     }
 
     private void updateRsvpButton() {
@@ -260,6 +270,33 @@ public class EventDetailActivity extends AppCompatActivity {
             btn.setOnClickListener(v -> doRsvp());
             tvQr.setVisibility(View.GONE);
         }
+    }
+
+    private void updateReviewButton() {
+        if (event == null || firestoreEventId == null) return;
+        com.google.android.material.button.MaterialButton btnWriteReview =
+                findViewById(R.id.btnWriteReview);
+        if (btnWriteReview == null) return;
+
+        boolean canReview = SessionManager.hasAttended(firestoreEventId)
+                && !SessionManager.hasReviewed(firestoreEventId);
+
+        btnWriteReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
+        if (canReview) {
+            btnWriteReview.setOnClickListener(v -> showReviewDialog());
+        }
+    }
+
+    private void showReviewDialog() {
+        if (firestoreEventId == null) return;
+        ReviewDialog dialog = ReviewDialog.newInstance(firestoreEventId);
+        dialog.setOnReviewSubmittedListener(eventId -> {
+            // Reload event to pick up the updated rating
+            loadFromFirestore(eventId);
+            // Hide the review button immediately via session state
+            updateReviewButton();
+        });
+        dialog.show(getSupportFragmentManager(), "review");
     }
 
     private void doRsvp() {

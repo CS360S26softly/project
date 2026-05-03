@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -32,9 +33,14 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
         void onEventClicked(String eventId, String eventTitle);
     }
 
+    public interface OnReviewClickListener {
+        void onReviewClicked(String eventId);
+    }
+
     private final Context context;
     private final List<EventCardItem> items = new ArrayList<>();
     private OnEventClickListener clickListener;
+    private OnReviewClickListener reviewClickListener;
 
     public EventCardAdapter(Context context) {
         this.context = context;
@@ -42,6 +48,10 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
 
     public void setOnEventClickListener(OnEventClickListener listener) {
         this.clickListener = listener;
+    }
+
+    public void setOnReviewClickListener(OnReviewClickListener listener) {
+        this.reviewClickListener = listener;
     }
 
     public void setItems(List<EventCardItem> newItems) {
@@ -111,6 +121,18 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
         holder.tvOrganizer.setText(item.organizer);
         holder.tvDateTime.setText(item.dateTime);
         holder.tvVenue.setText(item.venue);
+
+        // Review button: show when attended + not yet reviewed (covers both ongoing and completed events)
+        boolean canReview = item.eventId != null
+                && SessionManager.hasAttended(item.eventId)
+                && !SessionManager.hasReviewed(item.eventId);
+
+        holder.rowReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
+        if (canReview) {
+            holder.btnReview.setOnClickListener(v -> {
+                if (reviewClickListener != null) reviewClickListener.onReviewClicked(item.eventId);
+            });
+        }
     }
 
     @Override
@@ -144,7 +166,6 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
                 liked ? R.color.secondary_color : R.color.primary_text_color));
     }
 
-    /** Applies a filled pill background to a badge TextView. */
     private void setBadgeBackground(TextView tv, int color) {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
@@ -158,27 +179,31 @@ public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.View
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        final ImageView  ivEventImage;
+        final ImageView   ivEventImage;
         final ImageButton ibLike;
-        final TextView tvCategory;
-        final TextView tvStatus;
-        final TextView tvCapacity;
-        final TextView tvTitle;
-        final TextView tvOrganizer;
-        final TextView tvDateTime;
-        final TextView tvVenue;
+        final TextView    tvCategory;
+        final TextView    tvStatus;
+        final TextView    tvCapacity;
+        final TextView    tvTitle;
+        final TextView    tvOrganizer;
+        final TextView    tvDateTime;
+        final TextView    tvVenue;
+        final LinearLayout rowReview;
+        final View        btnReview;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             ivEventImage = itemView.findViewById(R.id.ivEventImage);
-            ibLike      = itemView.findViewById(R.id.ibLike);
-            tvCategory  = itemView.findViewById(R.id.tvCategoryBadge);
-            tvStatus    = itemView.findViewById(R.id.tvStatusBadge);
-            tvCapacity  = itemView.findViewById(R.id.tvCapacity);
-            tvTitle     = itemView.findViewById(R.id.tvTitle);
-            tvOrganizer = itemView.findViewById(R.id.tvOrganizer);
-            tvDateTime  = itemView.findViewById(R.id.tvDateTime);
-            tvVenue     = itemView.findViewById(R.id.tvVenue);
+            ibLike       = itemView.findViewById(R.id.ibLike);
+            tvCategory   = itemView.findViewById(R.id.tvCategoryBadge);
+            tvStatus     = itemView.findViewById(R.id.tvStatusBadge);
+            tvCapacity   = itemView.findViewById(R.id.tvCapacity);
+            tvTitle      = itemView.findViewById(R.id.tvTitle);
+            tvOrganizer  = itemView.findViewById(R.id.tvOrganizer);
+            tvDateTime   = itemView.findViewById(R.id.tvDateTime);
+            tvVenue      = itemView.findViewById(R.id.tvVenue);
+            rowReview    = itemView.findViewById(R.id.rowReview);
+            btnReview    = itemView.findViewById(R.id.btnReview);
         }
     }
 }
