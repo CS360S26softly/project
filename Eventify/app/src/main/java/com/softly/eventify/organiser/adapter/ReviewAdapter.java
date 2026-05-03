@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.softly.eventify.R;
+import com.softly.eventify.model.FirestoreReview;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,16 @@ public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder
 
     public void updateData(List<ReviewItem> newItems) {
         items = new ArrayList<>(newItems);
+        notifyDataSetChanged();
+    }
+
+    public void updateFirestoreReviews(List<FirestoreReview> reviews) {
+        items = new ArrayList<>();
+        for (FirestoreReview r : reviews) {
+            String name = r.getStudentName() != null ? r.getStudentName() : "";
+            items.add(new ReviewItem(name, r.getRollNumber(),
+                    r.getComment() != null ? r.getComment() : "", r.getRating()));
+        }
         notifyDataSetChanged();
     }
 

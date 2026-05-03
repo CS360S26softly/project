@@ -1,6 +1,7 @@
 package com.softly.eventify.student;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,7 +14,6 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreStall;
@@ -37,7 +37,9 @@ import java.util.Locale;
 public class HappeningTodayFragment extends Fragment {
 
     private StallAdapter         adapter;
-    private TabLayout            tabLayout;
+    private TextView             tabToday;
+    private TextView             tabUpcoming;
+    private boolean              showingUpcoming = false;
     private TextView             tvEmpty;
     private ListenerRegistration stallsListener;
     private final List<FirestoreStall> approvedStalls = new ArrayList<>();
@@ -58,13 +60,11 @@ public class HappeningTodayFragment extends Fragment {
                 .format(new Date());
         ((TextView) view.findViewById(R.id.tvDate)).setText(today);
 
-        tvEmpty = view.findViewById(R.id.tvEmpty);
-        tabLayout = view.findViewById(R.id.tabLayout);
-        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override public void onTabSelected(TabLayout.Tab tab) { showSelectedTab(); }
-            @Override public void onTabUnselected(TabLayout.Tab tab) {}
-            @Override public void onTabReselected(TabLayout.Tab tab) {}
-        });
+        tvEmpty    = view.findViewById(R.id.tvEmpty);
+        tabToday   = view.findViewById(R.id.tabToday);
+        tabUpcoming = view.findViewById(R.id.tabUpcoming);
+        tabToday.setOnClickListener(v -> selectTab(false));
+        tabUpcoming.setOnClickListener(v -> selectTab(true));
 
         // Stalls RecyclerView
         RecyclerView rv = view.findViewById(R.id.rvStalls);
@@ -105,20 +105,40 @@ public class HappeningTodayFragment extends Fragment {
                 });
     }
 
+    private void selectTab(boolean upcoming) {
+        showingUpcoming = upcoming;
+        if (tabToday == null || tabUpcoming == null) return;
+        if (upcoming) {
+            tabUpcoming.setBackgroundResource(R.drawable.bg_segment_selected);
+            tabUpcoming.setTextColor(getResources().getColor(R.color.dark_text, null));
+            tabUpcoming.setTypeface(null, Typeface.BOLD);
+            tabToday.setBackground(null);
+            tabToday.setTextColor(getResources().getColor(R.color.tertiary_text_color, null));
+            tabToday.setTypeface(null, Typeface.NORMAL);
+        } else {
+            tabToday.setBackgroundResource(R.drawable.bg_segment_selected);
+            tabToday.setTextColor(getResources().getColor(R.color.dark_text, null));
+            tabToday.setTypeface(null, Typeface.BOLD);
+            tabUpcoming.setBackground(null);
+            tabUpcoming.setTextColor(getResources().getColor(R.color.tertiary_text_color, null));
+            tabUpcoming.setTypeface(null, Typeface.NORMAL);
+        }
+        showSelectedTab();
+    }
+
     private void showSelectedTab() {
         if (adapter == null) return;
 
-        boolean upcoming = tabLayout != null && tabLayout.getSelectedTabPosition() == 1;
         List<StallItem> items = new ArrayList<>();
         for (FirestoreStall stall : approvedStalls) {
-            if (upcoming ? isUpcomingStall(stall) : stall.isTodayStall()) {
-                items.add(toStallItem(stall, upcoming));
+            if (showingUpcoming ? isUpcomingStall(stall) : stall.isTodayStall()) {
+                items.add(toStallItem(stall, showingUpcoming));
             }
         }
 
         adapter.setItems(items);
         if (tvEmpty != null) {
-            tvEmpty.setText(upcoming ? "No upcoming stalls found" : "No stalls happening today");
+            tvEmpty.setText(showingUpcoming ? "No upcoming stalls found" : "No stalls happening today");
             tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         }
     }
