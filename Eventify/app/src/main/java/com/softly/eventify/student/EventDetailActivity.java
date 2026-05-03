@@ -122,7 +122,7 @@ public class EventDetailActivity extends AppCompatActivity {
             }
         }
 
-        boolean isCompleted = "COMPLETED".equals(fe.getStatus());
+        boolean isCompleted = "COMPLETED".equals(fe.getStatus()) || fe.isDatePassed();
         String statusLabel  = isCompleted ? "Completed" : null;
 
         Category cat = Category.ACADEMIC;
@@ -145,7 +145,8 @@ public class EventDetailActivity extends AppCompatActivity {
                 statusLabel,
                 fe.getDescription()   != null ? fe.getDescription()   : "",
                 (float) fe.getRating(),
-                fe.getImageUrl()
+                fe.getImageUrl(),
+                fe.getDateEpoch()
         );
     }
 
@@ -198,18 +199,24 @@ public class EventDetailActivity extends AppCompatActivity {
         setBadgeBg(tvCat, ContextCompat.getColor(this, R.color.secondary_color));
         tvCat.setTextColor(ContextCompat.getColor(this, R.color.dark_text));
 
-        if (event.isCompleted()) {
+        if ((event.isStarted() || event.isCompleted()) && event.rating > 0) {
+            final float  r       = event.rating;
+            final String eventId = firestoreEventId;
+            final String title   = event.title;
+            final String uid     = SessionManager.getUid();
             findViewById(R.id.cardRating).setVisibility(View.VISIBLE);
-            String ratingText = event.rating > 0
-                    ? String.format("%.1f / 5.0", event.rating)
-                    : "No reviews yet";
-            ((TextView) findViewById(R.id.tvRating)).setText(ratingText);
-            final float  r        = event.rating;
-            final String eventId  = firestoreEventId;
-            final String title    = event.title;
-            findViewById(R.id.btnReadReviews).setOnClickListener(v ->
-                    ReviewsListDialog.newInstance(eventId, title, r)
-                            .show(getSupportFragmentManager(), "reviews"));
+            ((TextView) findViewById(R.id.tvRating))
+                    .setText(String.format("%.1f / 5.0", r));
+            findViewById(R.id.btnReadReviews).setOnClickListener(v -> {
+                ReviewsListDialog dialog = ReviewsListDialog.newInstance(eventId, title, r, uid);
+                dialog.setOnReviewDeletedListener(deletedEventId -> {
+                    loadFromFirestore(deletedEventId);
+                    updateReviewButton();
+                });
+                dialog.show(getSupportFragmentManager(), "reviews");
+            });
+        } else {
+            findViewById(R.id.cardRating).setVisibility(View.GONE);
         }
 
         updateRsvpButton();
@@ -288,8 +295,10 @@ public class EventDetailActivity extends AppCompatActivity {
                 findViewById(R.id.btnWriteReview);
         if (btnWriteReview == null) return;
 
-        boolean canReview = SessionManager.hasAttended(firestoreEventId)
-                && !SessionManager.hasReviewed(firestoreEventId);
+        boolean rsvped    = SessionManager.isRsvped(firestoreEventId);
+        boolean started   = event.isStarted() || event.isCompleted();
+        boolean reviewed  = SessionManager.hasReviewed(firestoreEventId);
+        boolean canReview = rsvped && started && !reviewed;
 
         btnWriteReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
         if (canReview) {

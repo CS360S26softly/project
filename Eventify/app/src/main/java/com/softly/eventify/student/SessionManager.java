@@ -173,5 +173,9 @@ public class SessionManager {
         if (eventId != null) reviewedEventIds.add(eventId);
     }
 
+    public static void removeReviewed(String eventId) {
+        if (eventId != null) reviewedEventIds.remove(eventId);
+    }
+
     public static Set<String> getReviewedEventIds() { return new HashSet<>(reviewedEventIds); }
 }

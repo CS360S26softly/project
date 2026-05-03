@@ -971,6 +971,25 @@ public class FirestoreEventRepository {
                 .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
     }
 
+    /** Deletes a review, removes it from the user's reviewedEventIds, and recalculates the rating. */
+    public void deleteReview(String eventId, String reviewId, String studentId,
+                             OnOperationCallback callback) {
+        db.collection(COL_EVENTS).document(eventId)
+                .collection("reviews").document(reviewId)
+                .delete()
+                .addOnSuccessListener(v ->
+                        db.collection("users").document(studentId)
+                                .update("reviewedEventIds", FieldValue.arrayRemove(eventId))
+                                .addOnSuccessListener(v2 -> recalculateEventRating(eventId, callback))
+                                .addOnFailureListener(e -> {
+                                    if (callback != null) callback.onFailure(e.getMessage());
+                                })
+                )
+                .addOnFailureListener(e -> {
+                    if (callback != null) callback.onFailure(e.getMessage());
+                });
+    }
+
     /** Fetches all reviews for an event, ordered newest first. */
     public void getReviewsForEvent(String eventId, OnReviewsLoadedCallback callback) {
         db.collection(COL_EVENTS).document(eventId)

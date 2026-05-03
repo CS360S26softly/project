@@ -1,10 +1,17 @@
 package com.softly.eventify;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.TextView;
 import android.widget.Toast;
-import androidx.appcompat.app.AlertDialog;
+import android.app.Dialog;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -136,19 +143,39 @@ public class StudentLoginActivity extends AppCompatActivity {
     }
 
     private void showResendVerificationDialog(FirebaseUser user) {
-        new AlertDialog.Builder(this)
-                .setTitle("Email not verified")
-                .setMessage("Your account is not verified yet. Send a new verification link?")
-                .setNegativeButton("Not now", null)
-                .setPositiveButton("Resend link", (dialog, which) ->
-                        user.sendEmailVerification()
-                                .addOnSuccessListener(v -> Toast.makeText(this,
-                                        "Verification email sent. Check inbox/spam.",
-                                        Toast.LENGTH_LONG).show())
-                                .addOnFailureListener(e -> Toast.makeText(this,
-                                        "Failed to send verification email: " + e.getMessage(),
-                                        Toast.LENGTH_LONG).show()))
-                .show();
+        View dialogView = LayoutInflater.from(this)
+                .inflate(R.layout.student_dialog_resend_verification, null);
+
+        TextView message = dialogView.findViewById(R.id.tvVerificationMessage);
+        message.setText("Your email address has not been verified yet. Would you like us to send a new verification link?");
+
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.setContentView(dialogView);
+
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        dialogView.findViewById(R.id.btnVerificationCancel).setOnClickListener(v -> dialog.dismiss());
+        dialogView.findViewById(R.id.btnResendEmail).setOnClickListener(v -> {
+            user.sendEmailVerification()
+                    .addOnSuccessListener(v2 -> {
+                        Toast.makeText(this,
+                                "Verification email sent. Check inbox/spam.",
+                                Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                            "Failed to send verification email: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show());
+        });
+
+        dialog.show();
     }
 
     private void ensureStudentProfile(FirebaseUser user, String uid, String email) {

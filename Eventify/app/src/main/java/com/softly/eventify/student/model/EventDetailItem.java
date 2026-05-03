@@ -24,15 +24,17 @@ public class EventDetailItem {
     public final String   description;
     public final float    rating;         // 0 = no rating yet
     public final String   imageUrl;       // Firebase Storage URL, or null
+    public final long     startEpoch;     // event start time in ms; 0 if unknown
 
-    /** Full constructor — eventId + all fields + imageUrl. */
+    /** Full constructor — eventId + all fields + imageUrl + startEpoch. */
     public EventDetailItem(
             String eventId,
             String title, String organizer, String organizerDept,
             String dateTime, String date, String time, String venue,
             int attendeeCount, int capacity,
             String categoryLabel, Category category,
-            String statusLabel, String description, float rating, String imageUrl
+            String statusLabel, String description, float rating, String imageUrl,
+            long startEpoch
     ) {
         this.eventId       = eventId;
         this.title         = title;
@@ -50,9 +52,23 @@ public class EventDetailItem {
         this.description   = description;
         this.rating        = rating;
         this.imageUrl      = imageUrl;
+        this.startEpoch    = startEpoch;
     }
 
-    /** Backwards-compat — imageUrl defaults to null. */
+    /** Backwards-compat — startEpoch defaults to 0. */
+    public EventDetailItem(
+            String eventId,
+            String title, String organizer, String organizerDept,
+            String dateTime, String date, String time, String venue,
+            int attendeeCount, int capacity,
+            String categoryLabel, Category category,
+            String statusLabel, String description, float rating, String imageUrl
+    ) {
+        this(eventId, title, organizer, organizerDept, dateTime, date, time, venue,
+                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating, imageUrl, 0L);
+    }
+
+    /** Backwards-compat — imageUrl defaults to null, startEpoch defaults to 0. */
     public EventDetailItem(
             String eventId,
             String title, String organizer, String organizerDept,
@@ -62,10 +78,10 @@ public class EventDetailItem {
             String statusLabel, String description, float rating
     ) {
         this(eventId, title, organizer, organizerDept, dateTime, date, time, venue,
-                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating, null);
+                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating, null, 0L);
     }
 
-    /** Backwards-compat — eventId defaults to null (mock/legacy events). */
+    /** Backwards-compat — eventId defaults to null. */
     public EventDetailItem(
             String title, String organizer, String organizerDept,
             String dateTime, String date, String time, String venue,
@@ -74,23 +90,25 @@ public class EventDetailItem {
             String statusLabel, String description, float rating
     ) {
         this(null, title, organizer, organizerDept, dateTime, date, time, venue,
-                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating, null);
+                attendeeCount, capacity, categoryLabel, category, statusLabel, description, rating, null, 0L);
     }
 
     public boolean isCompleted() { return "Completed".equals(statusLabel); }
     public boolean isFull()      { return capacity > 0 && attendeeCount >= capacity; }
+    /** True once the event's start time has passed — unlocks review posting. */
+    public boolean isStarted()   { return startEpoch > 0 && startEpoch < System.currentTimeMillis(); }
 
     /** Returns a copy with attendeeCount + 1 (used for optimistic RSVP UI update). */
     public EventDetailItem withIncrementedAttendees() {
         return new EventDetailItem(eventId, title, organizer, organizerDept, dateTime, date, time, venue,
-                attendeeCount + 1, capacity, categoryLabel, category, statusLabel, description, rating, imageUrl);
+                attendeeCount + 1, capacity, categoryLabel, category, statusLabel, description, rating, imageUrl, startEpoch);
     }
 
     /** Returns a copy with attendeeCount - 1 (used for optimistic cancel-RSVP UI update). */
     public EventDetailItem withDecrementedAttendees() {
         return new EventDetailItem(eventId, title, organizer, organizerDept, dateTime, date, time, venue,
                 Math.max(0, attendeeCount - 1), capacity, categoryLabel, category,
-                statusLabel, description, rating, imageUrl);
+                statusLabel, description, rating, imageUrl, startEpoch);
     }
 
     /** Convert to a lightweight card-display item. */

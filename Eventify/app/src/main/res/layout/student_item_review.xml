@@ -63,6 +63,17 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- Delete button — only visible for the current user's own review -->
+        <ImageButton
+            android:id="@+id/btnDeleteReview"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_delete"
+            android:contentDescription="Delete review"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Comment text, indented to align with name -->

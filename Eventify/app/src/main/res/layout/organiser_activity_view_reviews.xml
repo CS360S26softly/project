@@ -206,6 +206,37 @@
                 android:progressBackgroundTint="@color/primary_color" />
         </LinearLayout>
 
+        <!-- Reviews section header -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Reviews"
+            android:textColor="@color/primary_text_color"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Loading -->
+        <ProgressBar
+            android:id="@+id/pbReviews"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:visibility="gone" />
+
+        <!-- Empty state -->
+        <TextView
+            android:id="@+id/tvNoReviews"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp"
+            android:text="No reviews yet"
+            android:textColor="@color/tertiary_text_color"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
         <!-- Reviews RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerReviews"
@@ -213,7 +244,8 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingBottom="16dp" />
+            android:paddingBottom="16dp"
+            android:visibility="gone" />
 
     </LinearLayout>
 </LinearLayout>
