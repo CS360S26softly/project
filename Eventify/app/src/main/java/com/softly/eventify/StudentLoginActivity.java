@@ -61,12 +61,31 @@ public class StudentLoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         MaterialButton btnSignIn = findViewById(R.id.btnSignIn);
         android.widget.TextView tvGoToSignup = findViewById(R.id.tvGoToSignup);
+        TextView tvForgotPassword = findViewById(R.id.tvForgotPassword);
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         btnSignIn.setOnClickListener(v -> loginStudent());
 
         tvGoToSignup.setOnClickListener(v ->
                 startActivity(new Intent(StudentLoginActivity.this, StudentSignupActivity.class)));
+
+        tvForgotPassword.setOnClickListener(v -> handleForgotPassword());
+    }
+
+    private void handleForgotPassword() {
+        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        if (TextUtils.isEmpty(email)) {
+            tilEmail.setError("Please enter your registered email address to reset your password");
+            return;
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            tilEmail.setError("Enter a valid email address");
+            return;
+        }
+
+        tilEmail.setError(null);
+        mAuth.sendPasswordResetEmail(email)
+                .addOnSuccessListener(v -> Toast.makeText(StudentLoginActivity.this, "If an account exists, a password reset email was sent.", Toast.LENGTH_LONG).show())
+                .addOnFailureListener(e -> tilEmail.setError("Failed to send reset email: " + e.getMessage()));
     }
 
     private void loginStudent() {

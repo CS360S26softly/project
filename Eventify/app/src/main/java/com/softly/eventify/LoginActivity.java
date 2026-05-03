@@ -11,6 +11,7 @@ import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -57,15 +58,41 @@ public class LoginActivity extends AppCompatActivity {
         etEmail     = findViewById(R.id.etEmail);
         etPassword  = findViewById(R.id.etPassword);
         btnSignIn   = findViewById(R.id.btnSignIn);
+        TextView tvForgotPassword = findViewById(R.id.tvForgotPassword);
 
         applyRoleUI();
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         btnSignIn.setOnClickListener(v -> attemptLogin());
+        tvForgotPassword.setOnClickListener(v -> handleForgotPassword());
 
         if (ROLE_STUDENT.equals(currentRole)) {
             setupCreateAccountLink();
         }
+    }
+
+    private void handleForgotPassword() {
+        String email = text(etEmail);
+        if (TextUtils.isEmpty(email)) {
+            tilEmail.setError("Please enter your registered email address to reset your password");
+            return;
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            tilEmail.setError("Enter a valid email address");
+            return;
+        }
+
+        tilEmail.setError(null);
+        OrganiserAuthManager.getInstance().sendPasswordReset(email, new OrganiserAuthManager.AuthCallback() {
+            @Override
+            public void onSuccess() {
+                Toast.makeText(LoginActivity.this, "If an account exists, a password reset email was sent.", Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onFailure(String message) {
+                tilEmail.setError("Failed to send reset email: " + message);
+            }
+        });
     }
 
     private void setupCreateAccountLink() {

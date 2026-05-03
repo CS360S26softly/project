@@ -68,6 +68,12 @@ public class OrganiserAuthManager {
                 .addOnFailureListener(e -> callback.onFailure("Current password is incorrect."));
     }
 
+    public void sendPasswordReset(String email, AuthCallback callback) {
+        auth.sendPasswordResetEmail(email)
+                .addOnSuccessListener(v -> callback.onSuccess())
+                .addOnFailureListener(e -> callback.onFailure(friendlyMessage(e.getMessage())));
+    }
+
     private String friendlyMessage(String raw) {
         if (raw == null) return "Authentication failed. Please try again.";
         if (raw.contains("INVALID_LOGIN_CREDENTIALS") || raw.contains("wrong-password") || raw.contains("user-not-found")) {
