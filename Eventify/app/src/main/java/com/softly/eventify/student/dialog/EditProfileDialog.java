@@ -10,6 +10,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -57,21 +59,44 @@ public class EditProfileDialog extends BottomSheetDialogFragment {
                 return;
             }
 
+            TextInputLayout tilOld     = view.findViewById(R.id.tilOldPassword);
+            TextInputLayout tilNew     = view.findViewById(R.id.tilNewPassword);
             TextInputEditText etNew     = view.findViewById(R.id.etNewPassword);
             TextInputEditText etConfirm = view.findViewById(R.id.etConfirmPassword);
+            TextInputEditText etOld     = view.findViewById(R.id.etOldPassword);
+            String oldPwd  = etOld.getText() != null ? etOld.getText().toString() : "";
             String newPwd  = etNew    .getText() != null ? etNew    .getText().toString() : "";
             String confPwd = etConfirm.getText() != null ? etConfirm.getText().toString() : "";
+            boolean isPasswordChangeRequested =
+                    !oldPwd.isEmpty() || !newPwd.isEmpty() || !confPwd.isEmpty();
 
-            if (!newPwd.isEmpty() && !newPwd.equals(confPwd)) {
+            tilOld.setError(null);
+            tilNew.setError(null);
+            tilConfirm.setError(null);
+
+            if (isPasswordChangeRequested && oldPwd.isEmpty()) {
+                tilOld.setError("Old password is required");
+                return;
+            }
+
+            if (isPasswordChangeRequested && (newPwd.isEmpty() || newPwd.length() < 6)) {
+                tilNew.setError("New password must be at least 6 characters");
+                return;
+            }
+
+            if (isPasswordChangeRequested && !newPwd.equals(confPwd)) {
                 tilConfirm.setError("Passwords do not match");
                 return;
             }
 
-            saveChanges(name, newPwd.isEmpty() ? null : newPwd);
+            saveChanges(name, isPasswordChangeRequested ? oldPwd : null,
+                    isPasswordChangeRequested ? newPwd : null, tilOld);
         });
     }
 
-    private void saveChanges(String newName, @Nullable String newPassword) {
+    private void saveChanges(String newName, @Nullable String oldPassword,
+                             @Nullable String newPassword,
+                             @NonNull TextInputLayout tilOldPassword) {
         // 1. Persist name to Firestore (fire-and-forget)
         if (SessionManager.isInitialized()) {
             FirestoreEventRepository.getInstance()
@@ -84,20 +109,36 @@ public class EditProfileDialog extends BottomSheetDialogFragment {
         // 3. Update Firebase Auth password if the user filled in a new one
         if (newPassword != null) {
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (user != null) {
-                user.updatePassword(newPassword)
-                        .addOnSuccessListener(v -> {
-                            if (getContext() != null)
-                                Toast.makeText(getContext(),
-                                        "Password updated.", Toast.LENGTH_SHORT).show();
-                        })
-                        .addOnFailureListener(e -> {
-                            if (getContext() != null)
-                                Toast.makeText(getContext(),
-                                        "Password update failed: " + e.getMessage(),
-                                        Toast.LENGTH_LONG).show();
-                        });
+            if (user == null || user.getEmail() == null || oldPassword == null) {
+                if (getContext() != null) {
+                    Toast.makeText(getContext(),
+                            "No signed-in user found to update password.",
+                            Toast.LENGTH_LONG).show();
+                }
+                return;
             }
+
+            AuthCredential credential = EmailAuthProvider
+                    .getCredential(user.getEmail(), oldPassword);
+            user.reauthenticate(credential)
+                    .addOnSuccessListener(v -> user.updatePassword(newPassword)
+                            .addOnSuccessListener(v2 -> {
+                                if (getContext() != null) {
+                                    Toast.makeText(getContext(),
+                                            "Password updated.", Toast.LENGTH_SHORT).show();
+                                }
+                                if (saveListener != null) saveListener.onSaved();
+                                dismiss();
+                            })
+                            .addOnFailureListener(e -> {
+                                if (getContext() != null) {
+                                    Toast.makeText(getContext(),
+                                            "Password update failed: " + e.getMessage(),
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            }))
+                    .addOnFailureListener(e -> tilOldPassword.setError("Old password is incorrect"));
+            return;
         }
 
         if (saveListener != null) saveListener.onSaved();
