@@ -891,7 +891,6 @@ public class FirestoreEventRepository {
                                                                       OnVenueBookingsLoadedCallback callback) {
         return db.collection(COL_VENUE_BOOKINGS)
                 .whereEqualTo("department", department)
-                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) { callback.onFailure(error.getMessage()); return; }
                     if (snapshots == null) { callback.onSuccess(new ArrayList<>()); return; }
@@ -901,6 +900,7 @@ public class FirestoreEventRepository {
                                 doc.toObject(com.softly.eventify.model.FirestoreVenueBooking.class);
                         if (b != null) { b.setId(doc.getId()); list.add(b); }
                     }
+                    list.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
                     callback.onSuccess(list);
                 });
     }
