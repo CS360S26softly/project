@@ -1,23 +1,37 @@
 package com.softly.eventify;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.TextView;
 import android.widget.Toast;
+import android.app.Dialog;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.FirebaseTooManyRequestsException;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.softly.eventify.service.AuthRoleRepository;
 import com.softly.eventify.service.FirestoreEventRepository;
 import com.softly.eventify.student.SessionManager;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Student login screen backed by Firebase Auth.
@@ -29,6 +43,7 @@ public class StudentLoginActivity extends AppCompatActivity {
     private TextInputEditText etEmail, etPassword;
     private TextInputLayout tilEmail, tilPassword;
     private FirebaseAuth mAuth;
+    private FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,6 +53,7 @@ public class StudentLoginActivity extends AppCompatActivity {
         askNotificationPermission();
 
         mAuth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
 
         tilEmail = findViewById(R.id.tilEmail);
         tilPassword = findViewById(R.id.tilPassword);
@@ -85,21 +101,102 @@ public class StudentLoginActivity extends AppCompatActivity {
                         FirebaseUser user = mAuth.getCurrentUser();
                         tilPassword.setError(null);
 
-                        if (user != null && user.isEmailVerified()) {
-                            String uid = user.getUid();
-                            loadProfileThenNavigate(uid, email);
-                        } else {
-                            tilPassword.setError(
-                                    "Please verify your email before logging in. Check your inbox or spam folder.");
-                            mAuth.signOut();
+                        if (user == null) {
+                            tilPassword.setError("Authentication failed. Please try again.");
+                            return;
                         }
+
+                        user.reload().addOnCompleteListener(reloadTask -> {
+                            FirebaseUser refreshedUser = mAuth.getCurrentUser();
+                            if (!reloadTask.isSuccessful() || refreshedUser == null) {
+                                tilPassword.setError("Could not refresh account status. Please try again.");
+                                mAuth.signOut();
+                                return;
+                            }
+
+                            if (!refreshedUser.isEmailVerified()) {
+                                tilPassword.setError(
+                                        "Please verify your email before logging in.");
+                                showResendVerificationDialog(refreshedUser);
+                                mAuth.signOut();
+                                return;
+                            }
+
+                            String uid = refreshedUser.getUid();
+                            ensureStudentProfile(refreshedUser, uid, email);
+                        });
                     } else {
-                        String message = task.getException() != null
-                                ? task.getException().getMessage()
-                                : "Authentication failed. Please try again.";
-                        tilPassword.setError("Login failed: " + message);
+                        Exception ex = task.getException();
+                        if (ex instanceof FirebaseTooManyRequestsException) {
+                            tilPassword.setError("Too many attempts from this device/network. Wait 15-30 minutes and try again, or switch network.");
+                        } else if (ex instanceof FirebaseAuthInvalidUserException
+                                || ex instanceof FirebaseAuthInvalidCredentialsException) {
+                            tilPassword.setError("Invalid email or password.");
+                        } else {
+                            String message = ex != null
+                                    ? ex.getMessage()
+                                    : "Authentication failed. Please try again.";
+                            tilPassword.setError("Login failed: " + message);
+                        }
                     }
                 });
+    }
+
+    private void showResendVerificationDialog(FirebaseUser user) {
+        View dialogView = LayoutInflater.from(this)
+                .inflate(R.layout.student_dialog_resend_verification, null);
+
+        TextView message = dialogView.findViewById(R.id.tvVerificationMessage);
+        message.setText("Your email address has not been verified yet. Would you like us to send a new verification link?");
+
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.setContentView(dialogView);
+
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        dialogView.findViewById(R.id.btnVerificationCancel).setOnClickListener(v -> dialog.dismiss());
+        dialogView.findViewById(R.id.btnResendEmail).setOnClickListener(v -> {
+            user.sendEmailVerification()
+                    .addOnSuccessListener(v2 -> {
+                        Toast.makeText(this,
+                                "Verification email sent. Check inbox/spam.",
+                                Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                            "Failed to send verification email: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show());
+        });
+
+        dialog.show();
+    }
+
+    private void ensureStudentProfile(FirebaseUser user, String uid, String email) {
+        String displayName = user.getDisplayName();
+        String fallbackName = (displayName != null && !displayName.trim().isEmpty())
+                ? displayName.trim()
+                : email.split("@")[0];
+
+        Map<String, Object> student = new HashMap<>();
+        student.put("name", fallbackName);
+        student.put("email", email);
+        student.put("role", "student");
+
+        db.collection("users").document(uid)
+                .set(student, com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener(v -> {
+                    AuthRoleRepository.getInstance()
+                            .saveRole(uid, AuthRoleRepository.ROLE_STUDENT);
+                    loadProfileThenNavigate(uid, email);
+                })
+                .addOnFailureListener(e -> tilPassword.setError("Profile setup failed: " + e.getMessage()));
     }
 
     private void loadProfileThenNavigate(String uid, String email) {
