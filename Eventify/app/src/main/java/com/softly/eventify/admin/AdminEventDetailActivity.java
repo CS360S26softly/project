@@ -141,11 +141,11 @@ public class AdminEventDetailActivity extends AppCompatActivity {
             btnReject.setVisibility(View.VISIBLE);
             btnApprove.setOnClickListener(v -> updateStatus("APPROVED"));
             btnReject.setOnClickListener(v -> updateStatus("REJECTED"));
-        } else if ("APPROVED".equalsIgnoreCase(status)) {
+        } else if ("APPROVED".equalsIgnoreCase(status) && !event.isDatePassed()) {
             btnCancelEvent.setVisibility(View.VISIBLE);
             btnCancelEvent.setOnClickListener(v -> showCancelDialog());
         }
-        // Terminal states: no buttons shown
+        // Terminal states and past events: no buttons shown
     }
 
     private void showCancelDialog() {
