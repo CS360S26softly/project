@@ -15,7 +15,7 @@ import com.softly.eventify.R;
 /**
  * Organiser fragment providing navigation to create event requests and PR requests.
  */
-public class RequestFragment extends Fragment {
+public class    RequestFragment extends Fragment {
 
     @Nullable
     @Override
