@@ -19,8 +19,10 @@ public class SessionManager {
     private static String         studentEmail;
     private static String         profileImageUrl;
     private static List<Category> interests      = new ArrayList<>();
-    private static Set<String>    rsvpedEventIds = new HashSet<>();   // Firestore event IDs
-    private static Set<String>    likedEventIds  = new HashSet<>();   // Firestore event IDs
+    private static Set<String>    rsvpedEventIds   = new HashSet<>();
+    private static Set<String>    likedEventIds    = new HashSet<>();
+    private static Set<String>    attendedEventIds = new HashSet<>();
+    private static Set<String>    reviewedEventIds = new HashSet<>();
 
     // ── Mock-only sets (title-keyed, for local demo data) ──────────────────
     private static final Set<String> mockRsvped = new HashSet<>();
@@ -28,11 +30,13 @@ public class SessionManager {
 
     // ── Init ───────────────────────────────────────────────────────────────
 
-    /** Called after a successful Firebase Auth login + Firestore profile fetch. */
+    /** Called after a successful Firebase Auth login + Firestore profile fetch (full version). */
     public static void init(String firebaseUid, String name, String email,
                             List<String> interestNames,
                             List<String> rsvpIds,
-                            List<String> likedIds) {
+                            List<String> likedIds,
+                            List<String> attendedIds,
+                            List<String> reviewedIds) {
         uid          = firebaseUid;
         studentName  = name  != null ? name  : "";
         studentEmail = email != null ? email : "";
@@ -45,14 +49,24 @@ public class SessionManager {
             }
         }
 
-        rsvpedEventIds = rsvpIds  != null ? new HashSet<>(rsvpIds)  : new HashSet<>();
-        likedEventIds  = likedIds != null ? new HashSet<>(likedIds) : new HashSet<>();
+        rsvpedEventIds   = rsvpIds      != null ? new HashSet<>(rsvpIds)      : new HashSet<>();
+        likedEventIds    = likedIds     != null ? new HashSet<>(likedIds)     : new HashSet<>();
+        attendedEventIds = attendedIds  != null ? new HashSet<>(attendedIds)  : new HashSet<>();
+        reviewedEventIds = reviewedIds  != null ? new HashSet<>(reviewedIds)  : new HashSet<>();
+    }
+
+    /** Called after a successful Firebase Auth login + Firestore profile fetch. */
+    public static void init(String firebaseUid, String name, String email,
+                            List<String> interestNames,
+                            List<String> rsvpIds,
+                            List<String> likedIds) {
+        init(firebaseUid, name, email, interestNames, rsvpIds, likedIds, null, null);
     }
 
     /** Convenience overload without liked IDs (backwards compat). */
     public static void init(String firebaseUid, String name, String email,
                             List<String> interestNames, List<String> rsvpIds) {
-        init(firebaseUid, name, email, interestNames, rsvpIds, null);
+        init(firebaseUid, name, email, interestNames, rsvpIds, null, null, null);
     }
 
     /** Called from the local registration flow (no Firebase UID yet). */
@@ -61,17 +75,21 @@ public class SessionManager {
         studentName  = name  != null ? name  : "";
         studentEmail = email != null ? email : "";
         interests    = selectedInterests != null ? new ArrayList<>(selectedInterests) : new ArrayList<>();
-        rsvpedEventIds = new HashSet<>();
-        likedEventIds  = new HashSet<>();
+        rsvpedEventIds   = new HashSet<>();
+        likedEventIds    = new HashSet<>();
+        attendedEventIds = new HashSet<>();
+        reviewedEventIds = new HashSet<>();
     }
 
     public static void clear() {
         uid = null;
         studentName = null; studentEmail = null;
         profileImageUrl = null;
-        interests      = new ArrayList<>();
-        rsvpedEventIds = new HashSet<>();
-        likedEventIds  = new HashSet<>();
+        interests        = new ArrayList<>();
+        rsvpedEventIds   = new HashSet<>();
+        likedEventIds    = new HashSet<>();
+        attendedEventIds = new HashSet<>();
+        reviewedEventIds = new HashSet<>();
         mockRsvped.clear();
         mockLiked.clear();
     }
@@ -136,4 +154,24 @@ public class SessionManager {
     }
 
     public static Set<String> getLikedEventTitles() { return new HashSet<>(mockLiked); }
+
+    // ── Attendance ─────────────────────────────────────────────────────────
+
+    public static boolean hasAttended(String eventId) {
+        return eventId != null && attendedEventIds.contains(eventId);
+    }
+
+    public static Set<String> getAttendedEventIds() { return new HashSet<>(attendedEventIds); }
+
+    // ── Reviews ────────────────────────────────────────────────────────────
+
+    public static boolean hasReviewed(String eventId) {
+        return eventId != null && reviewedEventIds.contains(eventId);
+    }
+
+    public static void addReviewed(String eventId) {
+        if (eventId != null) reviewedEventIds.add(eventId);
+    }
+
+    public static Set<String> getReviewedEventIds() { return new HashSet<>(reviewedEventIds); }
 }

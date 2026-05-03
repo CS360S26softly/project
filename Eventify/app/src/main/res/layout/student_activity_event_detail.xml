@@ -450,7 +450,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- RSVP / Status button — pinned at bottom like a navbar -->
+    <!-- Bottom action bar — pinned at bottom like a navbar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -460,6 +460,26 @@
         android:paddingEnd="16dp"
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
+
+        <!-- Write Review button — visible for completed+attended+not-yet-reviewed events -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWriteReview"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:text="Write a Review"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/secondary_color"
+            android:visibility="gone"
+            app:strokeColor="@color/secondary_color"
+            app:cornerRadius="25dp"
+            app:icon="@drawable/ic_star"
+            app:iconSize="18dp"
+            app:iconTint="@color/secondary_color"
+            app:iconPadding="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRsvp"

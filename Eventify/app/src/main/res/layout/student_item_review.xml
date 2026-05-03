@@ -1,25 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingTop="10dp"
     android:paddingBottom="10dp">
 
-    <TextView
-        android:id="@+id/tvReviewAuthor"
-        android:layout_width="wrap_content"
+    <!-- Header row: avatar circle + name/roll + star rating -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/primary_text_color"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="2dp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="4dp">
 
+        <!-- Author initial circle -->
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_avatar"
+            android:layout_marginEnd="10dp">
+
+            <TextView
+                android:id="@+id/tvReviewInitial"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:textColor="@color/dark_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Name and roll number -->
+        <TextView
+            android:id="@+id/tvReviewAuthor"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/primary_text_color"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Star icon + numeric rating -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:src="@drawable/ic_star"
+                android:layout_marginEnd="3dp" />
+
+            <TextView
+                android:id="@+id/tvReviewRating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/primary_text_color"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Comment text, indented to align with name -->
     <TextView
         android:id="@+id/tvReviewComment"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="46dp"
         android:textColor="@color/tertiary_text_color"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:lineSpacingMultiplier="1.3"
+        android:visibility="gone" />
 
 </LinearLayout>

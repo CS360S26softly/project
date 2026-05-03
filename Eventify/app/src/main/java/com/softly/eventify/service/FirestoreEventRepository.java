@@ -1,6 +1,7 @@
 package com.softly.eventify.service;
 
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -10,6 +11,7 @@ import com.google.firebase.firestore.WriteBatch;
 import com.softly.eventify.model.FirestoreEvent;
 import com.softly.eventify.model.FirestoreNotification;
 import com.softly.eventify.model.FirestorePRRequest;
+import com.softly.eventify.model.FirestoreReview;
 import com.softly.eventify.organiser.OrganiserSession;
 
 import java.util.ArrayList;
@@ -68,7 +70,13 @@ public class FirestoreEventRepository {
     public interface OnStudentProfileLoadedCallback {
         void onSuccess(String name, String email,
                        List<String> interestNames, List<String> rsvpedEventIds,
-                       List<String> likedEventIds);
+                       List<String> likedEventIds, List<String> attendedEventIds,
+                       List<String> reviewedEventIds);
+        void onFailure(String message);
+    }
+
+    public interface OnReviewsLoadedCallback {
+        void onSuccess(List<FirestoreReview> reviews);
         void onFailure(String message);
     }
 
@@ -519,19 +527,24 @@ public class FirestoreEventRepository {
                         List<String> interests = (List<String>) snapshot.get("interests");
                         if (interests == null) interests = (List<String>) snapshot.get("Interests");
 
-                        List<String> rsvpIds  = (List<String>) snapshot.get("rsvpedEventIds");
-                        List<String> likedIds = (List<String>) snapshot.get("likedEventIds");
+                        List<String> rsvpIds     = (List<String>) snapshot.get("rsvpedEventIds");
+                        List<String> likedIds    = (List<String>) snapshot.get("likedEventIds");
+                        List<String> attendedIds = (List<String>) snapshot.get("attendedEventIds");
+                        List<String> reviewedIds = (List<String>) snapshot.get("reviewedEventIds");
 
                         callback.onSuccess(
                                 name  != null ? name  : fallbackEmail,
                                 email != null ? email : fallbackEmail,
-                                interests != null ? interests : new ArrayList<>(),
-                                rsvpIds   != null ? rsvpIds   : new ArrayList<>(),
-                                likedIds  != null ? likedIds  : new ArrayList<>()
+                                interests    != null ? interests    : new ArrayList<>(),
+                                rsvpIds      != null ? rsvpIds      : new ArrayList<>(),
+                                likedIds     != null ? likedIds     : new ArrayList<>(),
+                                attendedIds  != null ? attendedIds  : new ArrayList<>(),
+                                reviewedIds  != null ? reviewedIds  : new ArrayList<>()
                         );
                     } else {
                         callback.onSuccess(fallbackEmail, fallbackEmail,
-                                new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+                                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                                new ArrayList<>(), new ArrayList<>());
                     }
                 })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
@@ -864,6 +877,95 @@ public class FirestoreEventRepository {
         batch.commit()
                 .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
                 .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /**
+     * Reverses a manual attendance mark:
+     * removes eventId from users/{uid}.attendedEventIds and decrements events/{eventId}.attendeeCount.
+     */
+    public void unmarkAttendance(String eventId, String studentId, OnOperationCallback callback) {
+        WriteBatch batch = db.batch();
+        batch.update(db.collection("users").document(studentId),
+                "attendedEventIds", FieldValue.arrayRemove(eventId));
+        batch.update(db.collection(COL_EVENTS).document(eventId),
+                "attendeeCount", FieldValue.increment(-1));
+        batch.commit()
+                .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    // ── Reviews ───────────────────────────────────────────────────────────────
+
+    /**
+     * Submits a student review for a completed event.
+     * Writes to events/{eventId}/reviews, records the eventId in the user's reviewedEventIds,
+     * and recalculates the event's average rating.
+     */
+    public void submitReview(String eventId, String studentId, String studentName,
+                             String studentEmail, int rating, String comment,
+                             OnOperationCallback callback) {
+        Map<String, Object> reviewData = new HashMap<>();
+        reviewData.put("studentId",    studentId);
+        reviewData.put("studentName",  studentName);
+        reviewData.put("studentEmail", studentEmail != null ? studentEmail : "");
+        reviewData.put("rating",       rating);
+        reviewData.put("comment",      comment != null ? comment : "");
+        reviewData.put("timestamp",    System.currentTimeMillis());
+
+        db.collection(COL_EVENTS).document(eventId)
+                .collection("reviews")
+                .add(reviewData)
+                .addOnSuccessListener(ref ->
+                        db.collection("users").document(studentId)
+                                .update("reviewedEventIds", FieldValue.arrayUnion(eventId))
+                                .addOnSuccessListener(v -> recalculateEventRating(eventId, callback))
+                                .addOnFailureListener(e -> {
+                                    if (callback != null) callback.onFailure(e.getMessage());
+                                })
+                )
+                .addOnFailureListener(e -> {
+                    if (callback != null) callback.onFailure(e.getMessage());
+                });
+    }
+
+    private void recalculateEventRating(String eventId, OnOperationCallback callback) {
+        db.collection(COL_EVENTS).document(eventId)
+                .collection("reviews")
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    double total = 0;
+                    int count = snapshots.size();
+                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                        Long r = doc.getLong("rating");
+                        if (r != null) total += r;
+                    }
+                    double avg = count > 0 ? Math.round((total / count) * 10.0) / 10.0 : 0.0;
+                    db.collection(COL_EVENTS).document(eventId)
+                            .update("rating", avg)
+                            .addOnSuccessListener(v -> { if (callback != null) callback.onSuccess(); })
+                            .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+                })
+                .addOnFailureListener(e -> { if (callback != null) callback.onFailure(e.getMessage()); });
+    }
+
+    /** Fetches all reviews for an event, ordered newest first. */
+    public void getReviewsForEvent(String eventId, OnReviewsLoadedCallback callback) {
+        db.collection(COL_EVENTS).document(eventId)
+                .collection("reviews")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    List<FirestoreReview> reviews = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                        FirestoreReview r = doc.toObject(FirestoreReview.class);
+                        if (r != null) {
+                            r.setId(doc.getId());
+                            reviews.add(r);
+                        }
+                    }
+                    callback.onSuccess(reviews);
+                })
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
     /**

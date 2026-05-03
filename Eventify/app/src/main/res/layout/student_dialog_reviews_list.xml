@@ -68,22 +68,44 @@
                 android:textColor="@color/primary_text_color"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                android:layout_marginEnd="4dp" />
+                android:layout_marginEnd="6dp" />
 
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star" />
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star" />
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star" />
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star" />
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star" />
+            <ImageView android:id="@+id/star1" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star_outline" />
+            <ImageView android:id="@+id/star2" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star_outline" />
+            <ImageView android:id="@+id/star3" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star_outline" />
+            <ImageView android:id="@+id/star4" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star_outline" />
+            <ImageView android:id="@+id/star5" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_star_outline" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Reviews list (max height, scrollable) -->
+    <!-- Loading indicator -->
+    <ProgressBar
+        android:id="@+id/pbReviews"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="visible" />
+
+    <!-- Empty state -->
+    <TextView
+        android:id="@+id/tvNoReviews"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:text="No reviews yet"
+        android:textColor="@color/tertiary_text_color"
+        android:textSize="13sp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone" />
+
+    <!-- Reviews list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvReviews"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:nestedScrollingEnabled="false"
-        android:overScrollMode="never" />
+        android:overScrollMode="never"
+        android:visibility="gone" />
 
 </LinearLayout>

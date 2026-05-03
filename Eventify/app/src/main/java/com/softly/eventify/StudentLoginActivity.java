@@ -107,9 +107,11 @@ public class StudentLoginActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(String name, String fetchedEmail,
                                           List<String> interestNames, List<String> rsvpedEventIds,
-                                          List<String> likedEventIds) {
+                                          List<String> likedEventIds, List<String> attendedEventIds,
+                                          List<String> reviewedEventIds) {
                         SessionManager.init(uid, name, fetchedEmail,
-                                interestNames, rsvpedEventIds, likedEventIds);
+                                interestNames, rsvpedEventIds, likedEventIds,
+                                attendedEventIds, reviewedEventIds);
                         Toast.makeText(StudentLoginActivity.this,
                                 "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
                         goToMain(new ArrayList<>(interestNames != null ? interestNames : new ArrayList<>()));
@@ -117,7 +119,7 @@ public class StudentLoginActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(String message) {
-                        SessionManager.init(uid, email, email, null, null, null);
+                        SessionManager.init(uid, email, email, null, null, null, null, null);
                         goToMain(new ArrayList<>());
                     }
                 });

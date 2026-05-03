@@ -97,6 +97,36 @@ public class ViewAttendeesActivity extends AppCompatActivity {
         tvStatusBadge.setBackground(statusBg);
 
         adapter = new AttendeeAdapter();
+        adapter.setOnAttendanceChangedListener((studentUid, attended) -> {
+            if (currentEventId == null) return;
+            if (attended) {
+                FirestoreEventRepository.getInstance().markAttendance(
+                        currentEventId, studentUid, new FirestoreEventRepository.OnOperationCallback() {
+                            @Override public void onSuccess() {
+                                Toast.makeText(ViewAttendeesActivity.this,
+                                        "Attendance marked", Toast.LENGTH_SHORT).show();
+                            }
+                            @Override public void onFailure(String message) {
+                                Toast.makeText(ViewAttendeesActivity.this,
+                                        "Failed to mark attendance", Toast.LENGTH_SHORT).show();
+                                loadAttendeesFromFirestore(currentEventId); // revert UI
+                            }
+                        });
+            } else {
+                FirestoreEventRepository.getInstance().unmarkAttendance(
+                        currentEventId, studentUid, new FirestoreEventRepository.OnOperationCallback() {
+                            @Override public void onSuccess() {
+                                Toast.makeText(ViewAttendeesActivity.this,
+                                        "Attendance removed", Toast.LENGTH_SHORT).show();
+                            }
+                            @Override public void onFailure(String message) {
+                                Toast.makeText(ViewAttendeesActivity.this,
+                                        "Failed to remove attendance", Toast.LENGTH_SHORT).show();
+                                loadAttendeesFromFirestore(currentEventId); // revert UI
+                            }
+                        });
+            }
+        });
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
 
@@ -180,7 +210,7 @@ public class ViewAttendeesActivity extends AppCompatActivity {
                             String rollNo = a.email.contains("@")
                                     ? a.email.split("@")[0]
                                     : a.email;
-                            items.add(new AttendeeAdapter.AttendeeItem(a.name, rollNo, a.attended));
+                            items.add(new AttendeeAdapter.AttendeeItem(a.uid, a.name, rollNo, a.attended));
                         }
                         adapter.updateData(items);
                     }
