@@ -45,6 +45,17 @@ public class AdminNotificationAdapter extends RecyclerView.Adapter<AdminNotifica
         notifyDataSetChanged();
     }
 
+    public Map<String, Object> getItemAt(int position) {
+        if (position < 0 || position >= items.size()) return null;
+        return items.get(position);
+    }
+
+    public void removeItem(int position) {
+        if (position < 0 || position >= items.size()) return;
+        items.remove(position);
+        notifyItemRemoved(position);
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

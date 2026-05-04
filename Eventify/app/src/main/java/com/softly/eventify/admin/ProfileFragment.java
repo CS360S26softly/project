@@ -79,6 +79,12 @@ public class ProfileFragment extends Fragment {
         tvStatPending   = view.findViewById(R.id.tvStatPending);
         tvStatApproved  = view.findViewById(R.id.tvStatApproved);
 
+        View btnNotification = view.findViewById(R.id.btnHeaderNotification);
+        if (btnNotification != null) {
+            btnNotification.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), AdminNotificationsActivity.class)));
+        }
+
         populateFromSession();
         loadProfileImage();
         loadStats();

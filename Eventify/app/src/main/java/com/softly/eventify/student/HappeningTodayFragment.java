@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -76,8 +77,13 @@ public class HappeningTodayFragment extends Fragment {
         rv.setAdapter(adapter);
 
         // Header buttons
-        view.findViewById(R.id.btnBookmark).setOnClickListener(v ->
-                ((MainActivity) requireActivity()).showLiked());
+        ImageButton btnBack = view.findViewById(R.id.btnBookmark);
+        btnBack.setImageResource(R.drawable.ic_arrow_back);
+        btnBack.setContentDescription("Back");
+        btnBack.setColorFilter(getResources().getColor(R.color.primary_text_color, null));
+        btnBack.setOnClickListener(v ->
+                requireActivity().getSupportFragmentManager().popBackStack());
+        ((TextView) view.findViewById(R.id.tvHeaderTitle)).setText("Stalls");
         view.findViewById(R.id.btnNotification).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), NotificationsActivity.class)));
 

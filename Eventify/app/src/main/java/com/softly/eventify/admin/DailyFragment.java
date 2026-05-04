@@ -101,6 +101,12 @@ public class DailyFragment extends Fragment {
         layoutCalendar       = view.findViewById(R.id.layoutCalendar);
         layoutSearchResults  = view.findViewById(R.id.layoutSearchResults);
 
+        View btnNotification = view.findViewById(R.id.btnHeaderNotification);
+        if (btnNotification != null) {
+            btnNotification.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), AdminNotificationsActivity.class)));
+        }
+
         rvGrid.setLayoutManager(new GridLayoutManager(requireContext(), 7));
         dayAdapter = new CalendarDayAdapter(requireContext(), date -> {
             selectedDate = date;

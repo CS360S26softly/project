@@ -1,13 +1,16 @@
 package com.softly.eventify.admin;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -17,8 +20,10 @@ import com.softly.eventify.admin.adapter.AdminNotificationAdapter;
 import com.softly.eventify.service.FirestoreEventRepository;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Activity for displaying admin notifications.
@@ -82,8 +87,34 @@ public class AdminNotificationsActivity extends AppCompatActivity {
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
+        attachSwipeToDelete();
 
         loadNotifications();
+    }
+
+    private void attachSwipeToDelete() {
+        ItemTouchHelper touchHelper = new ItemTouchHelper(
+                new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+                    @Override
+                    public boolean onMove(@NonNull RecyclerView recyclerView,
+                                          @NonNull RecyclerView.ViewHolder viewHolder,
+                                          @NonNull RecyclerView.ViewHolder target) {
+                        return false;
+                    }
+
+                    @Override
+                    public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                        int position = viewHolder.getAdapterPosition();
+                        Map<String, Object> swipedItem = adapter.getItemAt(position);
+                        if (swipedItem == null) return;
+
+                        hideNotificationLocally((String) swipedItem.get("id"));
+                        adapter.removeItem(position);
+                        currentNotifications.remove(swipedItem);
+                        updateEmptyState(currentNotifications);
+                    }
+                });
+        touchHelper.attachToRecyclerView(recyclerView);
     }
 
     private void loadNotifications() {
@@ -98,16 +129,10 @@ public class AdminNotificationsActivity extends AppCompatActivity {
                 .listenToAdminNotifications(department, new FirestoreEventRepository.OnOrganiserNotificationsCallback() {
                     @Override
                     public void onSuccess(List<Map<String, Object>> notifications) {
-                        currentNotifications = notifications;
-                        adapter.setItems(notifications);
-                        
-                        if (notifications.isEmpty()) {
-                            tvEmpty.setVisibility(View.VISIBLE);
-                            recyclerView.setVisibility(View.GONE);
-                        } else {
-                            tvEmpty.setVisibility(View.GONE);
-                            recyclerView.setVisibility(View.VISIBLE);
-                        }
+                        AdminNotificationPrefs.markAllRead(AdminNotificationsActivity.this, notifications);
+                        currentNotifications = filterHiddenNotifications(notifications);
+                        adapter.setItems(currentNotifications);
+                        updateEmptyState(currentNotifications);
                     }
 
                     @Override
@@ -117,6 +142,47 @@ public class AdminNotificationsActivity extends AppCompatActivity {
                         recyclerView.setVisibility(View.GONE);
                     }
                 });
+    }
+
+    private List<Map<String, Object>> filterHiddenNotifications(List<Map<String, Object>> notifications) {
+        Set<String> hiddenIds = getHiddenNotificationIds();
+        List<Map<String, Object>> visible = new ArrayList<>();
+        for (Map<String, Object> notification : notifications) {
+            String id = (String) notification.get("id");
+            if (id == null || !hiddenIds.contains(id)) {
+                visible.add(notification);
+            }
+        }
+        return visible;
+    }
+
+    private void hideNotificationLocally(String notificationId) {
+        if (notificationId == null) return;
+        Set<String> hiddenIds = getHiddenNotificationIds();
+        hiddenIds.add(notificationId);
+        getHiddenPrefs().edit().putStringSet("deleted_notifications", hiddenIds).apply();
+    }
+
+    private Set<String> getHiddenNotificationIds() {
+        return new HashSet<>(getHiddenPrefs()
+                .getStringSet("deleted_notifications", new HashSet<>()));
+    }
+
+    private SharedPreferences getHiddenPrefs() {
+        String uid = AdminSession.getInstance().getUid();
+        if (uid == null || uid.isEmpty()) {
+            uid = AdminSession.getInstance().getDepartment();
+        }
+        if (uid == null || uid.isEmpty()) {
+            uid = "unknown_admin";
+        }
+        return getSharedPreferences("EventifyAdminPrefs_" + uid, MODE_PRIVATE);
+    }
+
+    private void updateEmptyState(List<Map<String, Object>> notifications) {
+        boolean empty = notifications.isEmpty();
+        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
     @Override

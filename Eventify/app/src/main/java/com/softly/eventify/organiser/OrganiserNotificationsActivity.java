@@ -1,5 +1,6 @@
 package com.softly.eventify.organiser;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -21,8 +23,10 @@ import com.softly.eventify.service.FirestoreStallRepository;
 import com.softly.eventify.service.FirestoreStallRepository.OrganiserNotifItem;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Shows organiser notifications for PR and stall approval workflows.
@@ -52,8 +56,33 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
         adapter = new NotifAdapter();
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
+        attachSwipeToDelete();
 
         loadNotifications();
+    }
+
+    private void attachSwipeToDelete() {
+        ItemTouchHelper touchHelper = new ItemTouchHelper(
+                new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+                    @Override
+                    public boolean onMove(@NonNull RecyclerView recyclerView,
+                                          @NonNull RecyclerView.ViewHolder viewHolder,
+                                          @NonNull RecyclerView.ViewHolder target) {
+                        return false;
+                    }
+
+                    @Override
+                    public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                        int position = viewHolder.getAdapterPosition();
+                        DisplayNotification swipedItem = adapter.getItemAt(position);
+                        if (swipedItem == null) return;
+
+                        hideNotificationLocally(swipedItem.id);
+                        adapter.removeItem(position);
+                        refreshList();
+                    }
+                });
+        touchHelper.attachToRecyclerView(recyclerView);
     }
 
     private void loadNotifications() {
@@ -103,9 +132,14 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
     }
 
     private void refreshList() {
+        Set<String> hiddenIds = getHiddenNotificationIds();
         List<DisplayNotification> all = new ArrayList<>();
-        all.addAll(prNotifications);
-        all.addAll(stallNotifications);
+        for (DisplayNotification notification : prNotifications) {
+            if (!hiddenIds.contains(notification.id)) all.add(notification);
+        }
+        for (DisplayNotification notification : stallNotifications) {
+            if (!hiddenIds.contains(notification.id)) all.add(notification);
+        }
         all.sort((a, b) -> Long.compare(b.sentAt, a.sentAt));
 
         adapter.setItems(all);
@@ -119,6 +153,26 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
         recyclerView.setVisibility(View.GONE);
     }
 
+    private void hideNotificationLocally(String notificationId) {
+        if (notificationId == null) return;
+        Set<String> hiddenIds = getHiddenNotificationIds();
+        hiddenIds.add(notificationId);
+        getHiddenPrefs().edit().putStringSet("deleted_notifications", hiddenIds).apply();
+    }
+
+    private Set<String> getHiddenNotificationIds() {
+        return new HashSet<>(getHiddenPrefs()
+                .getStringSet("deleted_notifications", new HashSet<>()));
+    }
+
+    private SharedPreferences getHiddenPrefs() {
+        String uid = OrganiserSession.getInstance().getUid();
+        if (uid == null || uid.isEmpty()) {
+            uid = "unknown_organiser";
+        }
+        return getSharedPreferences("EventifyOrganiserPrefs_" + uid, MODE_PRIVATE);
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
@@ -127,6 +181,7 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
     }
 
     private static class DisplayNotification {
+        final String id;
         final String title;
         final String message;
         final String date;
@@ -134,8 +189,9 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
         final boolean positive;
         final int iconRes;
 
-        DisplayNotification(String title, String message, String date,
+        DisplayNotification(String id, String title, String message, String date,
                             long sentAt, boolean positive, int iconRes) {
+            this.id = id;
             this.title = title;
             this.message = message;
             this.date = date;
@@ -145,6 +201,8 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
         }
 
         static DisplayNotification fromPR(Map<String, Object> item) {
+            Object rawId = item.get("id");
+            String id = rawId != null ? "pr:" + rawId : null;
             String status = (String) item.get("status");
             String purpose = (String) item.get("prRequestPurpose");
             String message = (String) item.get("message");
@@ -155,6 +213,7 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
                     : (purpose != null ? "Your PR for \"" + purpose + "\" has been "
                     + (approved ? "approved." : "rejected.") : "Status updated.");
             return new DisplayNotification(
+                    id,
                     title,
                     body,
                     formatDate(sentAt),
@@ -167,6 +226,7 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
         static DisplayNotification fromStall(OrganiserNotifItem item) {
             String stallName = item.stallName != null ? item.stallName : "Stall";
             return new DisplayNotification(
+                    "stall:" + item.id,
                     stallName,
                     item.message != null ? item.message : "",
                     item.getFormattedDate(),
@@ -194,6 +254,17 @@ public class OrganiserNotificationsActivity extends AppCompatActivity {
         void setItems(List<DisplayNotification> list) {
             this.items = new ArrayList<>(list);
             notifyDataSetChanged();
+        }
+
+        DisplayNotification getItemAt(int position) {
+            if (position < 0 || position >= items.size()) return null;
+            return items.get(position);
+        }
+
+        void removeItem(int position) {
+            if (position < 0 || position >= items.size()) return;
+            items.remove(position);
+            notifyItemRemoved(position);
         }
 
         @NonNull
