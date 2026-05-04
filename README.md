@@ -203,21 +203,47 @@ Sunday, April 5, 2026
 
 ---
 
-### Sprint Summary (Closed Stories)
-| Metric | Value |
-| :--- | :--- |
-| **Total Sprints** | 4 |
-| **Completed Stories** | 23 |
-| **Total Story Points** | 85 |
+### Sprint 5: Facility Management & Approvals
+**Focus:** Handling physical space, stalls, and financial requests.
+* **US-18: Submit Venue Booking Request** (8 SP) - Functionality for organizers to request specific rooms and equipment.
+* **US-19: Review Venue Bookings** (5 SP) - Admin capability to approve or reject venue requests.
+* **US-43: Resolve Venue Conflicts** (5 SP) - Admin ability to propose alternate venues or capacities for conflicting bookings.
+* **US-17: Register Campus Stall** (5 SP) - Allowed organizers to request stall space on campus.
+* **US-21: Approve Stall Registrations** (3 SP) - Admin interface to manage campus stall activations.
+* **US-11: View Campus Stalls** (5 SP) - Student-facing feed of currently active campus stalls.
+* **US-40: Submit PR Request** (5 SP) - Organizer tool to submit itemized Purchase Requests for event budgets.
+* **US-22: Review PR Requests** (5 SP) - Admin approval flow for society financial requests.
 
 ---
 
-### Sprint Summaries (Closed Stories so far)
+### Sprint 6: Event Execution & Delegation
+**Focus:** On-the-ground event management, ticketing, and organizational access sharing.
+* **US-27: Organizer Event Creation** (5 SP) - Admin ability to provision new organizer accounts for societies. *(Note: Functionally Acts as Create Organizer Account)*
+* **US-38: Grant organizer privileges to students** (5 SP) - Society president feature to add student members as delegates.
+* **US-39: Switch to Delegate Mode** (8 SP) - Seamless context-switching for student delegates to manage society affairs.
+* **US-44: Track Delegate Actions** (5 SP) - Accountability tracking for actions taken by specific delegates.
+* **US-03: View QR Ticket** (8 SP) - Generation of unique scannable tickets for RSVP'd students.
+* **US-42: Scan QR Ticket** (5 SP) - Organizer tool to quickly verify attendance via QR scans at the door.
+
+---
+
+### Sprint 7: Feedback, Monitoring & Final Cleanup
+**Focus:** Post-event wrap-up, metrics, reviews, and lifecycle management.
+* **US-12: Organizer Approval Notification** (5 SP) - Direct alerts to organizers when their administrative requests clear.
+* **US-10: Leave Event Reviews** (3 SP) - Allowed verified attendees to rate and review past events.
+* **US-28: Admin Calendar** (3 SP) - Global calendar view for admins to monitor all campus activities.
+* **US-41: Cancel Approved Event** (5 SP) - Emergency cancellation flow with automated alerting.
+* **US-33: Event Cancellation Alerts** (3 SP) - Immediate push notifications to RSVPs regarding cancelled events.
+* **US-37: Forgot Password** (3 SP) - Self-service recovery flow for locked-out accounts.
+
+---
+
+### Sprint Summary (Closed Stories)
 | Metric | Value |
 | :--- | :--- |
-| **Total Sprints** | 4 |
-| **Completed Stories** | 16 |
-| **Total Story Points** | 58 |
+| **Total Sprints** | 7 |
+| **Completed Stories** | 44 |
+| **Total Story Points** | 185 |
 
 ---
 
