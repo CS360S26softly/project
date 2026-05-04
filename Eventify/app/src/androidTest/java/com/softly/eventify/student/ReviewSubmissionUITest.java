@@ -5,6 +5,7 @@ import android.content.Intent;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.fragment.app.Fragment;
 
 import com.softly.eventify.R;
 import com.softly.eventify.model.FirestoreEvent;
@@ -97,6 +98,7 @@ public class ReviewSubmissionUITest {
         try (ActivityScenario<EventDetailActivity> scenario = launchWithEvent("COMPLETED")) {
             showReviewDialog(scenario);
             onView(withId(R.id.star1)).check(matches(isEnabled()));
+            dismissReviewDialog(scenario);
         }
     }
 
@@ -105,6 +107,7 @@ public class ReviewSubmissionUITest {
         try (ActivityScenario<EventDetailActivity> scenario = launchWithEvent("COMPLETED")) {
             showReviewDialog(scenario);
             onView(withId(R.id.star1)).check(matches(isDisplayed()));
+            dismissReviewDialog(scenario);
         }
     }
 
@@ -115,6 +118,7 @@ public class ReviewSubmissionUITest {
         try (ActivityScenario<EventDetailActivity> scenario = launchWithEvent("COMPLETED")) {
             showReviewDialog(scenario);
             onView(withId(R.id.btnSubmit)).check(matches(isDisplayed()));
+            dismissReviewDialog(scenario);
         }
     }
 
@@ -126,6 +130,7 @@ public class ReviewSubmissionUITest {
             onView(withId(R.id.btnSubmit)).perform(click());
             // Dialog stays open — the submit button is still visible.
             onView(withId(R.id.btnSubmit)).check(matches(isDisplayed()));
+            dismissReviewDialog(scenario);
         }
     }
 
@@ -134,6 +139,7 @@ public class ReviewSubmissionUITest {
         try (ActivityScenario<EventDetailActivity> scenario = launchWithEvent("COMPLETED")) {
             showReviewDialog(scenario);
             onView(withId(R.id.etReview)).check(matches(isDisplayed()));
+            dismissReviewDialog(scenario);
         }
     }
 
@@ -144,13 +150,25 @@ public class ReviewSubmissionUITest {
             onView(withId(R.id.etReview))
                     .perform(replaceText("Great event!"), closeSoftKeyboard());
             onView(withId(R.id.etReview)).check(matches(withText("Great event!")));
+            dismissReviewDialog(scenario);
         }
     }
 
     private void showReviewDialog(ActivityScenario<EventDetailActivity> scenario) {
         scenario.onActivity(activity -> {
             ReviewDialog dialog = ReviewDialog.newInstance(EVENT_ID);
-            dialog.show(activity.getSupportFragmentManager(), "review-test");
+            dialog.showNow(activity.getSupportFragmentManager(), "review-test");
+        });
+        onIdle();
+    }
+
+    private void dismissReviewDialog(ActivityScenario<EventDetailActivity> scenario) {
+        scenario.onActivity(activity -> {
+            Fragment fragment = activity.getSupportFragmentManager()
+                    .findFragmentByTag("review-test");
+            if (fragment instanceof ReviewDialog) {
+                ((ReviewDialog) fragment).dismissNow();
+            }
             activity.getSupportFragmentManager().executePendingTransactions();
         });
         onIdle();
