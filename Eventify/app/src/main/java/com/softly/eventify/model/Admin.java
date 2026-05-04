@@ -18,6 +18,14 @@ public class Admin {
     private String username;
     private Department department;
 
+    /**
+     * Creates an admin domain object.
+     *
+     * @param email admin email address
+     * @param username display username
+     * @param password credential payload (hashed in production)
+     * @param department owning department
+     */
     public Admin(String email, String username, String password, Department department) {
         this.id = UUID.randomUUID();
         this.email = email;
@@ -28,21 +36,32 @@ public class Admin {
 
     // ── Getters / Setters ────────────────────────────────────────────────────
 
+    /** @return unique domain id. */
     public UUID getId() { return id; }
 
+    /** @return admin email address. */
     public String getEmail() { return email; }
+    /** @param email admin email address. */
     public void setEmail(String email) { this.email = email; }
 
+    /** @return profile image URL or null. */
     public String getImageUrl() { return imageUrl; }
+    /** @param imageUrl profile image URL or null. */
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
+    /** @return current password payload. */
     public String getPassword() { return password; }
+    /** @param password current password payload. */
     public void setPassword(String password) { this.password = password; }
 
+    /** @return admin username. */
     public String getUsername() { return username; }
+    /** @param username admin username. */
     public void setUsername(String username) { this.username = username; }
 
+    /** @return associated department. */
     public Department getDepartment() { return department; }
+    /** @param department associated department. */
     public void setDepartment(Department department) { this.department = department; }
 
     // ── Event moderation ─────────────────────────────────────────────────────

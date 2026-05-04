@@ -1,0 +1,376 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+
+title Eventify - Full Checkpoint UML Class Diagram
+
+package "com.softly.eventify" {
+  class LoginActivity
+  class RoleSelectActivity
+  class StudentLoginActivity {
+    - mAuth: FirebaseAuth
+    - db: FirebaseFirestore
+    + loginStudent()
+    + showResendVerificationDialog(user: FirebaseUser)
+    + ensureStudentProfile(user: FirebaseUser, uid: String, email: String)
+    + loadProfileThenNavigate(uid: String, email: String)
+  }
+  class StudentSignupActivity {
+    - mAuth: FirebaseAuth
+    + handleSignup()
+    + goToLogin()
+  }
+}
+
+package "com.softly.eventify.service" {
+  class FirestoreEventRepository {
+    - instance: FirestoreEventRepository
+    - db: FirebaseFirestore
+    + getInstance(): FirestoreEventRepository
+    + fetchOrCreateAdminProfile(uid, email, callback)
+    + fetchOrCreateOrganiserProfile(uid, email, callback)
+    + createEvent(data, callback)
+    + updateEvent(eventId, updates, callback)
+    + updateEventStatus(eventId, newStatus, callback)
+    + fetchStudentProfile(uid, fallbackEmail, callback)
+    + updateStudentName(uid, newName, callback)
+    + updateStudentInterests(uid, interests, callback)
+    + createPRRequest(data, callback)
+    + createVenueBooking(data, callback)
+    + submitReview(eventId, studentId, rating, comment, callback)
+    + listenToApprovedEvents(callback): ListenerRegistration
+    + listenToStudentEvents(callback): ListenerRegistration
+    + listenToAllPRRequests(callback): ListenerRegistration
+    + listenToAllVenueBookings(callback): ListenerRegistration
+    + listenToAdminNotifications(department, callback): ListenerRegistration
+  }
+  class FirestoreStallRepository {
+    - instance: FirestoreStallRepository
+    - db: FirebaseFirestore
+    + getInstance(): FirestoreStallRepository
+    + createStall(data, callback)
+    + updateStall(stallId, updates, callback)
+    + updateStallStatus(stallId, newStatus, callback)
+    + listenToAllStalls(callback): ListenerRegistration
+    + listenToAllStallsByDepartment(dept, callback): ListenerRegistration
+    + listenToOrganiserStalls(uid, callback): ListenerRegistration
+    + listenToApprovedStalls(callback): ListenerRegistration
+  }
+  class AuthRoleRepository {
+    - instance: AuthRoleRepository
+    - db: FirebaseFirestore
+    + getInstance(): AuthRoleRepository
+    + saveRole(uid, role)
+    + resolveRole(uid, callback)
+  }
+  class OrganiserAuthManager {
+    - instance: OrganiserAuthManager
+    - auth: FirebaseAuth
+    + getInstance(): OrganiserAuthManager
+    + signIn(email, password, callback)
+    + signOut()
+    + changePassword(currentPassword, newPassword, callback)
+  }
+  class EventService
+}
+
+package "com.softly.eventify.model" {
+  class Event
+  class FirestoreEvent
+  class FirestoreStall
+  class FirestorePRRequest
+  class FirestoreVenueBooking
+  class FirestoreNotification
+  class FirestoreReview
+  class Student
+  class Organiser
+  class Admin
+  class Stall
+  class Review
+  class Notification
+  class RequestItem
+}
+
+package "com.softly.eventify.model.enums" {
+  enum Category
+  enum Department
+  enum EventStatus
+}
+
+package "com.softly.eventify.notifications" {
+  class MyFirebaseMessagingService
+}
+
+package "com.softly.eventify.view" {
+  class BarChartView
+}
+
+package "com.softly.eventify.student" {
+  class MainActivity
+  class ExploreFragment
+  class HappeningTodayFragment
+  class LikedFragment
+  class CalendarFragment
+  class EventDetailActivity
+  class NotificationsActivity
+  class InterestsActivity
+  class RegisterActivity
+  class ProfileFragment
+  class StudentEventRepository
+  class SessionManager {
+    - uid: String
+    - name: String
+    - email: String
+    - interests: List<Category>
+    + init(...)
+    + clear()
+    + getUid(): String
+    + getStudentName(): String
+    + getStudentEmail(): String
+  }
+  class StudentSession
+}
+
+package "com.softly.eventify.student.model" {
+  class EventCardItem
+  class EventDetailItem
+  class NotificationItem
+  class StallItem
+}
+
+package "com.softly.eventify.student.adapter" {
+  class EventCardAdapter
+  class CalendarEventAdapter
+  class CalendarDayAdapter
+  class CalendarEventMiniAdapter
+  class NotificationAdapter
+  class StallAdapter
+}
+
+package "com.softly.eventify.student.dialog" {
+  class EditProfileDialog {
+    + onViewCreated(view, state)
+    + saveChanges(newName, oldPassword, newPassword, tilOldPassword)
+  }
+  class EditInterestsDialog
+  class ReviewDialog
+  class ReviewsListDialog
+  class StallDetailDialog
+}
+
+package "com.softly.eventify.student.util" {
+  class NotificationPrefs
+  class CalendarPrefs
+  class CalendarSyncHelper
+}
+
+package "com.softly.eventify.organiser" {
+  class MainActivity
+  class DashboardFragment
+  class RequestFragment
+  class AnalyticsFragment
+  class ProfileFragment
+  class CreateEventActivity
+  class ViewEventActivity
+  class CreateStallActivity
+  class ViewStallActivity
+  class CreatePRRequestActivity
+  class OrganiserPRDetailActivity
+  class ViewPRRequestsActivity
+  class CreateVenueBookingActivity
+  class OrganiserVenueDetailActivity
+  class ViewReviewsActivity
+  class ViewAttendeesActivity
+  class OrganiserRequestListActivity
+  class OrganiserNotificationsActivity
+  class OrganiserSession {
+    - instance: OrganiserSession
+    - uid: String
+    - username: String
+    - department: String
+    + getInstance(): OrganiserSession
+    + clear()
+  }
+}
+
+package "com.softly.eventify.organiser.adapter" {
+  class AttendeeAdapter
+  class DelegateAdapter
+  class RequestItemAdapter
+  class ReviewAdapter
+}
+
+package "com.softly.eventify.admin" {
+  class MainActivity
+  class DashboardFragment
+  class DailyFragment
+  class ProfileFragment
+  class AdminEventRequestsActivity
+  class AdminEventDetailActivity
+  class AdminStallRequestsActivity
+  class AdminStallDetailActivity
+  class AdminPRRequestsActivity
+  class AdminPRDetailActivity
+  class AdminVenueBookingsActivity
+  class AdminVenueDetailActivity
+  class AdminNotificationsActivity
+  class CreateOrganiserDialog
+  class AdminNotificationPrefs
+  class AdminSession {
+    - instance: AdminSession
+    - uid: String
+    - name: String
+    - department: String
+    + getInstance(): AdminSession
+    + clear()
+  }
+}
+
+package "com.softly.eventify.admin.adapter" {
+  class AdminEventRequestAdapter
+  class AdminStallRequestAdapter
+  class AdminPRRequestAdapter
+  class AdminVenueBookingAdapter
+  class AdminNotificationAdapter
+  class AdminCalendarEventAdapter
+}
+
+' --- Core Relations --- '
+StudentLoginActivity ..> FirestoreEventRepository
+StudentLoginActivity ..> AuthRoleRepository
+StudentLoginActivity ..> SessionManager
+StudentLoginActivity ..> StudentSignupActivity
+StudentSignupActivity ..> StudentLoginActivity
+StudentSignupActivity ..> FirebaseAuth
+RoleSelectActivity ..> AuthRoleRepository
+RoleSelectActivity ..> FirestoreEventRepository
+
+FirestoreEventRepository ..> FirestoreEvent
+FirestoreEventRepository ..> FirestoreNotification
+FirestoreEventRepository ..> FirestorePRRequest
+FirestoreEventRepository ..> FirestoreVenueBooking
+FirestoreEventRepository ..> FirestoreReview
+FirestoreStallRepository ..> FirestoreStall
+FirestoreStallRepository ..> FirestoreEventRepository
+AuthRoleRepository ..> FirebaseFirestore
+OrganiserAuthManager ..> FirebaseAuth
+
+MainActivity ..> ExploreFragment
+MainActivity ..> HappeningTodayFragment
+MainActivity ..> LikedFragment
+MainActivity ..> CalendarFragment
+MainActivity ..> ProfileFragment
+ExploreFragment ..> FirestoreEventRepository
+HappeningTodayFragment ..> FirestoreEventRepository
+LikedFragment ..> FirestoreEventRepository
+EventDetailActivity ..> FirestoreEventRepository
+ProfileFragment ..> EditProfileDialog
+ProfileFragment ..> EditInterestsDialog
+EditProfileDialog ..> FirebaseAuth
+EditProfileDialog ..> FirestoreEventRepository
+InterestsActivity ..> FirestoreEventRepository
+InterestsActivity ..> SessionManager
+
+com.softly.eventify.organiser.MainActivity ..> com.softly.eventify.organiser.DashboardFragment
+com.softly.eventify.organiser.MainActivity ..> com.softly.eventify.organiser.RequestFragment
+com.softly.eventify.organiser.MainActivity ..> com.softly.eventify.organiser.AnalyticsFragment
+com.softly.eventify.organiser.MainActivity ..> com.softly.eventify.organiser.ProfileFragment
+CreateEventActivity ..> FirestoreEventRepository
+ViewEventActivity ..> FirestoreEventRepository
+CreateStallActivity ..> FirestoreStallRepository
+ViewStallActivity ..> FirestoreStallRepository
+CreatePRRequestActivity ..> FirestoreEventRepository
+CreateVenueBookingActivity ..> FirestoreEventRepository
+ViewAttendeesActivity ..> FirestoreEventRepository
+ViewReviewsActivity ..> FirestoreEventRepository
+com.softly.eventify.organiser.ProfileFragment ..> OrganiserAuthManager
+com.softly.eventify.organiser.ProfileFragment ..> OrganiserSession
+
+com.softly.eventify.admin.MainActivity ..> com.softly.eventify.admin.DashboardFragment
+com.softly.eventify.admin.MainActivity ..> com.softly.eventify.admin.DailyFragment
+com.softly.eventify.admin.MainActivity ..> com.softly.eventify.admin.ProfileFragment
+AdminEventRequestsActivity ..> FirestoreEventRepository
+AdminEventDetailActivity ..> FirestoreEventRepository
+AdminStallRequestsActivity ..> FirestoreStallRepository
+AdminStallDetailActivity ..> FirestoreStallRepository
+AdminPRRequestsActivity ..> FirestoreEventRepository
+AdminPRDetailActivity ..> FirestoreEventRepository
+AdminVenueBookingsActivity ..> FirestoreEventRepository
+AdminVenueDetailActivity ..> FirestoreEventRepository
+AdminNotificationsActivity ..> FirestoreEventRepository
+CreateOrganiserDialog ..> AuthRoleRepository
+CreateOrganiserDialog ..> FirestoreEventRepository
+
+StudentEventRepository ..> FirestoreEventRepository
+EventCardAdapter ..> EventCardItem
+NotificationAdapter ..> NotificationItem
+StallAdapter ..> StallItem
+ReviewAdapter ..> FirestoreReview
+AttendeeAdapter ..> FirestoreEventRepository.AttendeeInfo
+AdminEventRequestAdapter ..> FirestoreEvent
+AdminStallRequestAdapter ..> FirestoreStall
+AdminPRRequestAdapter ..> FirestorePRRequest
+AdminVenueBookingAdapter ..> FirestoreVenueBooking
+AdminNotificationAdapter ..> FirestoreNotification
+
+Event ..> Category
+FirestoreEvent ..> Category
+FirestoreEvent ..> EventStatus
+Organiser ..> Department
+Admin ..> Department
+
+MyFirebaseMessagingService ..> NotificationPrefs
+MyFirebaseMessagingService ..> AdminNotificationPrefs
+
+note right of FirestoreEventRepository
+Pattern: Singleton + Repository
+- Centralizes Firestore data access
+- Exposes callback-based operations for all roles
+end note
+
+note right of FirestoreStallRepository
+Pattern: Singleton + Repository
+- Dedicated stall data gateway
+- Decouples UI from Firestore queries
+end note
+
+note right of AuthRoleRepository
+Pattern: Singleton Repository
+- Persists/resolves role mapping (user_roles/{uid})
+end note
+
+note right of OrganiserAuthManager
+Pattern: Facade/Service Wrapper
+- Encapsulates FirebaseAuth operations
+- Includes re-authenticate before password change
+end note
+
+note right of SessionManager
+Pattern: Session Singleton (static)
+- In-memory student session cache
+- Shared by student activities/fragments
+end note
+
+note right of OrganiserSession
+Pattern: Singleton Session Object
+end note
+
+note right of AdminSession
+Pattern: Singleton Session Object
+end note
+
+note bottom of StudentLoginActivity
+Final-checkpoint behavior:
+- Blocks unverified email login
+- Supports resend verification dialog
+- Creates/merges student profile after verified login
+end note
+
+note bottom of EditProfileDialog
+Final-checkpoint behavior:
+- Requires old password verification
+- Re-authenticates before updatePassword
+end note
+
+@enduml

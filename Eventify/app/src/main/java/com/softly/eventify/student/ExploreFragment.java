@@ -37,6 +37,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Student explore feed controller that renders approved events and supports search/category filters.
+ * Also maintains the unread notification badge state for the explore toolbar icon.
+ *
+ * Outstanding issue: filtering is client-side; large event datasets may require paginated queries.
+ */
 public class ExploreFragment extends Fragment {
 
     private EventCardAdapter adapter;

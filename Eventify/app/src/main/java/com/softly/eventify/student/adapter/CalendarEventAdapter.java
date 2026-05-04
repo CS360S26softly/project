@@ -16,6 +16,12 @@ import com.softly.eventify.student.model.EventDetailItem;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for calendar event lists (upcoming vs finished variants).
+ * Delegates actions to the host screen through {@link OnActionListener}.
+ *
+ * Outstanding issue: adapter currently assumes a homogeneous mode (finished/upcoming) per instance.
+ */
 public class CalendarEventAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private static final int TYPE_UPCOMING = 0;

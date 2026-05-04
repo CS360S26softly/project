@@ -51,6 +51,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
+/**
+ * Student calendar fragment that visualizes RSVP events by day and supports ICS export/search.
+ * It merges Firestore event data with locally persisted calendar-link metadata.
+ *
+ * Outstanding issue: exports are generated on-device and may vary across calendar apps.
+ */
 public class CalendarFragment extends Fragment {
 
     private YearMonth currentMonth;

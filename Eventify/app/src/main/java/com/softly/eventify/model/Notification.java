@@ -34,22 +34,30 @@ public class Notification {
 
     // ── Getters / Setters ────────────────────────────────────────────────────
 
+    /** @return unique notification id. */
     public UUID getId() { return id; }
 
+    /** @return notification message text. */
     public String getNotificationText() { return notificationText; }
+    /** @param text notification message text. */
     public void setNotificationText(String text) { this.notificationText = text; }
 
+    /** @return event associated with this notification. */
     public Event getEvent() { return event; }
+    /** @return timestamp when the notification was generated. */
     public LocalDateTime getTime() { return time; }
 
+    /** @return current read state. */
     public Status getStatus() { return status; }
 
     // ── State transitions ────────────────────────────────────────────────────
 
+    /** Marks this notification as read. */
     public void markRead() {
         this.status = Status.READ;
     }
 
+    /** @return true if notification is currently unread. */
     public boolean isUnread() {
         return status == Status.UNREAD;
     }

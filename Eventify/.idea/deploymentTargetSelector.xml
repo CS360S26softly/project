@@ -8,6 +8,7 @@
       </SelectionState>
       <SelectionState runConfigName="Tests in 'com.softly.eventify'">
         <option name="selectionMode" value="DROPDOWN" />
+        <DialogSelection />
       </SelectionState>
     </selectionStates>
   </component>

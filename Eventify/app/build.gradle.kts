@@ -72,17 +72,23 @@ tasks.withType<Test> {
 // Android SDK sources (android-36/) and library source jars, both of which contain
 // internal proto imports that are not shipped in the public SDK and cause compile errors.
 tasks.register<Javadoc>("generateJavadoc") {
-    // Build first so R.class and other generated classes exist on disk.
+    // Build/compile first so generated classes and resolved classpath are available.
     dependsOn("assembleDebug")
+    val debugJavaCompile = tasks.named<JavaCompile>("compileDebugJavaWithJavac")
+    dependsOn(debugJavaCompile)
 
     // Only scan the project's own hand-written Java files.
     source = fileTree("src/main/java")
+    exclude("**/.gitkeep")
 
-    // Classpath: android.jar (platform types) + compiled project classes (provides R, BuildConfig)
-    // + all compile-time library JARs (resolves AndroidX / Firebase types).
+    // Classpath: Android boot classes + the exact classpath used by compileDebugJavaWithJavac
+    // + compiled project classes (R/BuildConfig/etc.).
+    //
+    // Using JavaCompile's resolved classpath avoids Javadoc symbol errors for AndroidX/Firebase
+    // that can occur when passing raw AAR-based configurations directly.
     classpath = files(android.bootClasspath) +
-            fileTree("${layout.buildDirectory.get()}/intermediates/javac/debug/compileDebugJavaWithJavac/classes") +
-            configurations.getByName("debugCompileClasspath")
+            debugJavaCompile.get().classpath +
+            files(debugJavaCompile.get().destinationDirectory)
 
     (options as StandardJavadocDocletOptions).apply {
         // -Xdoclint:none suppresses HTML/tag lint; errors=false means missing symbols are warnings.

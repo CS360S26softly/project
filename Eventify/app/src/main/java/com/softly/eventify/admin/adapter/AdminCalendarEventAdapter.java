@@ -21,6 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Adapter used by admin daily views to render compact event rows with quick open actions.
+ * Displays date badges and primary metadata from {@link EventDetailItem}.
+ *
+ * Outstanding issue: updates currently replace the full data list without diff animations.
+ */
 public class AdminCalendarEventAdapter
         extends RecyclerView.Adapter<AdminCalendarEventAdapter.VH> {
 

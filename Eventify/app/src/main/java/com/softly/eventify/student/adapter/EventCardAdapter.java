@@ -23,6 +23,12 @@ import com.softly.eventify.student.model.EventCardItem;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for explore/liked event cards in the student flow.
+ * Handles like toggles and click routing to event details.
+ *
+ * Outstanding issue: UI updates are optimistic and rely on callback failure to roll back state.
+ */
 public class EventCardAdapter extends RecyclerView.Adapter<EventCardAdapter.ViewHolder> {
 
     public interface OnEventClickListener {

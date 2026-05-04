@@ -14,6 +14,12 @@ import com.softly.eventify.R;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Adapter for organiser delegate assignments shown in profile/delegation management flows.
+ * Renders delegate identity and provides revoke callbacks to the host controller.
+ *
+ * Outstanding issue: delegates are represented as raw maps; a typed model would improve safety.
+ */
 public class DelegateAdapter extends RecyclerView.Adapter<DelegateAdapter.ViewHolder> {
 
     public interface OnRevokeClickListener {
