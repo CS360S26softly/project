@@ -17,6 +17,12 @@ import com.softly.eventify.student.model.NotificationItem;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * RecyclerView adapter for student notification cards.
+ * Maps notification metadata to UI cells and forwards click events to open related event details.
+ *
+ * Outstanding issue: currently uses full-list refresh (`notifyDataSetChanged`) instead of diffing.
+ */
 public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapter.ViewHolder> {
 
     public interface OnNotificationClickListener {

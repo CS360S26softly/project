@@ -36,6 +36,12 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Student event details screen for RSVP, like/unlike, calendar sync, and review entry.
+ * Loads canonical event state from Firestore to avoid stale in-memory data.
+ *
+ * Outstanding issue: network failures currently surface as toasts only; no retry state UI yet.
+ */
 public class EventDetailActivity extends AppCompatActivity {
 
     /** Pass a Firestore document ID to load live data. */

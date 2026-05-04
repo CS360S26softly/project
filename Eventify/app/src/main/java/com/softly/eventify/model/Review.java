@@ -29,12 +29,17 @@ public class Review {
         this.rating = rating;
     }
 
+    /** @return unique review id. */
     public UUID getId() { return id; }
+    /** @return student who authored this review. */
     public Student getStudent() { return student; }
 
+    /** @return textual review body. */
     public String getReview() { return review; }
+    /** @param review textual review body. */
     public void setReview(String review) { this.review = review; }
 
+    /** @return star rating in the range 1..5. */
     public int getRating() { return rating; }
     /** @throws IllegalArgumentException if rating is out of the 1–5 range */
     public void setRating(int rating) {

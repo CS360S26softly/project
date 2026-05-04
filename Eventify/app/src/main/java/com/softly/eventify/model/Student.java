@@ -22,6 +22,13 @@ public class Student {
     private final List<Category> interests = new ArrayList<>();
     private final List<Event> likedEvents = new ArrayList<>();
 
+    /**
+     * Creates a student domain object.
+     *
+     * @param email student email
+     * @param username student display name
+     * @param password credential payload (hashed in production)
+     */
     public Student(String email, String username, String password) {
         this.id = UUID.randomUUID();
         this.email = email;
@@ -31,21 +38,32 @@ public class Student {
 
     // ── Getters / Setters ────────────────────────────────────────────────────
 
+    /** @return unique domain id. */
     public UUID getId() { return id; }
 
+    /** @return student email. */
     public String getEmail() { return email; }
+    /** @param email student email. */
     public void setEmail(String email) { this.email = email; }
 
+    /** @return profile image URL or null. */
     public String getImageUrl() { return imageUrl; }
+    /** @param imageUrl profile image URL or null. */
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
+    /** @return student username. */
     public String getUsername() { return username; }
+    /** @param username student username. */
     public void setUsername(String username) { this.username = username; }
 
+    /** @return password payload for this student object. */
     public String getPassword() { return password; }
+    /** @param password password payload for this student object. */
     public void setPassword(String password) { this.password = password; }
 
+    /** @return unmodifiable view of selected interest categories. */
     public List<Category> getInterests() { return Collections.unmodifiableList(interests); }
+    /** @return unmodifiable view of events liked by the student. */
     public List<Event> getLikedEvents()  { return Collections.unmodifiableList(likedEvents); }
 
     // ── Interests ────────────────────────────────────────────────────────────

@@ -29,28 +29,43 @@ public class RequestItem {
         this(null, type, status, title, date, venue, signups, capacity, null, null, null, null);
     }
 
+    /**
+     * Creates a request item with baseline card fields.
+     */
     public RequestItem(String id, Type type, Status status, String title,
                        String date, String venue, int signups, int capacity) {
         this(id, type, status, title, date, venue, signups, capacity, null, null, null, null);
     }
 
+    /**
+     * Creates a request item with optional thumbnail image.
+     */
     public RequestItem(String id, Type type, Status status, String title,
                        String date, String venue, int signups, int capacity, String imageUrl) {
         this(id, type, status, title, date, venue, signups, capacity, imageUrl, null, null, null);
     }
 
+    /**
+     * Creates a request item with optional PR number.
+     */
     public RequestItem(String id, Type type, Status status, String title,
                        String date, String venue, int signups, int capacity,
                        String imageUrl, String prNumber) {
         this(id, type, status, title, date, venue, signups, capacity, imageUrl, prNumber, null, null);
     }
 
+    /**
+     * Creates a request item with optional alternate venue text.
+     */
     public RequestItem(String id, Type type, Status status, String title,
                        String date, String venue, int signups, int capacity,
                        String imageUrl, String prNumber, String alternateVenue) {
         this(id, type, status, title, date, venue, signups, capacity, imageUrl, prNumber, alternateVenue, null);
     }
 
+    /**
+     * Creates a fully populated request item used by organiser/admin list adapters.
+     */
     public RequestItem(String id, Type type, Status status, String title,
                        String date, String venue, int signups, int capacity,
                        String imageUrl, String prNumber, String alternateVenue, String category) {
@@ -68,16 +83,28 @@ public class RequestItem {
         this.category       = category;
     }
 
+    /** @return stable id for the backing request document. */
     public String getId()             { return id; }
+    /** @return request type (event, stall, PR, venue). */
     public Type getType()             { return type; }
+    /** @return current moderation status. */
     public Status getStatus()         { return status; }
+    /** @return card title text. */
     public String getTitle()          { return title; }
+    /** @return pre-formatted date string. */
     public String getDate()           { return date; }
+    /** @return venue text for the card. */
     public String getVenue()          { return venue; }
+    /** @return current signup count (where applicable). */
     public int getSignups()           { return signups; }
+    /** @return capacity value (where applicable). */
     public int getCapacity()          { return capacity; }
+    /** @return thumbnail URL if available. */
     public String getImageUrl()       { return imageUrl; }
+    /** @return PR number for approved PR requests, else null. */
     public String getPrNumber()       { return prNumber; }
+    /** @return alternate venue text for venue booking cards, else null. */
     public String getAlternateVenue() { return alternateVenue; }
+    /** @return category label for event cards, else null. */
     public String getCategory()       { return category; }
 }

@@ -11,6 +11,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * In-memory domain service for creating and editing {@link com.softly.eventify.model.Event} objects.
+ * This class is mainly used in logic/unit tests and legacy non-Firestore flows.
+ *
+ * Outstanding issue: production flows now use Firestore repositories, so this service should remain
+ * consistent with repository-side validation rules to avoid behavior drift.
+ */
 public class EventService {
 
     private final List<Event> events = new ArrayList<>();

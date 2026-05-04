@@ -48,6 +48,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 
+/**
+ * Admin daily planner fragment showing approved events for a selected date.
+ * Supports date navigation, keyword search, and quick ICS export actions.
+ *
+ * Outstanding issue: filtering is performed client-side after subscription updates.
+ */
 public class DailyFragment extends Fragment {
 
     private YearMonth currentMonth;
