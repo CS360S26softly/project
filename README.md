@@ -340,9 +340,9 @@ Sunday, April 5, 2026
 ---
 
 ## UML Diagram
-UML Diagram for Halfway Implemenation (svg, open & zoom to view).
+UML Diagram for Final Implemenation (svg, open & zoom to view).
 <p align="center">
-  <img src="doc/UML_Diagram_Halfway.svg" alt="UML Diagram For Halfway Implementation">
+  <img src="doc/UML_Class_Diagram_Final" alt="UML Class Diagram For Final Implementation">
 </p>
 
 ---
