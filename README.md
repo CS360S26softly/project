@@ -152,8 +152,88 @@ Sunday, April 5, 2026
 - **Backlog Completion**: Finalized profile picture and linking external calendar integration in preperation for halfway release.
 - **Codebase Organization**: Agreed to split .java files into specific subdirectories i.e. model, student, organiser, admin for better organization & maintainability.
 
+---
+
+### Meeting – April 19, 2026
+
+#### Date
+Sunday, April 19, 2026
+
+#### Attendance
+- Anas
+- Novera
+- Qasim
+- Ramiz
+- Usman
 
 ---
+
+#### Key Takeaways
+- **Facility & Budget Management**: Successfully merged Sprint 5 features. Organizers can now submit PR requests, venue bookings, and stall registrations, while Admins have full oversight to approve, reject, or propose alternate venues.
+- **Database Schema Updates**: Adjusted the Firestore schema for `VenueBooking` to elegantly handle Admin-proposed "alternate venues" and "alternate capacities" to resolve conflicts.
+- **QR Code Strategy**: Discussed the implementation approach for QR ticketing (Sprint 6). Decided on using Google ML Kit for the Organizer's scanning module due to its speed and reliability, and standard ZXing for generating the student-side QR codes.
+
+---
+
+#### Action Items
+- [x] Finalize UI for the Admin PR request review portal.
+- [x] Integrate ML Kit dependencies and build the Organizer QR scanner activity.
+- [x] Begin logic for "Delegate Mode" context switching.
+
+---
+
+### Meeting – April 26, 2026
+
+#### Date
+Sunday, April 26, 2026
+
+#### Attendance
+- Anas
+- Novera
+- Qasim
+- Ramiz
+- Usman
+
+---
+
+#### Key Takeaways
+- **Delegate Mode Execution**: Completed the complex implementation of Student-Organizer Access (US-39). Students can now seamlessly switch to their organization's dashboard. Added "Submitted via [Name]" tags to track delegate actions for accountability.
+- **QR Ticketing**: End-to-end QR flow is operational. RSVPing generates a unique ticket, and the organizer scanner correctly increments actual attendance counts in real-time.
+- **Cancellation & Notifications**: Event cancellation logic is complete. Tested the automated push notifications to ensure students are immediately alerted if an approved event is scrapped.
+
+---
+
+#### General Notes
+- Firestore security rules need to be audited to ensure student delegates cannot perform strictly Admin-level actions.
+- Keep an eye on UI consistency—ensure the "Cancelled" status chips use the exact same shade of red across both Admin and Organizer views.
+
+---
+
+### Meeting – May 4, 2026
+
+#### Date
+Monday, May 4, 2026
+
+#### Attendance
+- Anas
+- Novera
+- Qasim
+- Ramiz
+- Usman
+
+---
+
+#### Key Takeaways
+- **Final Code Freeze**: Wrapped up Sprint 7. All 44 User Stories are now successfully implemented and closed.
+- **Bug Squashing & Polish**: Fixed minor UI bugs related to the Admin calendar view and finalized the Forgot Password / Password Recovery flows.
+- **Documentation & Deliverables**: 
+  - Updated `README.md` with final Sprint summaries, contribution statements, and AI usage disclosures.
+  - Finalized the full UML diagram mapping out the final system architecture.
+
+---
+
+#### Action Items
+- [x] Run final comprehensive tests on physical Android devices.
 
 ## Sprint Planning
 
