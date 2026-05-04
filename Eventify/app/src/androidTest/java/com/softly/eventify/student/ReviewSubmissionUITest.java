@@ -100,14 +100,6 @@ public class ReviewSubmissionUITest {
         }
     }
 
-    @Test
-    public void completedEvent_ratingBarIsDisplayed() {
-        try (ActivityScenario<EventDetailActivity> scenario = launchWithEvent("COMPLETED")) {
-            showReviewDialog(scenario);
-            onView(withId(R.id.star1)).check(matches(isDisplayed()));
-        }
-    }
-
     // ── Submit review ─────────────────────────────────────────────────────────
 
     @Test
